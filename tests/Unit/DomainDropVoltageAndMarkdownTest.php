@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use DomainSystem\Plugins\domain_drop\Adapters\DropshipProductPurchasableAdapter;
 use DomainSystem\Plugins\domain_drop\Contracts\MarkdownRendererInterface;
 use DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto;
 use DomainSystem\Plugins\domain_drop\DTO\ProductVariantDto;
@@ -192,5 +193,59 @@ MD;
 
         // Garante que NÃO existe chamada de alert( na view de administração
         $this->assertDoesNotMatchRegularExpression('/(?<![a-zA-Z0-9_])alert\s*\(/', $content, 'Nenhuma chamada nativa alert() deve existir em index.php');
+    }
+
+    public function testEditableTitleAndSubtitleForSeoAndCheckoutSafety(): void
+    {
+        $customTitle = 'Mini Aspirador Portátil Sem Fio 120W';
+        $customSubtitle = 'Alta sucção para carros e teclados com filtro HEPA lavável';
+
+        $product = new DropshipProductDto(
+            aliexpressId: '1005009988776655',
+            title: $customTitle,
+            slug: 'mini-aspirador-portatil-120w-6655',
+            costPriceUsd: 12.00,
+            salePriceBrl: 89.90,
+            mainImageUrl: 'https://example.com/vacuum.jpg',
+            category: 'Automotivo & Utilidades',
+            description: 'Aspirador de alta potência.',
+            attributes: [
+                'subtitle' => $customSubtitle,
+                'subtitulo' => $customSubtitle,
+                'variants' => [
+                    [
+                        'sku_id' => 'sku_vac_preto_bivolt',
+                        'options' => ['Cor' => 'Preto', 'Voltagem' => 'Bivolt'],
+                        'price_brl' => 99.90,
+                        'stock' => 50,
+                    ]
+                ]
+            ],
+            id: 305
+        );
+
+        $this->assertSame($customTitle, $product->title);
+        $this->assertSame($customSubtitle, $product->attributes['subtitle']);
+
+        // Validação da Segurança no Checkout via Adapter
+        $adapter = new DropshipProductPurchasableAdapter($product);
+        $this->assertSame(305, $adapter->getId(), 'O ID interno de roteamento do checkout deve ser preservado.');
+        $this->assertSame($customTitle, $adapter->getTitle(), 'O título editado deve ser exibido com elegância no checkout.');
+        $this->assertSame('1005009988776655', $adapter->getProduct()->aliexpressId, 'O ID do AliExpress permanece intacto para o fornecedor.');
+
+        // Com SKU selecionada no checkout
+        $adapterWithSku = new DropshipProductPurchasableAdapter($product, 'sku_vac_preto_bivolt');
+        $this->assertStringContainsString($customTitle, $adapterWithSku->getTitle());
+        $this->assertStringContainsString('Preto', $adapterWithSku->getTitle());
+        $this->assertStringContainsString('Bivolt', $adapterWithSku->getTitle());
+
+        // Validação dos templates
+        $adminView = file_get_contents(dirname(__DIR__, 2) . '/src/Plugins/domain_drop/views/admin/index.php');
+        $this->assertStringContainsString('id="configProductTitle"', $adminView);
+        $this->assertStringContainsString('id="configProductSubtitle"', $adminView);
+
+        $frontView = file_get_contents(dirname(__DIR__, 2) . '/src/Plugins/domain_drop/views/front/product.php');
+        $this->assertStringContainsString('$productSubtitle', $frontView);
+        $this->assertStringContainsString('ds-product-subtitle', $frontView);
     }
 }
