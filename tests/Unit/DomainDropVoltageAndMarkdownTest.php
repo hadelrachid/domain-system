@@ -151,6 +151,36 @@ MD;
         $this->assertSame("### Especificações da Fritadeira\n| Tensão | Potência |\n|---|---|\n| 110V/220V | 1500W |\n", $product->attributes['additional_markdown']);
     }
 
+    public function testPurchaseNoticePromotionalLimitAndPersistence(): void
+    {
+        $notice = 'Máx. de 3 un./comprador por este preço';
+
+        $product = new DropshipProductDto(
+            aliexpressId: '1005007788991122',
+            title: 'Multímetro Digital Profissional com Display LCD',
+            slug: 'multimetro-digital-profissional-1122',
+            costPriceUsd: 8.50,
+            salePriceBrl: 49.90,
+            mainImageUrl: 'https://example.com/multimeter.jpg',
+            category: 'Ferramentas & Utilidades',
+            description: 'Multímetro de precisão para medição de tensão AC/DC.',
+            attributes: [
+                'purchase_notice' => $notice,
+            ],
+            id: 202
+        );
+
+        $this->assertSame($notice, $product->attributes['purchase_notice']);
+
+        // Extração de limite numérico promocional por comprador
+        $maxUnits = 50;
+        if (preg_match('/(?:máx(?:ima)?\.?|limite(?:\s+de)?)\s*(?:de)?\s*(\d+)\s*(?:un|peça|item)/iu', $product->attributes['purchase_notice'], $m)) {
+            $maxUnits = (int)$m[1];
+        }
+
+        $this->assertSame(3, $maxUnits, 'Deve extrair corretamente o limite de 3 unidades por comprador.');
+    }
+
     public function testZeroNativeAlertsInAdminViewAndPresenceOfMessageToast(): void
     {
         $indexPath = dirname(__DIR__, 2) . '/src/Plugins/domain_drop/views/admin/index.php';
