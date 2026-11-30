@@ -59,6 +59,43 @@ MD;
         $this->assertStringContainsString('Acompanha manual em português', $html);
     }
 
+    public function testMarkdownInteractiveTabsRendering(): void
+    {
+        $renderer = new MarkdownRendererService();
+
+        $markdown = <<<MD
+:::tabs
+@tab 📋 Ficha Técnica
+| Especificação | Detalhe |
+|---|---|
+| Potência | 120W |
+| Voltagem | Bivolt |
+
+@tab 📦 Itens Inclusos
+- 1x Mini Aspirador Portátil
+- 1x Bico com Escova
+- 1x Cabo USB
+
+@tab 💡 Modo de Usar
+1. Conecte o cabo USB para carregar.
+2. Pressione o botão liga/desliga.
+:::
+MD;
+
+        $html = $renderer->render($markdown);
+
+        $this->assertStringContainsString('class="ds-markdown-tabs-wrapper"', $html);
+        $this->assertStringContainsString('class="ds-markdown-tabs-nav"', $html);
+        $this->assertStringContainsString('data-ds-tab-trigger="true"', $html);
+        $this->assertStringContainsString('📋 Ficha Técnica', $html);
+        $this->assertStringContainsString('📦 Itens Inclusos', $html);
+        $this->assertStringContainsString('💡 Modo de Usar', $html);
+        $this->assertStringContainsString('<table class="ds-markdown-table"', $html);
+        $this->assertStringContainsString('Potência', $html);
+        $this->assertStringContainsString('120W', $html);
+        $this->assertStringContainsString('1x Mini Aspirador Portátil', $html);
+    }
+
     public function testMarkdownRendererPreventsXssVulnerabilities(): void
     {
         $renderer = new MarkdownRendererService();
@@ -247,5 +284,38 @@ MD;
         $frontView = file_get_contents(dirname(__DIR__, 2) . '/src/Plugins/domain_drop/views/front/product.php');
         $this->assertStringContainsString('$productSubtitle', $frontView);
         $this->assertStringContainsString('ds-product-subtitle', $frontView);
+    }
+
+    public function testAliExpressNavTabsAndMarkdownInteractiveTabsInStorefront(): void
+    {
+        $frontView = file_get_contents(dirname(__DIR__, 2) . '/src/Plugins/domain_drop/views/front/product.php');
+
+        // 1. Barra de guias navegáveis estilo AliExpress (#nav-specification, #nav-description, #nav-review, #nav-store, #nav-moretolove)
+        $this->assertStringContainsString('id="productNavTabs"', $frontView);
+        $this->assertStringContainsString('class="ae-nav-tabs-bar"', $frontView);
+        $this->assertStringContainsString('href="#nav-specification"', $frontView);
+        $this->assertStringContainsString('href="#nav-description"', $frontView);
+        $this->assertStringContainsString('href="#nav-review"', $frontView);
+        $this->assertStringContainsString('href="#nav-store"', $frontView);
+        $this->assertStringContainsString('href="#nav-moretolove"', $frontView);
+
+        // 2. Seções ancoradas correspondentes
+        $this->assertStringContainsString('id="nav-specification"', $frontView);
+        $this->assertStringContainsString('id="nav-description"', $frontView);
+        $this->assertStringContainsString('id="nav-review"', $frontView);
+        $this->assertStringContainsString('id="nav-store"', $frontView);
+        $this->assertStringContainsString('id="nav-moretolove"', $frontView);
+
+        // 3. Suporte a Abas Interativas de Markdown e manipulação de eventos
+        $this->assertStringContainsString('dsSwitchMarkdownTab', $frontView);
+        $this->assertStringContainsString('handleAeTabClick', $frontView);
+
+        // 4. Presets no modal de ajustes do Admin
+        $adminView = file_get_contents(dirname(__DIR__, 2) . '/src/Plugins/domain_drop/views/admin/index.php');
+        $this->assertStringContainsString("insertMarkdownTemplate('tabs_completo')", $adminView);
+        $this->assertStringContainsString("insertMarkdownTemplate('tab_especificacoes')", $adminView);
+        $this->assertStringContainsString("insertMarkdownTemplate('tab_itens')", $adminView);
+        $this->assertStringContainsString("insertMarkdownTemplate('tab_instrucoes')", $adminView);
+        $this->assertStringContainsString("insertMarkdownTemplate('tab_garantia')", $adminView);
     }
 }
