@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use DomainSystem\Plugins\domain_drop\Contracts\MarkdownRendererInterface;
+use DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto;
+use DomainSystem\Plugins\domain_drop\DTO\ProductVariantDto;
+use DomainSystem\Plugins\domain_drop\Services\MarkdownRendererService;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Testes Unitários de Suporte a Voltagem (Tensão Elétrica),
+ * Renderização Segura de Markdown e Ausência de alerts Arcaicos (MessageToast).
+ */
+class DomainDropVoltageAndMarkdownTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        if (!is_dir(dirname(__DIR__, 2) . '/src/Plugins/domain_drop')) {
+            $this->markTestSkipped('Plugin agregado externo [domain_drop] não está presente no checkout.');
+            return;
+        }
+        parent::setUp();
+    }
+
+    public function testMarkdownRendererServiceImplementsInterfaceAndRendersTables(): void
+    {
+        $renderer = new MarkdownRendererService();
+        $this->assertInstanceOf(MarkdownRendererInterface::class, $renderer);
+
+        $markdown = <<<MD
+### Especificações Técnicas
+| Característica | Detalhe |
+|---|---|
+| Voltagem | 110V / 220V (Bivolt) |
+| Potência | 1500W |
+
+* Acompanha manual em português
+* Garantia RachidD de 90 dias
+MD;
+
+        $html = $renderer->render($markdown);
+
+        // Verifica renderização de cabeçalho
+        $this->assertStringContainsString('<h3', $html);
+        $this->assertStringContainsString('Especificações Técnicas', $html);
+
+        // Verifica renderização de tabela com classes estilizadas
+        $this->assertStringContainsString('<table class="ds-markdown-table"', $html);
+        $this->assertStringContainsString('<th', $html);
+        $this->assertStringContainsString('Voltagem', $html);
+        $this->assertStringContainsString('1500W', $html);
+
+        // Verifica listas
+        $this->assertStringContainsString('<ul class="ds-markdown-list"', $html);
+        $this->assertStringContainsString('Acompanha manual em português', $html);
+    }
+
+    public function testMarkdownRendererPreventsXssVulnerabilities(): void
+    {
+        $renderer = new MarkdownRendererService();
+
+        $malicious = <<<MD
+### Teste de Segurança
+<script>alert('xss');</script>
+<img src="x" onerror="alert(1)">
+[Clique aqui](javascript:alert(document.cookie))
+MD;
+
+        $html = $renderer->render($malicious);
+
+        // Garante que não existem scripts executáveis nem manipuladores de eventos
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringNotContainsString('onerror=', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+    }
+
+    public function testVoltageVariationAxisIntegratesWithSkuMatrix(): void
+    {
+        $variantsData = [
+            [
+                'sku_id'         => 'sku_airfryer_110v_preto',
+                'sku_attr'       => 'voltagem:110v;cor:preto',
+                'options'        => ['Voltagem' => '110V / 127V', 'Cor' => 'Preto'],
+                'price_brl'      => 299.90,
+                'cost_price_usd' => 30.00,
+                'image_url'      => 'https://example.com/airfryer-blk.jpg',
+                'stock'          => 50,
+            ],
+            [
+                'sku_id'         => 'sku_airfryer_220v_preto',
+                'sku_attr'       => 'voltagem:220v;cor:preto',
+                'options'        => ['Voltagem' => '220V', 'Cor' => 'Preto'],
+                'price_brl'      => 299.90,
+                'cost_price_usd' => 30.00,
+                'image_url'      => 'https://example.com/airfryer-blk.jpg',
+                'stock'          => 40,
+            ],
+            [
+                'sku_id'         => 'sku_airfryer_bivolt_inox',
+                'sku_attr'       => 'voltagem:bivolt;cor:inox',
+                'options'        => ['Voltagem' => 'Bivolt (110V-220V)', 'Cor' => 'Inox'],
+                'price_brl'      => 349.90,
+                'cost_price_usd' => 35.00,
+                'image_url'      => 'https://example.com/airfryer-inox.jpg',
+                'stock'          => 15,
+            ],
+        ];
+
+        $product = new DropshipProductDto(
+            aliexpressId: '1005008899776655',
+            title: 'Fritadeira Elétrica Air Fryer Digital 4.5L 1500W',
+            slug: 'fritadeira-eletrica-air-fryer-digital-45l-6655',
+            costPriceUsd: 30.00,
+            salePriceBrl: 299.90,
+            mainImageUrl: 'https://example.com/airfryer-main.jpg',
+            category: 'Eletroportáteis & Cozinha',
+            description: 'Fritadeira digital sem óleo com timer e controle touch.',
+            attributes: [
+                'variation_axes' => [
+                    'Voltagem' => ['110V / 127V', '220V', 'Bivolt (110V-220V)'],
+                    'Cor'      => ['Preto', 'Inox'],
+                ],
+                'voltagens_disponiveis' => ['110V / 127V', '220V', 'Bivolt (110V-220V)'],
+                'additional_markdown'   => "### Especificações da Fritadeira\n| Tensão | Potência |\n|---|---|\n| 110V/220V | 1500W |\n",
+                'variants'              => $variantsData,
+            ],
+            id: 101
+        );
+
+        $axes = $product->getVariationAxes();
+        $this->assertArrayHasKey('Voltagem', $axes);
+        $this->assertCount(3, $axes['Voltagem']);
+        $this->assertContains('110V / 127V', $axes['Voltagem']);
+        $this->assertContains('220V', $axes['Voltagem']);
+
+        // Teste de disponibilidade de opção de voltagem
+        $this->assertTrue($product->isOptionAvailable('Voltagem', '110V / 127V'));
+        $this->assertTrue($product->isOptionAvailable('Voltagem', '220V'));
+        $this->assertFalse($product->isOptionAvailable('Voltagem', '380V Trifásico'));
+
+        // Localização de variante pelo SKU
+        $v110 = $product->findVariantBySku('sku_airfryer_110v_preto');
+        $this->assertNotNull($v110);
+        $this->assertSame('110V / 127V', $v110->options['Voltagem']);
+        $this->assertSame('Preto', $v110->options['Cor']);
+
+        // Atributo Markdown preservado
+        $this->assertSame("### Especificações da Fritadeira\n| Tensão | Potência |\n|---|---|\n| 110V/220V | 1500W |\n", $product->attributes['additional_markdown']);
+    }
+
+    public function testZeroNativeAlertsInAdminViewAndPresenceOfMessageToast(): void
+    {
+        $indexPath = dirname(__DIR__, 2) . '/src/Plugins/domain_drop/views/admin/index.php';
+        $content = file_get_contents($indexPath);
+
+        // Garante que a classe MessageToast foi declarada
+        $this->assertStringContainsString('class MessageToast', $content);
+        $this->assertStringContainsString('window.MessageToast = MessageToast', $content);
+
+        // Garante que NÃO existe chamada de alert( na view de administração
+        $this->assertDoesNotMatchRegularExpression('/(?<![a-zA-Z0-9_])alert\s*\(/', $content, 'Nenhuma chamada nativa alert() deve existir em index.php');
+    }
+}
