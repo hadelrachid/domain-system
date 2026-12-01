@@ -179,15 +179,15 @@ Cada etapa só é considerada concluída após **100% dos testes PHPUnit passare
 - [x] Criar `Contracts/AssetCacheManagerInterface.php` + `Services/AssetCacheManager.php` + rota `POST /admin/seo/clear-cache` com botão no painel `/admin/seo`.
 - [x] **Testes:** `tests/Unit/SeoSecurityAndCacheTest.php` (CSRF 403 em token inválido, resolução dinâmica de URL, limpeza segura de cache sem Path Traversal).
 
-### 🟢 Etapa 2 — `sitemap.xml` Dinâmico & `robots.txt` Inteligente (`v2.9.1`)
-- [ ] Criar `Contracts/SitemapGeneratorInterface.php` + `Services/XmlSitemapGenerator.php`.
-- [ ] Criar `Contracts/RobotsTxtGeneratorInterface.php` + `Services/RobotsTxtGenerator.php` (bloqueando `/admin`, `/login`, `/checkout`, `/minha-conta`, `/api`, `/webhook`).
-- [ ] Criar `Controllers/SeoPublicFeedController.php` e registrar `GET /sitemap.xml` e `GET /robots.txt` em `Plugin.php`.
-- [ ] Integrar o hook `seo.sitemap.collect` nos plugins provedores (sem acoplamento reverso):
+### ✅ Etapa 2 — `sitemap.xml` Dinâmico & `robots.txt` Inteligente (`v2.9.1`)
+- [x] Criar `Contracts/SitemapGeneratorInterface.php` + `Services/XmlSitemapGenerator.php`.
+- [x] Criar `Contracts/RobotsTxtGeneratorInterface.php` + `Services/RobotsTxtGenerator.php` (bloqueando `/admin`, `/login`, `/checkout`, `/minha-conta`, `/api`, `/webhook`).
+- [x] Criar `Controllers/SeoPublicFeedController.php` e registrar `GET /sitemap.xml` e `GET /robots.txt` em `Plugin.php`.
+- [x] Integrar o hook `seo.sitemap.collect` nos plugins provedores (sem acoplamento reverso):
   - `domain_drop`: publica URLs de produtos ativos (`/produto/{slug}`) e páginas de categoria.
   - `academy`: publica URLs de cursos publicados.
   - `pages`: publica páginas institucionais publicadas.
-- [ ] **Testes:** `tests/Unit/SeoSitemapAndRobotsTest.php` (validação XML bem-formado com `DOMDocument`, escape de caracteres especiais, deduplicação de URLs, diretivas `robots.txt`).
+- [x] **Testes:** `tests/Unit/SeoSitemapAndRobotsTest.php` (validação XML bem-formado com `DOMDocument`, escape de caracteres especiais, deduplicação de URLs, diretivas `robots.txt`).
 
 ### 🟢 Etapa 3 — Rich Snippets (`JSON-LD / Schema.org`) & OpenGraph / WhatsApp Cards (`v2.9.2`)
 - [ ] Criar `Contracts/StructuredDataBuilderInterface.php` + `Services/SchemaOrgBuilder.php`:
