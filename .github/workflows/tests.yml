@@ -1,13 +1,72 @@
 name: tests
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
 jobs:
-  phpunit:
+  phpunit-core:
+    name: "Pilar 1: Core OS Isolado"
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
+          extensions: pdo, pdo_sqlite, mbstring, zip, curl, openssl, dom, json
           coverage: none
       - run: composer install --no-interaction --prefer-dist
       - run: composer test
+
+  phpunit-3-pilares:
+    name: "3 Pilares Integrados (Core + Plugins + Temas)"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: "Checkout Pilar 1: Core OS (domain-system)"
+        uses: actions/checkout@v5
+
+      - name: "Checkout Pilar 2: Hub de Plugins (domain-system-plugins)"
+        uses: actions/checkout@v5
+        with:
+          repository: hadelrachid/domain-system-plugins
+          ref: main
+          path: _ci_pillars/plugins_hub
+          fetch-depth: 1
+
+      - name: "Checkout Pilar 3: Hub de Temas (domain-system-themes)"
+        uses: actions/checkout@v5
+        with:
+          repository: hadelrachid/domain-system-themes
+          ref: main
+          path: _ci_pillars/themes_hub
+          fetch-depth: 1
+
+      - name: "Montar Ecossistema Completo (Plugins & Temas)"
+        run: |
+          mkdir -p src/Plugins themes
+          for plugin_dir in _ci_pillars/plugins_hub/plugins/*; do
+            slug=$(basename "$plugin_dir")
+            if [ ! -d "src/Plugins/$slug" ]; then
+              echo "Montando plugin desacoplado: $slug"
+              cp -r "$plugin_dir" "src/Plugins/$slug"
+            fi
+          done
+          for theme_dir in _ci_pillars/themes_hub/themes/*; do
+            slug=$(basename "$theme_dir")
+            if [ ! -d "themes/$slug" ]; then
+              echo "Montando tema desacoplado: $slug"
+              cp -r "$theme_dir" "themes/$slug"
+            fi
+          done
+          rm -rf _ci_pillars
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo, pdo_sqlite, mbstring, zip, curl, openssl, dom, json
+          coverage: none
+
+      - run: composer install --no-interaction --prefer-dist
+      - name: "Executar Suíte Integrada PHPUnit (3 Pilares)"
+        run: composer test
