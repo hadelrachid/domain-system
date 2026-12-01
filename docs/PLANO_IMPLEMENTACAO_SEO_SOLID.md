@@ -1,7 +1,9 @@
 # 📋 Plano de Implementação Arquitetural (SOLID): Plugin `SEO & Performance`
 
 > **Documento de Referência Técnica (Single Source of Truth)**  
-> **Plugin Alvo:** `src/Plugins/seo` (Espelhos: `plugins-repos/seo` e `domain-system-plugins/plugins/seo`)  
+> **Plugin Alvo:** `src/Plugins/seo`  
+> **Repositório Oficial (Versões & Releases):** [https://github.com/hadelrachid/seo](https://github.com/hadelrachid/seo) (Espelho local: `d:\xampp\htdocs\plugins-repos\seo`)  
+> **Hub Agregador:** [https://github.com/hadelrachid/domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins) (`plugins/seo`)  
 > **Versão Atual:** `v2.8.6` → **Meta Final:** `v2.9.4`  
 > **Core Compatível:** Domain-System OS `v2.9.3+` (PHP 8.2+ nativo, Zero Dependências Externas)  
 > **Data de Criação:** 30 de Novembro de 2026
@@ -227,4 +229,4 @@ Cada etapa só é considerada concluída após **100% dos testes PHPUnit passare
    - Escape XML (`ENT_XML1`) em sitemaps/feeds e flags `JSON_HEX_*` em JSON-LD contra XSS.
    - Verificação estrita de SSL (`CURLOPT_SSL_VERIFYPEER => true`, `CURLOPT_SSL_VERIFYHOST => 2`).
 4. **Protocolo de Release & Sincronização:**
-   - Após cada etapa verde no PHPUnit, espelhar `src/Plugins/seo` → `plugins-repos/seo` e `domain-system-plugins/plugins/seo`, publicar release/tag e manter `marketplace.json` sincronizado com os hashes gerados pelo GitHub Actions.
+   - Após cada etapa verde no PHPUnit, espelhar `src/Plugins/seo` → `d:\xampp\htdocs\plugins-repos\seo` (repositório oficial [https://github.com/hadelrachid/seo](https://github.com/hadelrachid/seo), onde a versão/tag é incrementada e publicada) e `d:\xampp\htdocs\domain-system-plugins\plugins\seo` (Hub agregador), mantendo o `marketplace.json` sincronizado com os hashes SHA-256 gerados pelo GitHub Actions.
