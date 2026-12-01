@@ -189,17 +189,17 @@ Cada etapa só é considerada concluída após **100% dos testes PHPUnit passare
   - `pages`: publica páginas institucionais publicadas.
 - [x] **Testes:** `tests/Unit/SeoSitemapAndRobotsTest.php` (validação XML bem-formado com `DOMDocument`, escape de caracteres especiais, deduplicação de URLs, diretivas `robots.txt`).
 
-### 🟢 Etapa 3 — Rich Snippets (`JSON-LD / Schema.org`) & OpenGraph / WhatsApp Cards (`v2.9.2`)
-- [ ] Criar `Contracts/StructuredDataBuilderInterface.php` + `Services/SchemaOrgBuilder.php`:
+### ✅ Etapa 3 — Rich Snippets (`JSON-LD / Schema.org`) & OpenGraph / WhatsApp Cards (`v2.9.2`)
+- [x] Criar `Contracts/StructuredDataBuilderInterface.php` + `Services/SchemaOrgBuilder.php`:
   - `buildProduct()` (`@type: Product`, `Offer` em `BRL`, `InStock`, `sku`, `AggregateRating` quando houver avaliações reais).
   - `buildCourse()` (`@type: Course`).
   - `buildBreadcrumb()` (`@type: BreadcrumbList`).
   - `buildOrganization()` (`@type: Organization`).
   - Serialização com `JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`.
-- [ ] Criar `Contracts/SocialCardMetaBuilderInterface.php` + `Services/SocialCardMetaBuilder.php` (`og:title`, `og:description`, `og:image`, `og:url`, `og:type`, `product:price:amount`, `product:price:currency`, `twitter:card`).
-- [ ] Estender `SeoManagerInterface` / `SeoManager` com `addJsonLd(array $schema): self` e `setSocialCard(array $cardData): self`, renderizando tudo automaticamente em `generateTags()` (100% retrocompatível).
-- [ ] Conectar a página pública de produto do `domain_drop` (`product.php` / controller) para preencher `Product` JSON-LD e Social Card usando título/subtítulo SEO editáveis.
-- [ ] **Testes:** `tests/Unit/SeoStructuredDataAndSocialCardTest.php` (schema válido, prevenção de quebra de tag `</script>` / XSS, tags OpenGraph/Twitter completas).
+- [x] Criar `Contracts/SocialCardMetaBuilderInterface.php` + `Services/SocialCardMetaBuilder.php` (`og:title`, `og:description`, `og:image`, `og:url`, `og:type`, `product:price:amount`, `product:price:currency`, `twitter:card`).
+- [x] Estender `SeoManagerInterface` / `SeoManager` com `addJsonLd(array $schema): self` e `setSocialCard(array $cardData): self`, renderizando tudo automaticamente em `generateTags()` (100% retrocompatível).
+- [x] Conectar a página pública de produto do `domain_drop` (`product.php` / controller) para preencher `Product` JSON-LD e Social Card usando título/subtítulo SEO editáveis.
+- [x] **Testes:** `tests/Unit/SeoStructuredDataAndSocialCardTest.php` (schema válido, prevenção de quebra de tag `</script>` / XSS, tags OpenGraph/Twitter completas).
 
 ### 🟢 Etapa 4 — Google Merchant Center Feed & Lighthouse 4 Pilares (`v2.9.3`)
 - [ ] Criar `Contracts/MerchantFeedGeneratorInterface.php` + `Services/GoogleMerchantFeedGenerator.php`.
