@@ -124,6 +124,47 @@ class DomainDropSettingsTelemetryTest extends TestCase
         $this->assertStringContainsString('Refresh:', $htmlActive);
     }
 
+    public function testConfigOAuthTokenRepositoryLoadDoesNotFalselyExpireValidToken(): void
+    {
+        $now = time();
+        $expiresAt = $now + (15 * 86400); // 15 dias restantes (menos de 30 dias)
+        file_put_contents($this->tempDir . '/config/plugins/domain_drop.json', json_encode([
+            'access_token'             => 'VALID_15D_TOKEN',
+            'refresh_token'            => 'REFRESH_45D_TOKEN',
+            'access_token_expires_at'  => $expiresAt,
+            'refresh_token_expires_at' => $now + (45 * 86400),
+            'oauth_account'            => 'seller@example.com',
+        ]));
+
+        $repo = new \DomainSystem\Plugins\domain_drop\Services\OAuth\ConfigOAuthTokenRepository($this->tempDir);
+        $loaded = $repo->load();
+        $this->assertNotNull($loaded);
+        $this->assertFalse($loaded->isExpired(), 'Token com 15 dias restantes não pode ser classificado como expirado');
+        $this->assertGreaterThan($now + (14 * 86400), $loaded->toArray()['access_token_expires_at']);
+    }
+
+    public function testAdminAndFrontViewWiringRegressions(): void
+    {
+        $pluginRoot = dirname(__DIR__, 2) . '/src/Plugins/domain_drop';
+
+        $adminIndex = (string)file_get_contents($pluginRoot . '/views/admin/index.php');
+        $this->assertStringNotContainsString('window.showDropToast', $adminIndex);
+        $this->assertStringContainsString("'costBrl'", $adminIndex);
+        $this->assertStringContainsString("'profitBrl'", $adminIndex);
+        $this->assertStringContainsString('item.aliexpressUrl || item.directAeUrl', $adminIndex);
+
+        $ordersView = (string)file_get_contents($pluginRoot . '/views/admin/orders.php');
+        $this->assertStringContainsString('name="aliexpress_order_id"', $ordersView);
+        $this->assertStringContainsString('name="expected_delivery_days"', $ordersView);
+
+        $loginView = (string)file_get_contents($pluginRoot . '/views/front/customer_login.php');
+        $this->assertStringContainsString('minlength="8"', $loginView);
+        $this->assertStringNotContainsString('minlength="6"', $loginView);
+
+        $trackView = (string)file_get_contents($pluginRoot . '/views/front/track_order.php');
+        $this->assertStringNotContainsString('seu@email.com', $trackView);
+    }
+
     private function makeAdminController(): DropshipAdminController
     {
         $catalogRepo = $this->createMock(DropshipCatalogRepositoryInterface::class);

@@ -294,6 +294,17 @@ PHP
         /** @var \DomainSystem\Plugins\domain_drop\Contracts\ProductMiningServiceInterface $miningService */
         $miningService = $container->make(\DomainSystem\Plugins\domain_drop\Contracts\ProductMiningServiceInterface::class);
         $cycleInfo = $miningService->getDailyCycleInfo();
+        $priceInfo = $miningService->getPriceSyncInfo();
+
+        // Executa Sentinela de Preços no seu ciclo independente (ex.: 6h) mesmo que o ciclo de 24h ainda esteja vigente
+        if ($force || (!empty($priceInfo['auto_sync_enabled']) && !empty($priceInfo['is_due']))) {
+            $priceRes = $miningService->runPriceAndStockSync(30);
+            if (!empty($priceRes['skipped'])) {
+                echo "Sentinela de preços ignorada ({$priceRes['reason']}).\n";
+            } else {
+                echo "Sentinela de preços concluída: " . (int)($priceRes['checked'] ?? 0) . " verificado(s), " . (int)($priceRes['updated'] ?? 0) . " atualizado(s).\n";
+            }
+        }
 
         if (!$force && empty($cycleInfo['auto_sync_enabled'])) {
             echo "Ciclo diário ignorado: auto_sync_enabled está desativado.\n";
