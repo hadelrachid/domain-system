@@ -26,6 +26,10 @@ class DomainDropOriginAndManualOverridesTest extends TestCase
 
     protected function setUp(): void
     {
+        if (!class_exists(PdoDropshipCatalogRepository::class) || !class_exists(ProductMiningService::class)) {
+            $this->markTestSkipped('Plugin domain_drop não está presente neste ambiente (arquitetura desacoplada).');
+        }
+
         $this->pdo = new PDO('sqlite::memory:');
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->pdo->exec("
