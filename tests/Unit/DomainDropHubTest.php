@@ -1159,12 +1159,12 @@ class DomainDropHubTest extends TestCase
         $mining = new ProductMiningService($mockApi, $converter, new AiProductEnricherService(), new PdoDropshipCatalogRepository($this->pdo));
         $mined = $mining->mineTrendingProducts('Eletrônicos & Gadget', 5, true, 'evaluate_rate_desc');
 
-        $this->assertSame('BR', $capturedFilters['ship_from_country'] ?? '');
+        $this->assertArrayNotHasKey('ship_from_country', $capturedFilters);
         $this->assertSame('BR', $capturedFilters['ship_to_country'] ?? '');
         $this->assertCount(3, $mined);
         $this->assertArrayHasKey('termometro_demanda', $mined[0]->attributes);
         $this->assertArrayHasKey('curadoria_nota', $mined[0]->attributes);
-        $this->assertSame('BR', $mined[0]->attributes['ship_from'] ?? '');
+        $this->assertSame('UNKNOWN', $mined[0]->attributes['ship_from'] ?? '');
     }
 
     public function testImportLinkOrIdClassifiesClothingAndHouseholdAndExtractsSpecsAndStoreInfo(): void
@@ -1215,7 +1215,8 @@ class DomainDropHubTest extends TestCase
         $this->assertSame('tricô', $jumpsuitDto->attributes['especificacoes']['Artesanato de Tecelagem']);
         $this->assertSame('Beleza Store', $jumpsuitDto->attributes['store_name']);
         $this->assertSame('1102823656', $jumpsuitDto->attributes['store_id']);
-        $this->assertSame('BR', $jumpsuitDto->attributes['ship_from']);
+        $this->assertSame('Brasil', $jumpsuitDto->attributes['store_country']);
+        $this->assertSame('UNKNOWN', $jumpsuitDto->attributes['ship_from']);
         $this->assertArrayHasKey('tabela_tamanhos', $jumpsuitDto->attributes);
 
         // 2. Simula payload de importação de Prateleiras de Banheiro
