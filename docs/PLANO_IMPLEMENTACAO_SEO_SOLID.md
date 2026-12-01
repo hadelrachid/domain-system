@@ -171,13 +171,13 @@ Para evitar o surgimento de um *God Controller*, as rotas serão separadas em co
 
 Cada etapa só é considerada concluída após **100% dos testes PHPUnit passarem com 0 falhas e 0 warnings**, incremento SemVer em `src/Plugins/seo/plugin.json` e espelhamento nos repositórios externos (`plugins-repos/seo` e `domain-system-plugins`).
 
-### 🟢 Etapa 1 — Blindagem de Segurança, DIP & Cache de Assets (`v2.9.0`)
-- [ ] Criar `Contracts/PageSpeedAuditRepositoryInterface.php` e fazer `PdoPageSpeedAuditRepository` implementá-la.
-- [ ] Blindar `SeoAdminController::runAudit()` com validação estrita de CSRF (`hash_equals()`).
-- [ ] Remover URL hardcoded `'https://rachidd.com'` no `SeoAdminController`, resolvendo dinamicamente a URL base atual do site (com fallback seguro).
-- [ ] Corrigir `PageSpeedAuditService::runLocalProfiler()` para manter `CURLOPT_SSL_VERIFYPEER => true` em domínios públicos (relaxando apenas em `localhost`/`127.0.0.1`).
-- [ ] Criar `Contracts/AssetCacheManagerInterface.php` + `Services/AssetCacheManager.php` + rota `POST /admin/seo/clear-cache` com botão no painel `/admin/seo`.
-- [ ] **Testes:** `tests/Unit/SeoSecurityAndCacheTest.php` (CSRF 403 em token inválido, resolução dinâmica de URL, limpeza segura de cache sem Path Traversal).
+### ✅ Etapa 1 — Blindagem de Segurança, DIP & Cache de Assets (`v2.9.0`)
+- [x] Criar `Contracts/PageSpeedAuditRepositoryInterface.php` e fazer `PdoPageSpeedAuditRepository` implementá-la.
+- [x] Blindar `SeoAdminController::runAudit()` com validação estrita de CSRF (`hash_equals()`).
+- [x] Remover URL hardcoded `'https://rachidd.com'` no `SeoAdminController`, resolvendo dinamicamente a URL base atual do site (com fallback seguro).
+- [x] Corrigir `PageSpeedAuditService::runLocalProfiler()` para manter `CURLOPT_SSL_VERIFYPEER => true` em domínios públicos (relaxando apenas em `localhost`/`127.0.0.1`).
+- [x] Criar `Contracts/AssetCacheManagerInterface.php` + `Services/AssetCacheManager.php` + rota `POST /admin/seo/clear-cache` com botão no painel `/admin/seo`.
+- [x] **Testes:** `tests/Unit/SeoSecurityAndCacheTest.php` (CSRF 403 em token inválido, resolução dinâmica de URL, limpeza segura de cache sem Path Traversal).
 
 ### 🟢 Etapa 2 — `sitemap.xml` Dinâmico & `robots.txt` Inteligente (`v2.9.1`)
 - [ ] Criar `Contracts/SitemapGeneratorInterface.php` + `Services/XmlSitemapGenerator.php`.
