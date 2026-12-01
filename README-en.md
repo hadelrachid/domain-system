@@ -1,4 +1,4 @@
-# Domain System (v2.9.2)
+# Domain System (v2.9.3)
 
 > **A lean, fast, and complete web operating platform written in clean modern PHP 8.2 — no bulky frameworks, no endless plugin bloat.**
 
@@ -19,11 +19,11 @@ To keep this main repository lightweight and fast to clone, we separated the pla
 1. **The Operating Core (Domain-System Cockpit OS — This Repository):**  
    The solid foundation. It houses the system kernel, the administration cockpit, the user authentication engine, failure isolation (Circuit Breaker), and starter extensions (`clock_widget`, `radio_online`, and the `flextheme` layout engine).
 2. **The Extensions Hub ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
-   The central directory and catalog router pointing to individual repositories for each business module:
-   * **[DomainDrop](https://github.com/hadelrachid/domain_drop):** AliExpress product discovery, profit margin calculation, and order automation.
-   * **[DomainCommerce](https://github.com/hadelrachid/commerce):** Decoupled checkout with instant Pix, multi-card installments via Mercado Pago, global PayPal payments, and affiliate webhook receivers (Hotmart, Eduzz, Monetizze).
-   * **[Academy LMS](https://github.com/hadelrachid/academy):** Online school management with a distraction-free student portal and automatic completion certificates.
-   * **Other standalone modules:** [SEO & Engine](https://github.com/hadelrachid/seo), [Native Analytics](https://github.com/hadelrachid/analytics), [FlexTheme](https://github.com/hadelrachid/flextheme), etc.
+   The central directory and catalog router pointing to individual repositories for each business module (**all stable & production-certified**):
+   * **[DomainDrop (`v2.10.21`)](https://github.com/hadelrachid/domain_drop):** Autonomous AliExpress dropshipping engine (OAuth2), SOLID architecture (`ProductAssemblyLine` + SRP controllers), electrical voltage variants (127V/220V/Bivolt), interactive Markdown tabs, SEO-editable titles/subtitles, `MessageToast`, and AJAX pricing.
+   * **[DomainCommerce (`v2.8.8`)](https://github.com/hadelrachid/commerce):** Decoupled multi-gateway checkout with instant Pix, up to 12x cards via Mercado Pago (Payments/Orders), PayPal & Stripe (strict SSL), plus idempotent affiliate webhooks (Hotmart, Eduzz, Monetizze, ClickBank).
+   * **[Academy LMS (`v2.8.6`)](https://github.com/hadelrachid/academy):** Online school management with a distraction-free student portal and automatic completion certificates.
+   * **Other standalone modules:** [SEO & Engine (`v2.8.6`)](https://github.com/hadelrachid/seo), [Native Analytics (`v2.8.6`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.7`)](https://github.com/hadelrachid/flextheme), etc.
 3. **The Themes Hub ([domain-system-themes](https://github.com/hadelrachid/domain-system-themes)):**  
    The open themes marketplace and directory, allowing community creators to host themes in their own GitHub repositories, such as the official dropshipping storefront **[RachidD Store](https://github.com/hadelrachid/rachidd_store)**.
 
@@ -33,7 +33,7 @@ You pick what your project needs and install or update it with a single click in
 
 ## 🤝 I need your help: Join the project!
 
-Because I work on this by myself most days, I use AI tools as assistant auditors to comb through lines of code looking for things human eyes might miss after midnight. Today, the project has a suite of **767 automated tests in PHPUnit with over 4,600 assertions**.
+Because I work on this by myself most days, I use AI tools as assistant auditors to comb through lines of code looking for things human eyes might miss after midnight. Today, the project has a suite of **827 automated tests in PHPUnit** and live production performance scored at **97% Mobile and 94% Desktop** on Google PageSpeed Insights.
 
 Still, let's face facts: **nothing beats the intuition, street smarts, and hands-on experience of real human developers.**
 
@@ -61,10 +61,7 @@ If you appreciate lean software that respects server resources, your Pull Reques
 * **Visual Flex Builder:**  
   Assemble headers, footers, and page sections by dragging blocks on a 12-column grid, customizing what displays on desktop vs mobile.
 * **Native Security:**  
-  Built-in CSRF token defenses, typed PDO SQL injection protection, and strict XSS sanitization.
-  Construct custom headers, footers, and page sections using a 12-column responsive layout grid, picking what appears on laptops and what appears on mobile screens.
-* **Default Security Protections:**  
-  Built-in defense against CSRF attacks, type-safe SQL queries through PDO, and strict output sanitization against XSS.
+  Built-in CSRF token defenses, typed PDO SQL injection protection, strict SSL peer verification, and XSS sanitization.
 
 ---
 
@@ -72,7 +69,8 @@ If you appreciate lean software that respects server resources, your Pull Reques
 
 * **Language:** PHP 8.2 or higher.
 * **Database:** Runs out of the box with **SQLite** (zero installation needed) or connect to **MySQL/MariaDB**.
-* **Test Coverage:** **767 automated tests** covering authentication, routing, and payment lifecycles.
+* **Test Coverage:** **827 automated tests** covering authentication, routing, SOLID contracts, and payment lifecycles.
+* **Production Performance (PageSpeed Insights):** **97% Mobile** / **94% Desktop**.
 * **Zero Heavy Framework Dependencies:** Standard PHP extensions only (`pdo`, `mbstring`, `zip`, `curl`, `openssl`).
 
 ---

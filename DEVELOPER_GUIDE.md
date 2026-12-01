@@ -1,4 +1,4 @@
-# Guia do Desenvolvedor: Domain System (v2.7.0)
+# Guia do Desenvolvedor: Domain System (v2.9.3)
 
 > **Bem-vindo à área de desenvolvimento do Domain System!**  
 > Este guia foi escrito de forma simples, prática e direta ao ponto para você aprender a **criar seus próprios plugins**, **desenvolver seus próprios temas visuais** e nos ajudar a **auditar e fortalecer o sistema**.
@@ -58,7 +58,7 @@ Crie `src/Plugins/meu_plugin/plugin.json`:
     "description": "Meu primeiro plugin incrível para o Domain System",
     "author": "Seu Nome",
     "core": false,
-    "os_version": "2.7"
+    "os_version": "2.9"
 }
 ```
 

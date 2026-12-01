@@ -1,4 +1,4 @@
-# 🛡️ Architecture & Security Guide (Domain System v2.6.0)
+# 🛡️ Architecture & Security Guide (Domain System v2.9.3)
 
 This document outlines the architectural decisions, coding patterns, and security practices used throughout **Domain System**.
 
@@ -30,11 +30,16 @@ The system is designed to be modular, fast, and maintainable, following modern P
 - Courses structured into modules and lessons with support for video embeds, block-based text, and a **built-in PDF handout reader**.
 - Real-time progress calculation and automated certificate issuance upon 100% completion.
 
-### 💳 DomainCommerce (Payments & Checkout)
-- **Official Mercado Pago (Brazil):** On-screen dynamic Pix (instant QR Code and copy-paste code) with 3.5s real-time payment confirmation and automatic course enrollment, up to 12x credit card installments, and boleto.
-- **Official PayPal (Global Sales):** Full integration with PayPal Checkout REST API v2 for international purchases via PayPal balance or global cards.
-- **Affiliate Webhooks:** Automatic processing of sales notifications from Hotmart, Eduzz, Monetizze, and ClickBank, creating students and enrolling them on the spot.
+### 💳 DomainCommerce (`v2.8.8` — Payments & Checkout)
+- **Official Mercado Pago (Brazil):** On-screen dynamic Pix (instant QR Code and copy-paste code) with 3.5s real-time confirmation, up to 12x credit card installments, boleto, and Checkout Pro (validated in Sandbox & Production).
+- **Official PayPal & Stripe:** International checkout with enforced SSL peer/host verification (`CURLOPT_SSL_VERIFYPEER => true`, `CURLOPT_SSL_VERIFYHOST => 2`) and 100% server-side pricing calculation.
+- **Typed & Idempotent Webhooks:** Hotmart, Eduzz, Monetizze, and ClickBank integrations + `WebhookController` with typed `CommerceSettingsInterface` injection and `amount_mismatch` guards.
 - **Strict Gateway Injection:** Only gateways with valid active credentials are made available at checkout.
+
+### 📦 DomainDrop (`v2.10.21` — Dropshipping & SOLID Architecture)
+- **SRP Controllers:** `DropshipAdminController` decomposed via Façade into `DropshipOAuthAdminController`, `DropshipMediaAdminController`, and `DropshipOrderAdminController`.
+- **Assembly Line (`ProductAssemblyLine`):** Modular normalization, contractual validation, and catalog packaging decoupled from `ProductMiningService`.
+- **Modern UX & Security:** Unified `MessageToast` async dialogs and CSRF-protected AJAX pricing updates.
 
 ### 🎨 Flex Builder (Themes & Layouts)
 - Visual drag-and-drop layout builder for headers, footers, and page sections using a 12-column CSS Grid.
@@ -53,7 +58,8 @@ The system is designed to be modular, fast, and maintainable, following modern P
 
 ---
 
-## 🧪 Automated Test Coverage
+## 🧪 Automated Test Coverage & Performance
 
-Platform stability is continuously verified with **PHPUnit**:
-- **536 automated unit and integration tests** with **2,999 assertions** covering checkout flows, payment gateways, enrollments, authentication, and architectural contracts.
+Platform stability is continuously verified with **PHPUnit** and live audits:
+- **827 automated unit and integration tests** covering checkout flows, payment gateways (Mercado Pago, PayPal, Stripe), dropshipping pipelines, enrollments, authentication, and SOLID contracts (0 failures, 0 warnings).
+- **Google PageSpeed Insights (Production):** **97% Mobile** and **94% Desktop**.

@@ -19,11 +19,11 @@ Para manter o sistema leve, modular e rápido de clonar no GitHub, organizamos o
 1. **O Núcleo (Domain-System Cockpit OS — Este Repositório):**  
    É o alicerce do sistema. Contém o motor central (Kernel), o painel administrativo (CockPit), o sistema de usuários, segurança contra falhas (Disjuntor / Circuit Breaker) e extensões de amostragem (`clock_widget`, `radio_online` e o motor visual `flextheme`). É enxuto, rápido de clonar e resiliente.
 2. **O Hub de Plugins ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
-   O diretório central e intermediário de catálogo que direciona para os repositórios dedicados de cada módulo de negócio:
-   * **[DomainDrop](https://github.com/hadelrachid/domain_drop):** Mineração de produtos no AliExpress, cálculo automático de margem de lucro e automação de pedidos.
-   * **[DomainCommerce](https://github.com/hadelrachid/commerce):** Checkout desacoplado com Pix na tela, cartão em até 12x via Mercado Pago e PayPal, além de webhooks de afiliados (Hotmart, Eduzz, Monetizze).
-   * **[Academy LMS](https://github.com/hadelrachid/academy):** Escola online completa com área de membros, progresso do aluno e emissão de certificados.
-   * **Outros módulos dedicados:** [SEO & Engine](https://github.com/hadelrachid/seo), [Analytics Privado](https://github.com/hadelrachid/analytics), [FlexTheme](https://github.com/hadelrachid/flextheme), etc.
+   O diretório central e intermediário de catálogo que direciona para os repositórios dedicados de cada módulo de negócio (**todos estáveis e homologados**):
+   * **[DomainDrop (`v2.10.21`)](https://github.com/hadelrachid/domain_drop):** Motor autônomo de dropshipping com API oficial do AliExpress (OAuth2), arquitetura SOLID (`ProductAssemblyLine` + controladores SRP), variações elétricas (127V/220V/Bivolt), abas interativas em Markdown, títulos/subtítulos SEO, `MessageToast` e salvamento AJAX.
+   * **[DomainCommerce (`v2.8.8`)](https://github.com/hadelrachid/commerce):** Checkout desacoplado multigateway com Pix instantâneo na tela, cartão até 12x via Mercado Pago (Payments/Orders), PayPal e Stripe (SSL estrito), além de webhooks idempotentes de afiliados (Hotmart, Eduzz, Monetizze, ClickBank).
+   * **[Academy LMS (`v2.8.6`)](https://github.com/hadelrachid/academy):** Escola online completa com área de membros, progresso do aluno e emissão de certificados.
+   * **Outros módulos dedicados:** [SEO & Engine (`v2.8.6`)](https://github.com/hadelrachid/seo), [Analytics Privado (`v2.8.6`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.7`)](https://github.com/hadelrachid/flextheme), etc.
 3. **O Hub de Temas ([domain-system-themes](https://github.com/hadelrachid/domain-system-themes)):**  
    O marketplace e catálogo aberto de vitrines visuais, permitindo que a comunidade e desenvolvedores terceiros hospedem temas em seus próprios repositórios no GitHub, como o tema oficial de dropshipping **[RachidD Store](https://github.com/hadelrachid/rachidd_store)**.
 
@@ -33,7 +33,7 @@ Você escolhe o que precisa e instala ou atualiza com 1 clique direto pelo paine
 
 ## 🤝 Preciso da sua ajuda: Junte-se ao projeto!
 
-Como programo sozinho a maior parte do tempo, uso inteligências artificiais como assistentes de bancada para varrer o código atrás de detalhes que os olhos cansam de ver. Hoje o projeto já conta com uma suíte sólida de **767 testes automatizados no PHPUnit e mais de 4.600 asserções**.
+Como programo sozinho a maior parte do tempo, uso inteligências artificiais como assistentes de bancada para varrer o código atrás de detalhes que os olhos cansam de ver. Hoje o projeto já conta com uma suíte sólida de **827 testes automatizados no PHPUnit** e desempenho medido em produção de **97% no Mobile e 94% no Desktop** no Google PageSpeed Insights.
 
 Mas convenhamos: **código bom de verdade precisa de gente de verdade.** Nada substitui o olhar crítico, a malícia de segurança e a experiência de desenvolvedores humanos.
 
@@ -69,7 +69,8 @@ Se você gosta de software enxuto e quer construir algo bacana em conjunto, seu 
 
 * **Linguagem:** PHP 8.2 ou superior.
 * **Banco de Dados:** Funciona perfeitamente com **SQLite** (já vem pronto de fábrica, sem precisar instalar nada) ou **MySQL/MariaDB**.
-* **Testes Automatizados:** **767 testes** cobrindo segurança, roteamento, pagamentos e lifecycle.
+* **Testes Automatizados:** **827 testes** no PHPUnit cobrindo segurança, roteamento, pagamentos, SOLID e lifecycle.
+* **Performance em Produção (PageSpeed Insights):** **97% Mobile** / **94% Desktop**.
 * **Zero Frameworks Pesados:** Apenas PHP puro e extensões padrão (`pdo`, `mbstring`, `zip`, `curl`, `openssl`).
 
 ---

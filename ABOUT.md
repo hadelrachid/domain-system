@@ -29,7 +29,7 @@ Minha rotina é direta:
 3. Peço para elas agirem como revisores críticos: caçando falhas de concorrência, brechas de injeção SQL, problemas de CSRF, regras de negócio mal tratadas, redundâncias e código morto.
 4. Para cada problema encontrado, eu escrevo testes de regressão no PHPUnit para garantir que aquele erro nunca mais volte a acontecer.
 
-Hoje, essa disciplina diária resultou em uma suíte robusta de **656 testes automatizados e 3.922 asserções** cobrindo checkout, controle de estoque, criptografia, webhooks de pagamento e segurança.
+Hoje, essa disciplina diária resultou em uma suíte robusta de **827 testes automatizados no PHPUnit** cobrindo checkout, controle de estoque, criptografia, webhooks de pagamento, contratos SOLID e segurança — além de uma pontuação de **97% no Mobile e 94% no Desktop** no Google PageSpeed Insights em produção.
 
 Mas aqui está a verdade mais importante: **I.A. tem limite. Ela ajuda a caçar padrões, mas não tem a vivência, a intuição e o bom senso de um programador humano experiente.**
 

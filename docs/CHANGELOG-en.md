@@ -8,6 +8,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 [ 🇧🇷 Ler em Português ](CHANGELOG.md)
 
+## [2.9.3] - 2026-11-30
+### Added
+- **DomainDrop (`v2.10.21`) — Electrical Variants, SEO, Markdown Tabs & Modern UX:**
+  - Full support for **Electrical Voltage (`127V`, `220V`, `Bivolt`)** alongside size and color attributes on product configuration and checkout.
+  - **SEO-Editable Title & Subtitle** designed for Google Ads & organic ranking without altering checkout SKU bindings.
+  - **Pre-Checkout Buyer Notices** and **AliExpress-Style Interactive Markdown Tabs** (*Reviews*, *Details*, *Overview*, *Store*, and *You may also like*).
+  - Unified **`MessageToast`** notification system with async glassmorphism confirmation dialogs (`MessageToast.confirm()`, zero native `alert()`/`confirm()`) and instant **AJAX pricing persistence (`JsonResponse`)**.
+- **Production-Verified Performance:** Measured at **97% Mobile** and **94% Desktop** on Google PageSpeed Insights.
+
+### Changed
+- **SOLID Architectural Refactoring (`DomainDrop v2.10.21`):**
+  - SRP decomposition of `DropshipAdminController` (-953 lines / -38.6%) into `DropshipOAuthAdminController`, `DropshipMediaAdminController`, and `DropshipOrderAdminController`, maintaining backwards compatibility via Façade.
+  - Dehydration of `ProductMiningService` (-264 lines), delegating batch processing to `ProductAssemblyLine` (`CandidateNormalizationStation`, `CatalogPackagingStation`) and web scraping to `LinkProductScraperService`.
+- **Ecosystem Certification (`domain-system-plugins`):** All 8 official plugins promoted to **✅ Stable & Certified**, with synchronized SHA-256 catalog hashes and **827 automated PHPUnit tests** passing with zero warnings.
+
+### Fixed
+- **Strict SSL & PHP 8.2 Typing (`DomainCommerce v2.8.8`):**
+  - Enforced `CURLOPT_SSL_VERIFYPEER => true` and `CURLOPT_SSL_VERIFYHOST => 2` across `PayPalGateway` and `StripeGateway`.
+  - Declared typed `?CommerceSettingsInterface $settings` property and backwards-compatible constructor injection in `WebhookController`, eliminating PHP 8.2 dynamic property warnings.
+
+## [2.7.2 - 2.9.0] - 2026-11-22 to 2026-11-28
+### Added
+- **Three Pillars Architecture & 1-Click Plugin/Theme Updater:** Decoupled standalone plugin (`domain-system-plugins`) and theme (`domain-system-themes`) hubs with SHA-256 atomic updates.
+- **Progressive AJAX Mining & Validation Pipeline (`v2.9.0`):** Eliminated 504 timeouts on shared hosting, added canonical localized URLs, and introduced contractual guards (`ProductExistenceGuard`, `RegionalLogisticsGuard`, `PriceIntegrityGuard`, `ContentIntegrityGuard`).
+- **Cockpit Security Hardening (`v2.7.3–v2.8.8`):** OAuth2 SameSite=Lax resilience, strict admin login gate, IDOR/SSRF/XSS defenses, `OS.notify`/`OS.confirm` dialogs, and duplicate namespace resilience in `PluginDiscoverer`.
+
 ## [2.7.0] - 2026-11-12
 ### Added
 - **DomainDrop — Autonomous Dropshipping Engine with Official AliExpress SDK (`src/Plugins/domain_drop`):**

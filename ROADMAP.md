@@ -1,4 +1,4 @@
-# Roteiro de Desenvolvimento — Domain System (v2.8.6)
+# Roteiro de Desenvolvimento — Domain System (v2.9.3)
 
 Este documento acompanha passo a passo o crescimento do **Domain System**. Nosso objetivo é simples: manter o sistema leve, modular, fácil de entender e coberto por testes automatizados em PHP 8.2+.
 
@@ -74,9 +74,19 @@ Este documento acompanha passo a passo o crescimento do **Domain System**. Nosso
 
 ---
 
-## 🔵 Etapa 7: Próximos Passos (Planejamento Futuro)
+## 🟢 Etapa 7: Auditoria SOLID, DomainDrop v2.10.21, DomainCommerce v2.8.8 & Performance (Concluída na v2.9.3)
 
-- [ ] **Filtros Avançados de Atributos no Dropship:** Refinamento de cores, tamanhos e modelos de produtos importados.
+- [x] **Decomposição SRP no DomainDrop (`v2.10.21`):** Desidratação de `DropshipAdminController` (-953 linhas) em controladores especializados (`DropshipOAuthAdminController`, `DropshipMediaAdminController`, `DropshipOrderAdminController`) e delegação de `ProductMiningService` (-264 linhas) para `ProductAssemblyLine` e `LinkProductScraperService`.
+- [x] **Variações Elétricas, SEO & Abas Markdown:** Suporte nativo a voltagem (`127V`, `220V`, `Bivolt`), cores e tamanhos; título e subtítulo editáveis para Google Ads/SEO; observação pré-compra e abas estilo AliExpress (*Avaliações*, *Detalhes*, *Informações Gerais*, *Loja*, *Semelhantes*).
+- [x] **Interface Reativa sem Bloqueios:** Classe unificada `MessageToast` com confirmação assíncrona (`MessageToast.confirm()`) em glassmorphism (zero `alert`/`confirm` nativos) e salvamento de preços via AJAX (`JsonResponse`).
+- [x] **Homologação do DomainCommerce (`v2.8.8`):** Verificação estrita de pares SSL (`CURLOPT_SSL_VERIFYPEER => true`, `CURLOPT_SSL_VERIFYHOST => 2`) em Mercado Pago, PayPal e Stripe; tipagem estrita de `CommerceSettingsInterface` no `WebhookController`; credenciais do Mercado Pago (Sandbox/Orders) validadas em tempo real.
+- [x] **Performance de Elite & Testes:** **827 testes automatizados no PHPUnit** e desempenho medido em produção de **97% Mobile / 94% Desktop** no Google PageSpeed Insights.
+
+---
+
+## 🔵 Etapa 8: Próximos Passos (Planejamento Futuro)
+
+- [ ] **Integração Auto-Pay PayPal PJ no AliExpress:** Finalização da liquidação automática de ordens internacionais após aprovação cadastral da conta PJ.
 - [ ] **Estoque Próprio Nacional:** Possibilidade de mesclar produtos de estoque físico próprio com cálculo de frete dos Correios e Melhor Envio.
 - [ ] **Espaço de Dúvidas nas Aulas:** Fórum leve por aula para alunos tirarem dúvidas entre si e com o professor.
 - [ ] **Caderno de Anotações do Aluno:** Espaço para o estudante fazer anotações pessoais durante os vídeos.

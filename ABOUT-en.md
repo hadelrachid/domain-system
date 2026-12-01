@@ -29,7 +29,7 @@ My day-to-day workflow is simple:
 3. I ask them to act as tough code reviewers: hunting for race conditions, SQL injection risks, CSRF flaws, unhandled business edge cases, redundancies, and dead code.
 4. For every issue discovered, I write regression tests in PHPUnit to make sure that bug can never quietly sneak back in.
 
-Today, this daily habit has produced a test suite of **656 automated tests with 3,922 assertions** covering checkouts, stock control, encryption, payment webhooks, and core security.
+Today, this daily habit has produced a test suite of **827 automated tests in PHPUnit** covering checkouts, stock control, encryption, payment webhooks, SOLID contracts, and core security — alongside live production Google PageSpeed Insights scores of **97% Mobile and 94% Desktop**.
 
 Yet, here is the honest truth: **AI has strict limits. It is great at pattern matching, but it lacks the real-world intuition, experience, and sanity checks of an experienced human programmer.**
 

@@ -8,6 +8,32 @@ e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 ---
 [ 🇺🇸 Read in English ](CHANGELOG-en.md)
 
+## [2.9.3] - 2026-11-30
+### Added
+- **DomainDrop (`v2.10.21`) — Variações Elétricas, SEO, Abas Markdown & UX Moderna:**
+  - Suporte completo a **Voltagem / Tensão Elétrica (`127V`, `220V`, `Bivolt`)**, além de tamanhos e cores na configuração do produto e no checkout.
+  - **Título e Subtítulo Editáveis para SEO & Google Ads** sem interferir no SKU do fornecedor no checkout.
+  - **Observações Pré-Compra** e **Abas Interativas em Markdown estilo AliExpress** (*Avaliações*, *Detalhes*, *Informações Gerais*, *Loja* e *Você também vai gostar*).
+  - Classe unificada **`MessageToast`** com diálogo de confirmação assíncrono `MessageToast.confirm()` (zero `confirm()`/`alert()` nativos) e salvamento instantâneo de preços/margens via **AJAX (`JsonResponse`)**.
+- **Performance Validada em Produção:** Pontuação oficial medida no Google PageSpeed Insights de **97% Mobile** e **94% Desktop**.
+
+### Changed
+- **Auditoria & Refatoração SOLID (`DomainDrop v2.10.21`):**
+  - Decomposição SRP do `DropshipAdminController` (-953 linhas / -38,6%) em 3 sub-controladores especializados: `DropshipOAuthAdminController`, `DropshipMediaAdminController` e `DropshipOrderAdminController`, preservando retrocompatibilidade via Façade.
+  - Desidratação do `ProductMiningService` (-264 linhas), delegando o processamento em lote à `ProductAssemblyLine` (`CandidateNormalizationStation`, `CatalogPackagingStation`) e extração web ao `LinkProductScraperService`.
+- **Homologação do Ecossistema (`domain-system-plugins`):** Todos os 8 plugins oficiais promovidos para **✅ Estável e Homologado**, com checksums SHA-256 sincronizados e **827 testes automatizados no PHPUnit** passando sem warnings.
+
+### Fixed
+- **Segurança SSL & Tipagem Estrita (`DomainCommerce v2.8.8`):**
+  - Imposição explícita de `CURLOPT_SSL_VERIFYPEER => true` e `CURLOPT_SSL_VERIFYHOST => 2` em `PayPalGateway` e `StripeGateway`.
+  - Declaração tipada da propriedade `$settings` (`?CommerceSettingsInterface`) no `WebhookController`, eliminando aviso de propriedade dinâmica no PHP 8.2 e protegendo webhooks contra gateways desativados.
+
+## [2.8.0 - 2.9.0] - 2026-11-24 a 2026-11-28
+### Added
+- **Arquitetura dos Três Pilares & Atualizador Estilo WordPress:** Desacoplamento de plugins (`domain-system-plugins`) e temas (`domain-system-themes`) com atualização atômica em 1 clique e verificação SHA-256.
+- **Mineração Progressiva em Lotes AJAX (`v2.9.0`):** Fim de erros 504 Gateway Timeout em hospedagens compartilhadas, URLs canônicas `pt_BR` e Pipeline de Validação Contratual (`ProductExistenceGuard`, `RegionalLogisticsGuard`, `PriceIntegrityGuard`, `ContentIntegrityGuard`).
+- **Catraca de Segurança no Cockpit (`v2.8.4–v2.8.8`):** Bloqueio de contas não-administrativas no `/login`, notificações `window.OS.notify`, `OS.confirm` e resiliência contra duplicação de namespaces no `PluginDiscoverer`.
+
 ## [2.7.4] - 2026-11-23
 ### Fixed
 - **DomainDrop & Core — Resiliência OAuth2 AliExpress & SameSite Cookie Lax:**

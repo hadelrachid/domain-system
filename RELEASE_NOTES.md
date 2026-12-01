@@ -1,3 +1,27 @@
+## 🚀 Domain-System OS v2.9.3 — Auditoria Arquitetural SOLID, Homologação DomainDrop v2.10.21 & DomainCommerce v2.8.8, PageSpeed 97%/94%
+
+A versão **v2.9.3** consolida a maturidade de produção de todo o ecossistema, oficializando **DomainDrop (`v2.10.21`)** e **DomainCommerce (`v2.8.8`)** como módulos **Estáveis e Homologados** após auditoria cirúrgica de arquitetura SOLID, segurança SSL e desempenho em produção:
+
+---
+
+### 🏗️ 1. Refatoração Arquitetural SOLID (`DomainDrop v2.10.21`)
+- **Decomposição SRP de Controladores:** `DropshipAdminController` foi reduzido em **953 linhas (-38,6%)**, delegando responsabilidades para 3 sub-controladores coesos (`DropshipOAuthAdminController`, `DropshipMediaAdminController` e `DropshipOrderAdminController`) mantendo 100% de retrocompatibilidade via Façade.
+- **Desidratação do `ProductMiningService`:** Redução de **264 linhas** ao delegar o processamento em lote para a linha de montagem (`ProductAssemblyLine::runBatch()`) e extração web para `LinkProductScraperService`.
+- **Variações Elétricas, SEO e Abas Interativas:** Suporte a **Tensão Elétrica (127V / 220V / Bivolt)**, tamanhos e cores; **Título e Subtítulo editáveis** focados em SEO/Google Ads; **Observações Pré-Compra** e **Abas estilo AliExpress** renderizadas com Markdown (*Avaliações*, *Detalhes*, *Informações Gerais*, *Loja* e *Você também vai gostar*).
+- **UX Moderna (`MessageToast` + AJAX):** Eliminação total de `confirm()` e `alert()` nativos em favor de `MessageToast.confirm()` com modal assíncrono em glassmorphism, além de salvamento de preços e margens via AJAX (`JsonResponse`).
+
+### 💳 2. Segurança e Homologação Financeira (`DomainCommerce v2.8.8`)
+- **Verificação Estrita de SSL:** Imposição explícita de `CURLOPT_SSL_VERIFYPEER => true` e `CURLOPT_SSL_VERIFYHOST => 2` nos drivers **Mercado Pago**, **PayPal** e **Stripe**.
+- **Webhooks Tipados (PHP 8.2 Clean):** Injeção tipada de `CommerceSettingsInterface` no `WebhookController`, eliminando avisos de propriedade dinâmica e garantindo bloqueio imediato de gateways desabilitados.
+- **Homologação Mercado Pago:** Validação em tempo real de credenciais Sandbox/Produção (Access Token + Public Key) com suporte a Pix instantâneo, Cartão e Checkout Pro.
+
+### ⚡ 3. Performance em Produção & Qualidade Verificada
+- **Google PageSpeed Insights (Produção):** **97% Mobile** e **94% Desktop**.
+- **Suíte Automatizada:** **827 testes automatizados no PHPUnit** aprovados com 0 falhas e 0 warnings.
+- **Catálogo Sincronizado:** Todos os 8 plugins oficiais do [domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins) estão com status **✅ Estável e Homologado** e checksums SHA-256 sincronizados.
+
+---
+
 ## 🚀 Domain-System OS v2.9.0 — Mineração Progressiva em 9 Categorias (Anti 504 Timeout) e URLs Canônicas pt_BR
 
 A versão **v2.9.0** aprimora a robustez do ecossistema de dropshipping e auto-atualização para servidores compartilhados e produção:

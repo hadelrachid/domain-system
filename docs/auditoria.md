@@ -1,4 +1,4 @@
-# 🛡️ Arquitetura e Segurança do Domain System (v2.6.0)
+# 🛡️ Arquitetura e Segurança do Domain System (v2.9.3)
 
 Este documento descreve as decisões de arquitetura, padrões de código e práticas de segurança adotadas no **Domain System**.
 
@@ -30,11 +30,16 @@ O sistema foi estruturado para ser modular, direto e de fácil manutenção, seg
 - Aulas organizadas por módulos com suporte a vídeos, textos em blocos e **leitor de apostilas/PDF embutido**.
 - Acompanhamento de progresso em tempo real e emissão de certificados automáticos.
 
-### 💳 DomainCommerce (Pagamentos e Cobranças)
-- **Mercado Pago Nativo:** Pix dinâmico gerado na hora na tela (com QR Code e Copia-e-Cola), verificação a cada 3,5 segundos com liberação instantânea de matrícula, além de cartão em até 12x e boleto bancário.
-- **PayPal Oficial:** Checkout internacional via API REST v2 do PayPal com saldo e cartões internacionais.
-- **Webhooks de Afiliados:** Integração com Hotmart, Eduzz, Monetizze e ClickBank para criação automática de alunos e matrículas na confirmação de venda.
+### 💳 DomainCommerce (`v2.8.8` — Pagamentos e Cobranças)
+- **Mercado Pago Nativo:** Pix dinâmico gerado na hora na tela (com QR Code e Copia-e-Cola), verificação a cada 3,5 segundos com liberação instantânea, além de cartão em até 12x, boleto e Checkout Pro (homologado em Sandbox e Produção).
+- **PayPal & Stripe Oficiais:** Checkout internacional com verificação estrita de certificados SSL (`CURLOPT_SSL_VERIFYPEER => true`, `CURLOPT_SSL_VERIFYHOST => 2`) e cálculo de preços 100% no servidor.
+- **Webhooks Idempotentes & Tipados:** Integração com Hotmart, Eduzz, Monetizze e ClickBank + `WebhookController` com injeção tipada via `CommerceSettingsInterface` e bloqueio de divergência de valores (`amount_mismatch`).
 - **Injeção Segura:** Apenas gateways configurados com credenciais válidas são exibidos no checkout.
+
+### 📦 DomainDrop (`v2.10.21` — Dropshipping & Arquitetura SOLID)
+- **Controladores SRP:** `DropshipAdminController` decomposto via Façade em `DropshipOAuthAdminController`, `DropshipMediaAdminController` e `DropshipOrderAdminController`.
+- **Linha de Montagem (`ProductAssemblyLine`):** Normalização, validação contratual e empacotamento desacoplados do `ProductMiningService`.
+- **Notificações & UX Seguras:** Classe unificada `MessageToast` com confirmações assíncronas e salvamento AJAX protegido por CSRF.
 
 ### 🎨 Flex Builder (Temas e Layouts)
 - Construtor visual de cabeçalhos, rodapés e seções em grid de 12 colunas.
@@ -53,7 +58,8 @@ O sistema foi estruturado para ser modular, direto e de fácil manutenção, seg
 
 ---
 
-## 🧪 Cobertura de Testes Automatizados
+## 🧪 Cobertura de Testes Automatizados & Performance
 
-A estabilidade da plataforma é garantida por uma suíte completa de testes no **PHPUnit**:
-- **536 testes automatizados** e **2.999 asserções** cobrindo segurança, checkout, gateways, matrículas, autenticação e contratos.
+A estabilidade da plataforma é garantida por uma suíte completa de testes no **PHPUnit** e auditoria contínua:
+- **827 testes automatizados** cobrindo segurança, checkout, gateways (Mercado Pago, PayPal, Stripe), dropshipping, matrículas, autenticação e contratos SOLID (0 falhas e 0 warnings).
+- **Google PageSpeed Insights (Produção):** **97% Mobile** e **94% Desktop**.
