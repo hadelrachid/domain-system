@@ -107,7 +107,7 @@ class DomainDropAliExpressOfficialDocsAlignmentTest extends TestCase
         $this->assertSame('https://ae01.alicdn.com/kf/S9876543210.jpg', $dto->mainImageUrl);
         $this->assertSame(12.50, $dto->costPriceUsd);
         $this->assertSame(149.90, $dto->salePriceBrl);
-        $this->assertSame('Eletrônicos & Telefonia', $dto->category);
+        $this->assertSame('Eletrônicos & Gadget', $dto->category);
         $this->assertSame('https://www.aliexpress.com/item/1005006789123456.html', $dto->attributes['aliexpress_url']);
         $this->assertSame('https://video.aliexpress-media.com/play/123456.mp4', $dto->attributes['video_url']);
         $this->assertSame('50%', $dto->attributes['discount_label']);

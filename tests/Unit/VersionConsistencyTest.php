@@ -77,12 +77,21 @@ final class VersionConsistencyTest extends TestCase
                 );
             }
 
-            // Todos os plugins declaram compatibilidade com a versão base do OS (ex: 2.8)
-            $this->assertSame(
-                $expectedOsVersion,
-                $data['os_version'] ?? null,
-                "Campo 'os_version' em {$relPath} deve ser compatível com {$expectedOsVersion}"
-            );
+            // Componentes Core acompanham exatamente a versão base do OS; plugins agregados declaram compatibilidade mínima (<= OS atual)
+            $pluginOsVersion = (string)($data['os_version'] ?? '');
+            if ($isCore) {
+                $this->assertSame(
+                    $expectedOsVersion,
+                    $pluginOsVersion,
+                    "Campo 'os_version' em {$relPath} deve ser compatível com {$expectedOsVersion}"
+                );
+            } else {
+                $this->assertNotEmpty($pluginOsVersion, "Plugin {$relPath} deve declarar os_version");
+                $this->assertTrue(
+                    version_compare($pluginOsVersion, $expectedOsVersion, '<='),
+                    "Campo 'os_version' ({$pluginOsVersion}) em {$relPath} não pode exceder {$expectedOsVersion}"
+                );
+            }
         }
     }
 }

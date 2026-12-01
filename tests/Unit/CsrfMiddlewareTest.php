@@ -10,6 +10,8 @@ class CsrfMiddlewareTest extends TestCase
 {
     protected function tearDown(): void
     {
+        unset($_SERVER['HTTP_X_REQUESTED_WITH'], $_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);
+        $_POST = [];
         $logFile = DOMAIN_SYSTEM_ROOT . '/temp/csrf_debug.log';
         if (file_exists($logFile)) {
             unlink($logFile);

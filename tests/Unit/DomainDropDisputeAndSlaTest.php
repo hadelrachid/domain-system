@@ -396,12 +396,12 @@ class DomainDropDisputeAndSlaTest extends TestCase
         $now = date('Y-m-d H:i:s');
 
         $seed = [
-            ['1001', 'Smartwatch Ultra 2 GPS', 'smartwatch-ultra-2', 'Eletrônicos & Gadget'],
-            ['1002', 'Pulseira Homem De Ferro Para Apple Watch', 'pulseira-apple-watch', 'Eletrônicos & Gadget'],
+            ['1001', 'Smartwatch Ultra 2 GPS', 'smartwatch-ultra-2', 'Relógios & Smartwatches'],
+            ['1002', 'Pulseira Homem De Ferro Para Apple Watch', 'pulseira-apple-watch', 'Relógios & Smartwatches'],
             ['1003', 'Fone De Ouvido Lenovo Tws Pro Anc', 'fone-lenovo-tws-pro', 'Eletrônicos & Gadget'],
             ['1004', 'Fita Led Cob Tuya Wifi Casa Inteligente', 'fita-led-cob', 'Casa Inteligente & Organização'],
             ['1005', 'Suporte Automotivo Magnético 360 Para Celular', 'suporte-celular-mag', 'Acessórios para Veículos'],
-            ['1006', 'Precisão Chave De Fenda Para Reparo Do Telefone', 'chave-reparo-telefone', 'Eletrônicos & Gadget'],
+            ['1006', 'Precisão Chave De Fenda Para Reparo Do Telefone', 'chave-reparo-telefone', 'Ferramentas & Utilidades'],
         ];
 
         $stmt = $this->pdo->prepare("
@@ -423,8 +423,11 @@ class DomainDropDisputeAndSlaTest extends TestCase
         $casa = array_map(static fn ($d): string => $d->slug, $catalogRepo->list(['status' => 'published', 'category' => 'Casa'], 20));
         $this->assertSame(['fita-led-cob'], $casa);
 
-        $celular = array_map(static fn ($d): string => $d->slug, $catalogRepo->list(['status' => 'published', 'category' => 'Celular'], 20));
-        $this->assertEqualsCanonicalizing(['suporte-celular-mag', 'chave-reparo-telefone'], $celular);
+        $ferramentas = array_map(static fn ($d): string => $d->slug, $catalogRepo->list(['status' => 'published', 'category' => 'Ferramentas & Utilidades'], 20));
+        $this->assertSame(['chave-reparo-telefone'], $ferramentas);
+
+        $automotivo = array_map(static fn ($d): string => $d->slug, $catalogRepo->list(['status' => 'published', 'category' => 'Peças & Acessórios Automotivos'], 20));
+        $this->assertSame(['suporte-celular-mag'], $automotivo);
     }
 
     public function testShowcaseBlockAllowedPartTypesAndFlexBuilderThemeIsolation(): void
@@ -562,7 +565,7 @@ class DomainDropDisputeAndSlaTest extends TestCase
 
         $disputes = $disputeRepo->findByCustomerEmail('marina@teste.com');
         $this->assertCount(2, $disputes);
-        $this->assertSame('ORD-MANUAL-777', $disputes[0]['order_ref']);
+        $this->assertSame('PROD-42', $disputes[0]['order_ref']);
         $this->assertStringContainsString('Produto: #42 - Smartwatch Ultra Titanium 49mm', $disputes[0]['description']);
         $this->assertStringContainsString('TechBR Oficial', (string)$disputes[0]['seller_name']);
         $this->assertSame('GERAL', $disputes[1]['order_ref']);

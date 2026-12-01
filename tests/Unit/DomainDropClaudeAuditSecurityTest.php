@@ -406,7 +406,7 @@ final class DomainDropClaudeAuditSecurityTest extends TestCase
 
         // 1. Link direto do vendedor e ID oficial
         $this->assertSame('1005007891234567', $dto->aliexpressId);
-        $this->assertSame('https://www.aliexpress.com/item/1005007891234567.html', $dto->attributes['aliexpress_url']);
+        $this->assertSame('https://pt.aliexpress.com/item/1005007891234567.html?country=BR&locale=pt_BR&currency=BRL', $dto->attributes['aliexpress_url']);
 
         // 2. Metadados oficiais do vendedor
         $this->assertSame('Loja Oficial Tech Sound', $dto->attributes['store_name']);
@@ -462,6 +462,6 @@ final class DomainDropClaudeAuditSecurityTest extends TestCase
         $fallback = $mining->mineTrendingProducts('Eletrônicos & Gadget', 2, false);
         $this->assertCount(2, $fallback);
         $this->assertNotEmpty($fallback[0]->title);
-        $this->assertSame('Eletrônicos & Telefonia', $fallback[0]->category);
+        $this->assertSame('Eletrônicos & Gadget', $fallback[0]->category);
     }
 }
