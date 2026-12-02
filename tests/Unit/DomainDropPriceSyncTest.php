@@ -143,4 +143,49 @@ final class DomainDropPriceSyncTest extends TestCase
         $this->assertSame(140.00, $loaded->findVariantBySku('sku_64')->priceBrl);
         $this->assertSame(168.00, $loaded->findVariantBySku('sku_128')->priceBrl);
     }
+
+    public function testPurchasableAdapterExposesFreeAndPaidStandardShippingAccurately(): void
+    {
+        $paidProduct = new DropshipProductDto(
+            aliexpressId: '100500555666',
+            title: 'Produto Frete Pago',
+            slug: 'produto-frete-pago',
+            costPriceUsd: 10.0,
+            salePriceBrl: 120.00,
+            mainImageUrl: 'https://example.com/p.webp',
+            images: [],
+            category: 'Casa',
+            description: 'Desc',
+            attributes: [
+                'frete_gratis' => false,
+                'frete_tipo'   => 'pago',
+                'frete_valor'  => 24.90,
+            ],
+            status: 'published',
+            id: 42
+        );
+
+        $paidAdapter = new DropshipProductPurchasableAdapter($paidProduct);
+        $this->assertFalse($paidAdapter->isFreeShipping());
+        $this->assertSame(24.90, $paidAdapter->getStandardShippingPrice());
+
+        $freeProduct = new DropshipProductDto(
+            aliexpressId: '100500555667',
+            title: 'Produto Frete Gratis',
+            slug: 'produto-frete-gratis',
+            costPriceUsd: 10.0,
+            salePriceBrl: 120.00,
+            mainImageUrl: 'https://example.com/p.webp',
+            images: [],
+            category: 'Casa',
+            description: 'Desc',
+            attributes: ['frete_gratis' => true, 'frete_tipo' => 'gratis', 'frete_valor' => 0.0],
+            status: 'published',
+            id: 43
+        );
+
+        $freeAdapter = new DropshipProductPurchasableAdapter($freeProduct);
+        $this->assertTrue($freeAdapter->isFreeShipping());
+        $this->assertSame(0.0, $freeAdapter->getStandardShippingPrice());
+    }
 }
