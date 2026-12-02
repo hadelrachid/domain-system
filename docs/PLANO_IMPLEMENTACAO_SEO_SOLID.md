@@ -210,12 +210,13 @@ Cada etapa só é considerada concluída após **100% dos testes PHPUnit passare
   - Atualizar `/admin/seo` e `/admin/seo/ai-feed` para exibir os 4 indicadores e permitir auditar URLs rápidas (Home, Loja, Produto).
 - [x] **Testes:** `tests/Unit/SeoMerchantFeedAndLighthouseTest.php` (XML Google Merchant validado com `DOMDocument`, preço em `BRL`, parsing das 4 categorias Lighthouse).
 
-### 🟢 Etapa 5 — Redirecionamentos `301`/`302` & Anti-404 (`v2.9.4`)
-- [ ] Criar migração idempotente `seo_redirects` (compatível com SQLite e MySQL/MariaDB): `id`, `source_path` (UNIQUE), `target_url`, `status_code` (`301`/`302`), `hits`, `created_at`, `updated_at`.
-- [ ] Criar `Contracts/RedirectRepositoryInterface.php`, `Repositories/PdoRedirectRepository.php`, `Contracts/RedirectResolverInterface.php` e `Services/RedirectResolver.php` (validação anti-loop `A → B → A`, bloqueio de open-redirect para esquemas inseguros como `javascript:`).
-- [ ] Criar `Middlewares/RedirectMiddleware.php` (execução leve antes do dispatch para URLs cadastradas) e `Controllers/SeoRedirectAdminController.php`.
-- [ ] Adicionar aba/seção de Redirecionamentos 301 no painel `/admin/seo` com notificações modernas (zero `alert()`/`confirm()`).
-- [ ] **Testes:** `tests/Unit/SeoRedirectsTest.php` (redirect 301/302, incremento de hits, bloqueio de loop circular, rejeição de esquemas perigosos, CSRF).
+### ✅ Etapa 5 — Redirecionamentos `301`/`302` & Anti-404 (`v2.9.4`)
+- [x] Criar migração idempotente `seo_redirects` (compatível com SQLite e MySQL/MariaDB): `id`, `source_path` (UNIQUE), `target_url`, `status_code` (`301`/`302`), `hits`, `created_at`, `updated_at`.
+- [x] Criar `Contracts/RedirectRepositoryInterface.php`, `Repositories/PdoRedirectRepository.php`, `Contracts/RedirectResolverInterface.php` e `Services/RedirectResolver.php` (validação anti-loop `A → B → A`, bloqueio de open-redirect para esquemas inseguros como `javascript:`).
+- [x] Criar `Middlewares/RedirectMiddleware.php` (execução leve antes do dispatch via `router.before_dispatch` + middleware global para URLs cadastradas) e `Controllers/SeoRedirectAdminController.php`.
+- [x] Adicionar aba/seção de Redirecionamentos 301 no painel `/admin/seo` com notificações modernas (zero `alert()`/`confirm()`).
+- [x] **Testes:** `tests/Unit/SeoRedirectsTest.php` (redirect 301/302, incremento de hits, bloqueio de loop circular, rejeição de esquemas perigosos, CSRF).
+- [x] **Auditoria Independente Pós-Implementação:** 4 achados críticos identificados e 100% corrigidos (`provideHook` em `osRegister`, interceptação `router.before_dispatch` anti-404 multi-segmento, propriedades `DropshipProductDto` no `domain_drop` e remoção do último domínio hardcoded).
 
 ---
 
