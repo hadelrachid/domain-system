@@ -1,7 +1,9 @@
-# Plano de Implementação Arquitetural (SOLID): Plugin `i18n` (Multi-Idioma & Multi-Moeda Global)
+# Plano de Implementação Arquitetural (SOLID): Plugin `multilang` (Multi-Idioma & Multi-Moeda Global)
 
 **Projeto:** Domain-System OS (CockPit)  
-**Plugin Alvo:** `src/Plugins/i18n` (Ring 3 — Opcional, Desacoplado)  
+**Plugin Alvo:** `src/Plugins/multilang` (Ring 3 — Opcional, Desacoplado)  
+**Repositório Oficial:** [https://github.com/hadelrachid/multilang](https://github.com/hadelrachid/multilang) (Espelho local: `d:\xampp\htdocs\plugins-repos\multilang`)  
+**Hub Agregador:** [https://github.com/hadelrachid/domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins) (`plugins/multilang` + `README.md`)  
 **Idiomas Iniciais:** Português (`pt-BR`), Inglês (`en-US`) e Espanhol (`es-ES`)  
 **Moedas Iniciais:** Real (`BRL — R$`), Dólar Americano (`USD — US$`) e Euro (`EUR — €`)  
 **Princípios:** SOLID (SRP, OCP, LSP, ISP, DIP), Zero Dependências Externas, Zero Regressão de PageSpeed (97% Mobile / 94% Desktop)  
