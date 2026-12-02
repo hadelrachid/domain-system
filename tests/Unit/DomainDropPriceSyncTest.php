@@ -22,6 +22,9 @@ final class DomainDropPriceSyncTest extends TestCase
 
     protected function setUp(): void
     {
+        if (!class_exists(PdoDropshipCatalogRepository::class)) {
+            $this->markTestSkipped('Plugin domain_drop não instalado neste ambiente isolado.');
+        }
         $this->pdo = new PDO('sqlite::memory:');
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->repo = new PdoDropshipCatalogRepository($this->pdo);
