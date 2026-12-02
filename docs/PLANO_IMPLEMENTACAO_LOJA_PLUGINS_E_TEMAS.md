@@ -1,6 +1,9 @@
-# Plano de Implementação: Loja de Plugins e Loja de Temas (Marketplace Nativo no CockPit)
+# Plano de Implementação: Plugin `marketplace` (Loja de Plugins e Loja de Temas no CockPit)
 
 **Projeto:** Domain-System OS (CockPit)  
+**Plugin Alvo:** `src/Plugins/marketplace` (Plugin Oficial embarcado & atualizável independentemente)  
+**Repositório Oficial:** [https://github.com/hadelrachid/marketplace](https://github.com/hadelrachid/marketplace) (Espelho local: `d:\xampp\htdocs\plugins-repos\marketplace`)  
+**Hub Agregador:** [https://github.com/hadelrachid/domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins) (`plugins/marketplace` + `README.md`)  
 **Escopo:** Fase 1 (Catálogo Oficial dos 5 Repositórios) + Fundação Arquitetural para Fase 2 (Ecossistema Comunitário Aberto via GitHub)  
 **Princípios:** SOLID (SRP, OCP, LSP, ISP, DIP), Zero Regressão, Segurança Zero-Trust (SHA-256 + ZipSlip + Circuit Breaker)  
 **Data:** 2026-12-01  
@@ -40,10 +43,12 @@ Na **Fase 1**, a loja consumirá exclusivamente os **5 repositórios oficiais** 
 
 ## 3. Arquitetura SOLID Proposta
 
-Para respeitar **SRP** e **OCP** sem inflar `AdminController`, `PluginUpdateChecker` ou `ThemeUpdateChecker`, criaremos serviços focados no núcleo (`src/Core/Marketplace/`):
+Para respeitar **SRP** e **OCP** sem inflar `AdminController`, `PluginUpdateChecker` ou o núcleo `src/Core`, toda a Loja será isolada como o plugin oficial `src/Plugins/marketplace/`:
 
 ```text
-src/Core/Marketplace/
+src/Plugins/marketplace/
+├── plugin.json
+├── Plugin.php                                 # Registra singletons, rotas /admin/*/store e itens de menu no CockPit
 ├── Contracts/
 │   ├── MarketplaceCatalogInterface.php        # Busca, cache e merge de catálogo (plugins ou temas)
 │   ├── PackageInstallerInterface.php          # Download + SHA-256 + ZipSlip + extração atômica
@@ -56,13 +61,12 @@ src/Core/Marketplace/
 │   ├── ThemeMarketplaceCatalog.php            # Consome domain-system-themes/marketplace.json + cruza com themes/*
 │   ├── RemotePackageInstaller.php             # Motor único de download + validação SHA-256 + extração segura (reutilizado por plugins e temas)
 │   └── PluginDependencyResolver.php           # Garante aviso/instalação prévia de dependências (ex: commerce antes de domain_drop)
-```
-
-### E na camada `SystemAdmin`:
-```text
-src/SystemApps/SystemAdmin/
 ├── Controllers/
-│   └── MarketplaceController.php              # SRP: dedicado exclusivamente às lojas (não incha o AdminController!)
+│   └── MarketplaceController.php              # SRP: dedicado exclusivamente às lojas (Plugins & Temas)
+└── views/
+    └── admin/
+        ├── plugins_store.php                  # Vitrine da Loja de Plugins
+        └── themes_store.php                   # Vitrine da Loja de Temas
 ```
 
 ### Rotas no `SystemAdmin`:
