@@ -94,6 +94,7 @@ Os entrepostos brasileiros do AliExpress (`ship_from = 'BR'`) despacham **exclus
 
 - **Visitante fora do Brasil (`countryCode !== 'BR'` — EUA, Canadá, México, América Latina, Europa, etc.):**
   - Vitrine (`home.php`), busca e **todas as categorias** filtram automaticamente para exibir **somente produtos com envio global / China** (ocultando produtos exclusivos de entreposto `BR`).
+  - O filtro de origem Brasil/China **não é exibido** para visitantes estrangeiros (mostra apenas catálogo global/China).
   - Preços convertidos para `USD` ou `EUR` e interface em `en-US` ou `es-ES`.
 - **Visitante no Brasil (`countryCode === 'BR'`):**
   - Prioriza produtos de **🇧🇷 Entreposto Brasil (`BR`)** (entrega rápida 3–7 dias, sem imposto de importação na entrega), podendo exibir também itens globais da China (`CN`) conforme a curadoria da loja.
