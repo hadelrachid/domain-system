@@ -201,14 +201,14 @@ Cada etapa só é considerada concluída após **100% dos testes PHPUnit passare
 - [x] Conectar a página pública de produto do `domain_drop` (`product.php` / controller) para preencher `Product` JSON-LD e Social Card usando título/subtítulo SEO editáveis.
 - [x] **Testes:** `tests/Unit/SeoStructuredDataAndSocialCardTest.php` (schema válido, prevenção de quebra de tag `</script>` / XSS, tags OpenGraph/Twitter completas).
 
-### 🟢 Etapa 4 — Google Merchant Center Feed & Lighthouse 4 Pilares (`v2.9.3`)
-- [ ] Criar `Contracts/MerchantFeedGeneratorInterface.php` + `Services/GoogleMerchantFeedGenerator.php`.
-- [ ] Adicionar rota `GET /feed/google-shopping.xml` em `SeoPublicFeedController` consumindo hook `seo.merchant_feed.collect` (emitido pelo `domain_drop` apenas para produtos ativos com preço > 0 e imagem HTTPS válida).
-- [ ] Evoluir `PageSpeedAuditService`:
+### ✅ Etapa 4 — Google Merchant Center Feed & Lighthouse 4 Pilares (`v2.9.3`)
+- [x] Criar `Contracts/MerchantFeedGeneratorInterface.php` + `Services/GoogleMerchantFeedGenerator.php`.
+- [x] Adicionar rota `GET /feed/google-shopping.xml` em `SeoPublicFeedController` consumindo hook `seo.merchant_feed.collect` (emitido pelo `domain_drop` apenas para produtos ativos com preço > 0 e imagem HTTPS válida).
+- [x] Evoluir `PageSpeedAuditService`:
   - Consultar as **4 categorias oficiais** da API v5 (`performance`, `seo`, `accessibility`, `best-practices`) em uma única chamada (`&category=performance&category=seo&category=accessibility&category=best-practices`).
   - Persistir as 4 notas no histórico (`PdoPageSpeedAuditRepository`, com migração segura `ALTER TABLE` idempotente).
   - Atualizar `/admin/seo` e `/admin/seo/ai-feed` para exibir os 4 indicadores e permitir auditar URLs rápidas (Home, Loja, Produto).
-- [ ] **Testes:** `tests/Unit/SeoMerchantFeedAndLighthouseTest.php` (XML Google Merchant validado com `DOMDocument`, preço em `BRL`, parsing das 4 categorias Lighthouse).
+- [x] **Testes:** `tests/Unit/SeoMerchantFeedAndLighthouseTest.php` (XML Google Merchant validado com `DOMDocument`, preço em `BRL`, parsing das 4 categorias Lighthouse).
 
 ### 🟢 Etapa 5 — Redirecionamentos `301`/`302` & Anti-404 (`v2.9.4`)
 - [ ] Criar migração idempotente `seo_redirects` (compatível com SQLite e MySQL/MariaDB): `id`, `source_path` (UNIQUE), `target_url`, `status_code` (`301`/`302`), `hits`, `created_at`, `updated_at`.
