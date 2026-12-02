@@ -97,6 +97,7 @@ Os entrepostos brasileiros do AliExpress (`ship_from = 'BR'`) despacham **exclus
   - Preços convertidos para `USD` ou `EUR` e interface em `en-US` ou `es-ES`.
 - **Visitante no Brasil (`countryCode === 'BR'`):**
   - Prioriza produtos de **🇧🇷 Entreposto Brasil (`BR`)** (entrega rápida 3–7 dias, sem imposto de importação na entrega), podendo exibir também itens globais da China (`CN`) conforme a curadoria da loja.
+  - **Filtro interativo no site para o Brasil (combobox/chips):** permite ao comprador brasileiro escolher livremente entre **`Todos (Brasil + China)`**, **`🇧🇷 Apenas Estoque no Brasil`** ou **`🌐 Apenas Importados (China)`**.
 
 ---
 
