@@ -88,7 +88,19 @@ A ordem estrita de prioridade garante precisão sem nunca travar o carregamento 
 
 ---
 
-## 5. Multi-Moeda & Pagamento Internacional (Alinhamento com `commerce`)
+## 5. Regra Logística de Origem por País (Integração `multilang` ↔ `domain_drop`)
+
+Os entrepostos brasileiros do AliExpress (`ship_from = 'BR'`) despacham **exclusivamente dentro do Brasil**, enquanto entrepostos da China (`CN` / global) despacham para o mundo todo. Por isso, o `multilang` expõe o país do visitante (`VisitorLocaleDto::countryCode`) via filtro/hook para o `domain_drop`:
+
+- **Visitante fora do Brasil (`countryCode !== 'BR'` — EUA, Canadá, México, América Latina, Europa, etc.):**
+  - Vitrine (`home.php`), busca e **todas as categorias** filtram automaticamente para exibir **somente produtos com envio global / China** (ocultando produtos exclusivos de entreposto `BR`).
+  - Preços convertidos para `USD` ou `EUR` e interface em `en-US` ou `es-ES`.
+- **Visitante no Brasil (`countryCode === 'BR'`):**
+  - Prioriza produtos de **🇧🇷 Entreposto Brasil (`BR`)** (entrega rápida 3–7 dias, sem imposto de importação na entrega), podendo exibir também itens globais da China (`CN`) conforme a curadoria da loja.
+
+---
+
+## 6. Multi-Moeda & Pagamento Internacional (Alinhamento com `commerce`)
 
 - **Exibição de Preços (Vitrine & Produto):**
   - Todo preço armazenado em `BRL` é exibido convertido em tempo real via `CurrencyFormatterInterface::formatFromBrl(float $brlPrice)` com aviso transparente quando a moeda de exibição for diferente da moeda de liquidação.
