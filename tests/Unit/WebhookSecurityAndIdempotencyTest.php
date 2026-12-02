@@ -141,6 +141,8 @@ final class WebhookSecurityAndIdempotencyTest extends TestCase
             ->with('payment.refunded', [
                 'user_id'   => 9,
                 'course_id' => 15,
+                'item_id'   => 15,
+                'item_type' => 'course',
                 'order_ref' => 'ORD_REFUND_300',
             ]);
 
