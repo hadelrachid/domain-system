@@ -223,11 +223,18 @@ final class CommerceSettingsAndStripeGatewayTest extends TestCase
 
         $dispatcher->expects($this->once())
             ->method('dispatch')
-            ->with('payment.approved', [
-                'user_id'   => 55,
-                'course_id' => 22,
-                'order_ref' => 'ORD_MANUAL_APPROVE',
-            ]);
+            ->with(
+                'payment.approved',
+                $this->callback(function (array $payload): bool {
+                    return ($payload['user_id'] ?? null) === 55
+                        && ($payload['course_id'] ?? null) === 22
+                        && ($payload['item_id'] ?? null) === 22
+                        && ($payload['order_ref'] ?? null) === 'ORD_MANUAL_APPROVE'
+                        && array_key_exists('origin_snapshot', $payload)
+                        && array_key_exists('sku', $payload)
+                        && array_key_exists('quantity', $payload);
+                })
+            );
 
         $approveRequest = new Request(request: [
             'csrf_token' => 'token_admin_csrf_123',
