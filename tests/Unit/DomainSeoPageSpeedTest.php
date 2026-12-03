@@ -140,7 +140,9 @@ class DomainSeoPageSpeedTest extends TestCase
     {
         $service = new PageSpeedAuditService();
         $repo = new PdoPageSpeedAuditRepository($this->pdo);
-        $controller = new SeoAdminController($service, $repo);
+        $session = $this->createMock(\DomainSystem\Core\Contracts\SessionManagerInterface::class);
+        $session->method('getCsrfToken')->willReturn('valid_seo_csrf');
+        $controller = new SeoAdminController($service, $repo, $session);
 
         // 1. Dashboard View
         $req = new Request([], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin/seo']);
@@ -152,11 +154,11 @@ class DomainSeoPageSpeedTest extends TestCase
         $this->assertStringContainsString('Google PageSpeed API v5', $html);
         $this->assertStringContainsString('Executar Auditoria do Google', $html);
 
-        // 2. Executar auditoria via POST AJAX
+        // 2. Executar auditoria via POST AJAX (com CSRF válido e próprio host)
         $postReq = new Request(
             [],
-            ['url' => 'http://localhost:8000', 'strategy' => 'mobile'],
-            ['REQUEST_METHOD' => 'POST', 'HTTP_ACCEPT' => 'application/json']
+            ['url' => 'http://localhost', 'strategy' => 'mobile', 'csrf_token' => 'valid_seo_csrf'],
+            ['REQUEST_METHOD' => 'POST', 'HTTP_ACCEPT' => 'application/json', 'HTTP_HOST' => 'localhost']
         );
 
         $auditResp = $controller->runAudit($postReq);
@@ -166,8 +168,21 @@ class DomainSeoPageSpeedTest extends TestCase
         $this->assertTrue($data['success']);
         $this->assertArrayHasKey('mobile', $data['results']);
         $this->assertGreaterThan(0, $data['results']['mobile']['score']);
+        $this->assertTrue($data['results']['mobile']['is_estimated']);
 
-        // 3. Feed JSON para a I.A.
+        // 3. Feed JSON para a I.A. (após persistência de auditoria oficial do Google)
+        $repo->save([
+            'url'        => 'https://example.com',
+            'strategy'   => 'mobile',
+            'score'      => 95,
+            'source'     => 'google_pagespeed_api',
+            'lcp'        => '1.2 s',
+            'cls'        => '0.01',
+            'inp'        => '80 ms',
+            'fcp'        => '0.8 s',
+            'ttfb'       => '120 ms',
+            'audited_at' => '2026-12-02 22:00:00',
+        ]);
         $feedReq = new Request([], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin/seo/ai-feed']);
         $feedResp = $controller->getAiFeed($feedReq);
         $this->assertInstanceOf(JsonResponse::class, $feedResp);

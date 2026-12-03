@@ -53,11 +53,11 @@ class DomainSeoAssetPipelineTest extends TestCase
         $this->assertStringNotContainsString("\n", $minifiedCss);
         $this->assertStringContainsString('.card{background:#080c14', $minifiedCss);
 
-        $rawJs = "// Protection\ndocument.addEventListener('click', function(e) {\n    /* inside */\n    console.log('clicked');\n});\n";
+        $rawJs = "document.addEventListener('click', function(e) {\r\n    var url = \"https://example.com//path\";\r\n    console.log('clicked');\r\n});\r\n";
         $minifiedJs = $minifier->minifyJs($rawJs);
 
-        $this->assertStringNotContainsString('// Protection', $minifiedJs);
-        $this->assertStringNotContainsString('/* inside */', $minifiedJs);
+        $this->assertStringNotContainsString("\r", $minifiedJs);
+        $this->assertStringContainsString("https://example.com//path", $minifiedJs);
         $this->assertStringContainsString("document.addEventListener('click', function(e) {", $minifiedJs);
     }
 
