@@ -1,3 +1,23 @@
+## 🚀 Domain-System OS v2.9.4 — DomainMarketplace v1.0.1 Embutido + Tema RachidD Store v1.0.5 Desacoplado
+
+A versão **v2.9.4** aprimora radicalmente a experiência de primeira instalação (*Out-of-the-Box*) do Domain-System OS:
+
+---
+
+### 🛍️ 1. Loja Oficial Integrada (`DomainMarketplace v1.0.1`)
+- **Embutido e Ativo por Padrão:** O plugin oficial **DomainMarketplace (`v1.0.1`)** agora acompanha a instalação limpa do Core OS já ativado no painel administrativo.
+- **Instalação em 1 Clique (Zero-Trust SHA-256):** Instale `DomainCommerce`, `DomainDrop`, `SEO Engine`, `Academy` e temas oficiais diretamente pelo CockPit com verificação criptográfica SHA-256 e resolução automática de dependências — sem precisar baixar ZIPs manualmente.
+
+### 🎨 2. Tema `RachidD Store v1.0.5` & `FlexTheme v2.8.11`
+- **100% Desacoplado na Instalação Limpa:** Corrigida a dependência rígida de `FlagHelper` / `CategoryTaxonomyService` quando o plugin opcional `domain_drop` ainda não foi instalado, eliminando o disparo do Disjuntor (Circuit Breaker) no primeiro boot.
+- **Home Pública Segura e Otimizada:** Removida a mineração síncrona na vitrine pública e corrigida a inicialização do contador regressivo 24h com `DOMContentLoaded`.
+
+### 🧪 3. Qualidade & Integração dos 3 Pilares
+- **876 testes automatizados no PHPUnit** (5.440 asserções) aprovados com **0 falhas e 0 erros**, incluindo a nova suíte de auditoria cruzada `CommerceDomainDropIntegrationAuditTest`.
+- Compatível com `DomainCommerce v2.8.14` (Mercado Pago, Stripe com chaves restritas `rk_live_` e PayPal Orders v2) e `DomainDrop v2.10.28`.
+
+---
+
 ## 🚀 Domain-System OS v2.9.3 — Auditoria Arquitetural SOLID, Homologação DomainDrop v2.10.21 & DomainCommerce v2.8.8, PageSpeed 97%/94%
 
 A versão **v2.9.3** consolida a maturidade de produção de todo o ecossistema, oficializando **DomainDrop (`v2.10.21`)** e **DomainCommerce (`v2.8.8`)** como módulos **Estáveis e Homologados** após auditoria cirúrgica de arquitetura SOLID, segurança SSL e desempenho em produção:
