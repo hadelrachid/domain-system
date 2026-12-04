@@ -129,21 +129,14 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
             ?>
             <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.3); padding: 8px 16px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap;">
                 <span style="color: #94a3b8;">Acaba em:</span>
-                <span style="color: #F0D060; font-weight: 800; font-family: 'Fira Code', monospace; font-size: 15px;" id="flash-timer"><?= htmlspecialchars($homeTimerInitial, ENT_QUOTES, 'UTF-8') ?></span>
+                <span
+                    id="flash-timer"
+                    data-countdown-seconds="<?= $homeRemSeconds ?>"
+                    data-cron-url="<?= htmlspecialchars($baseUrl . '/dropship/cron-tick', ENT_QUOTES, 'UTF-8') ?>"
+                    style="color: #F0D060; font-weight: 800; font-family: 'Fira Code', monospace; font-size: 15px;"
+                ><?= htmlspecialchars($homeTimerInitial, ENT_QUOTES, 'UTF-8') ?></span>
             </div>
         </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                if (window.initRachidDCycleCountdown) {
-                    window.initRachidDCycleCountdown({
-                        remainingSeconds: <?= $homeRemSeconds ?>,
-                        singleElementId: 'flash-timer',
-                        cronUrl: '<?= $baseUrl ?>/dropship/cron-tick'
-                    });
-                }
-            });
-        </script>
 
         <!-- Product Grid -->
         <div class="home-products-grid">
@@ -331,16 +324,29 @@ $homeCsrf = (string)($homeData['csrf_token'] ?? '');
                 <form method="POST" action="<?= $baseUrl ?>/cadastro" class="home-signup-form">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($homeCsrf, ENT_QUOTES, 'UTF-8') ?>">
                     <div class="home-signup-row-2">
-                        <input type="text" name="name" required placeholder="Nome Completo *" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
-                        <input type="email" name="email" required placeholder="Seu melhor E-mail *" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        <div>
+                            <label class="sr-only" for="home-reg-name">Nome completo</label>
+                            <input id="home-reg-name" type="text" name="name" required autocomplete="name" placeholder="Nome Completo *" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        </div>
+                        <div>
+                            <label class="sr-only" for="home-reg-email">E-mail</label>
+                            <input id="home-reg-email" type="email" name="email" required autocomplete="email" placeholder="Seu melhor E-mail *" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        </div>
                     </div>
                     <div class="home-signup-row-2">
-                        <input type="text" name="cpf" inputmode="numeric" maxlength="14" placeholder="CPF: 000.000.000-00" oninput="homeMaskCpf(this)" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
-                        <input type="tel" name="phone" inputmode="tel" maxlength="15" placeholder="WhatsApp: (11) 99999-9999" oninput="homeMaskPhone(this)" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        <div>
+                            <label class="sr-only" for="home-reg-cpf">CPF</label>
+                            <input id="home-reg-cpf" type="text" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="CPF: 000.000.000-00" data-mask="cpf" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        </div>
+                        <div>
+                            <label class="sr-only" for="home-reg-phone">WhatsApp</label>
+                            <input id="home-reg-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel-national" maxlength="15" placeholder="WhatsApp: (11) 99999-9999" data-mask="phone" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        </div>
                     </div>
                     <div style="position: relative;">
-                        <input id="home-reg-pass" type="password" name="password" required minlength="6" placeholder="Crie uma Senha (mín. 6 dígitos) *" style="width: 100%; box-sizing: border-box; padding: 10px 38px 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
-                        <button type="button" onclick="togglePasswordVisibility(this, 'home-reg-pass')" aria-label="Mostrar ou ocultar senha" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px; display: inline-flex; align-items: center;" title="Mostrar/ocultar senha">👁️</button>
+                        <label class="sr-only" for="home-reg-pass">Senha</label>
+                        <input id="home-reg-pass" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Crie uma Senha (mín. 6 dígitos) *" style="width: 100%; box-sizing: border-box; padding: 10px 38px 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        <button type="button" data-toggle-password="home-reg-pass" aria-label="Mostrar ou ocultar senha" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px; display: inline-flex; align-items: center;" title="Mostrar/ocultar senha">👁️</button>
                     </div>
                     <div class="home-signup-actions">
                         <button type="submit" style="width: 100%; padding: 12px 16px; border: none; border-radius: 9px; background: linear-gradient(135deg, #F0D060 0%, #D4AF37 100%); color: #0b0f17; font-weight: 800; font-size: 14px; cursor: pointer;">

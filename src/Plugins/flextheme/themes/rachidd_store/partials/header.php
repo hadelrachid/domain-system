@@ -15,6 +15,8 @@ $currentDeptCode = trim((string)($layoutData['current_dept_code'] ?? ($currentCa
 
 $customerLoggedId = (int)($layoutData['customer_id'] ?? 0);
 $customerLoggedName = (string)($layoutData['customer_name'] ?? '');
+$headerCsrfToken = (string)($layoutData['csrf_token'] ?? '');
+$headerIsAdmin = (bool)($layoutData['is_admin'] ?? false);
 ?>
 <!-- Top Utility Bar (Marketplace Internacional) -->
 <div style="background: #06090e; border-bottom: 1px solid rgba(212, 175, 55, 0.15); font-size: 11px; color: #94a3b8; padding: 6px 0;">
@@ -29,8 +31,10 @@ $customerLoggedName = (string)($layoutData['customer_name'] ?? '');
                 <span>🌐</span>
                 <span style="color: #fff; font-weight: 600;">BRL (R$)</span>
             </div>
-            <a href="<?= $baseUrl ?>/rastrear" style="color: #cbd5e1; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#cbd5e1'">Rastrear</a>
-            <a href="<?= $baseUrl ?>/admin/dropship" style="color: #D4AF37; text-decoration: none; font-weight: 600;">Seller</a>
+            <a href="<?= $baseUrl ?>/rastrear" class="utility-link">Rastrear</a>
+            <?php if ($headerIsAdmin): ?>
+                <a href="<?= $baseUrl ?>/admin/dropship" style="color: #D4AF37; text-decoration: none; font-weight: 600;">Seller</a>
+            <?php endif; ?>
         </div>
     </div>
 </div>
@@ -145,7 +149,10 @@ $customerLoggedName = (string)($layoutData['customer_name'] ?? '');
             <a href="<?= $baseUrl ?>/loja" class="drawer-action-btn primary">🛍️ Ver Loja Oficial</a>
             <?php if ($customerLoggedId > 0): ?>
                 <a href="<?= $baseUrl ?>/minha-conta" class="drawer-action-btn">👤 <?= htmlspecialchars(explode(' ', trim($customerLoggedName))[0] ?: 'Minha Conta', ENT_QUOTES, 'UTF-8') ?></a>
-                <a href="<?= $baseUrl ?>/sair" class="drawer-action-btn">🚪 Sair</a>
+                <form method="POST" action="<?= $baseUrl ?>/sair" class="drawer-logout-form">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($headerCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit" class="drawer-action-btn">🚪 Sair</button>
+                </form>
             <?php else: ?>
                 <a href="<?= $baseUrl ?>/cadastro" class="drawer-action-btn">👤 Cadastrar</a>
                 <a href="<?= $baseUrl ?>/entrar" class="drawer-action-btn">🔐 Acessar</a>

@@ -9,15 +9,36 @@ if (!empty($title)) {
         ->setDescription('Descubra produtos selecionados com curadoria especializada na RachidD.com. Envio direto de centros parceiros no Brasil e no exterior, rastreamento oficial e pagamento protegido com Pix, Cartão, Mercado Pago, Stripe e PayPal.');
 }
 
-$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$canonicalUrl = 'https://rachidd.com' . ($requestPath === '/' ? '' : $requestPath);
-if (!empty($_GET['cat'])) {
-    $canonicalUrl .= '?cat=' . urlencode((string)$_GET['cat']);
+$layoutData = (isset($layoutData) && is_array($layoutData)) ? $layoutData : [];
+$baseUrl = defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '';
+$originUrl = trim((string)($layoutData['origin_url'] ?? ''));
+if ($originUrl === '') {
+    if (preg_match('#^https?://#i', $baseUrl)) {
+        $originUrl = $baseUrl;
+    } else {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
+        $originUrl = $host !== '' ? ($scheme . '://' . $host . $baseUrl) : $baseUrl;
+    }
+}
+
+$requestPath = (string)($layoutData['request_path'] ?? (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
+$currentCat = trim((string)($layoutData['current_cat'] ?? ($_GET['cat'] ?? '')));
+$currentQ = trim((string)($layoutData['current_q'] ?? ($_GET['q'] ?? '')));
+$currentSort = trim((string)($layoutData['current_sort'] ?? ($_GET['sort'] ?? '')));
+
+$canonicalUrl = rtrim($originUrl, '/') . ($requestPath === '/' ? '' : $requestPath);
+if ($currentCat !== '') {
+    $canonicalUrl .= '?cat=' . rawurlencode($currentCat);
 }
 
 $seo->setCanonical($canonicalUrl)
-    ->setFavicon((defined('BASE_URL') ? BASE_URL : '') . '/assets/img/site-home/logo-lampada.svg')
+    ->setFavicon($baseUrl . '/assets/img/site-home/logo-lampada.svg')
     ->addMeta('theme-color', '#06090e');
+
+if ($currentQ !== '' || $currentSort !== '') {
+    $seo->addMeta('robots', 'noindex,follow');
+}
 
 // Registra os arquivos CSS e JS do tema no AssetPipeline do DomainSEO
 $themeDir = dirname(__DIR__);
@@ -40,7 +61,7 @@ $seo->enqueueCss($themeDir . '/assets/css/hero-stars.css')
     <!-- CSS Otimizado e Minificado pelo DomainSEO AssetPipeline -->
     <?= $seo->renderCssTags() ?>
 </head>
-<body>
+<body data-base-url="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>">
 
     <?php require __DIR__ . '/../partials/header.php'; ?>
 

@@ -1,29 +1,21 @@
 /**
  * Theme RachidD Store — JavaScript Oficial Consolidado
- * Otimizado com carregamento não-bloqueante (defer) pelo DomainSEO AssetPipeline
+ * Otimizado com carregamento não-bloqueante (defer) pelo DomainSEO AssetPipeline.
+ *
+ * Contrato de integração JS (DomainDrop <-> Tema):
+ * - Consumido pelo tema (opcional, definido em domain_drop/views/front/storefront.php):
+ *     window.filterCatalogDynamically(url: string, pushHistory: boolean, shouldScroll: boolean)
+ * - Expostos pelo tema para scripts de plugins:
+ *     window.syncHeaderFilterActiveState(selectedCat: string, selectedSort: string, searchVal?: string)
+ *     window.smoothScrollToProducts()
+ *     window.closeCatDrawer()
+ *     window.initRachidDCycleCountdown(cfg)
  */
 (function() {
     'use strict';
 
     /* ==========================================================================
-       1. PROTEÇÃO DE IMAGENS E CONTEÚDO
-       ========================================================================== */
-    document.addEventListener('contextmenu', function(e) {
-        if (e.target && (e.target.tagName === 'IMG' || (e.target.closest && e.target.closest('img')))) {
-            e.preventDefault();
-            return false;
-        }
-    }, false);
-
-    document.addEventListener('dragstart', function(e) {
-        if (e.target && (e.target.tagName === 'IMG' || (e.target.closest && e.target.closest('img')))) {
-            e.preventDefault();
-            return false;
-        }
-    }, false);
-
-    /* ==========================================================================
-       2. DRAWER LATERAL DE DEPARTAMENTOS & HAMBÚRGUER MOBILE
+       1. DRAWER LATERAL DE DEPARTAMENTOS & HAMBÚRGUER MOBILE
        ========================================================================== */
     var btnToggle = document.getElementById('btnToggleCatDrawer');
     var btnMobileToggle = document.getElementById('btnMobileHeaderToggle');
@@ -244,7 +236,7 @@
             action: String(actionType || 'view_details'),
             timestamp: Math.floor(Date.now() / 1000)
         });
-        var base = (window.RACHIDD_BASE_URL || '').replace(/\/+$/, '');
+        var base = ((document.body && document.body.dataset && document.body.dataset.baseUrl) || window.RACHIDD_BASE_URL || '').replace(/\/+$/, '');
         var endpoint = base + '/api/drop/track-demand';
         try {
             if (navigator.sendBeacon) {
@@ -338,5 +330,48 @@
             triggerTick();
         }
     };
+
+    /* ==========================================================================
+       6. DELEGAÇÃO DE EVENTOS (ZERO HANDLERS INLINE) & AUTO-INIT DE CRONÔMETROS
+       ========================================================================== */
+    document.addEventListener('input', function(e) {
+        var target = e.target;
+        if (!target || !target.dataset) return;
+        if (target.dataset.mask === 'cpf') {
+            window.homeMaskCpf(target);
+        } else if (target.dataset.mask === 'phone') {
+            window.homeMaskPhone(target);
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        var passBtn = e.target && e.target.closest ? e.target.closest('[data-toggle-password]') : null;
+        if (passBtn) {
+            window.togglePasswordVisibility(passBtn, passBtn.dataset.togglePassword);
+            return;
+        }
+        var cookieBtn = e.target && e.target.closest ? e.target.closest('[data-cookie-settings]') : null;
+        if (cookieBtn && window.RachidDCookieConsent && typeof window.RachidDCookieConsent.open === 'function') {
+            window.RachidDCookieConsent.open();
+        }
+    });
+
+    function initDeclarativeCountdowns() {
+        document.querySelectorAll('[data-countdown-seconds]').forEach(function(el) {
+            if (el.dataset.countdownBound === '1') return;
+            el.dataset.countdownBound = '1';
+            window.initRachidDCycleCountdown({
+                remainingSeconds: parseInt(el.dataset.countdownSeconds, 10) || 0,
+                singleElementId: el.id || '',
+                cronUrl: el.dataset.cronUrl || '/dropship/cron-tick'
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDeclarativeCountdowns);
+    } else {
+        initDeclarativeCountdowns();
+    }
 
 })();

@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Template da página Institucional "Sobre a RachidD.com" (Tema RachidD Store)
  */

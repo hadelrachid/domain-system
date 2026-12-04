@@ -1,4 +1,11 @@
-<?php $baseUrl = defined('BASE_URL') ? rtrim(BASE_URL, '/') : ''; ?>
+<?php
+
+declare(strict_types=1);
+
+$baseUrl = isset($baseUrl) && is_string($baseUrl)
+    ? rtrim($baseUrl, '/')
+    : (defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '');
+?>
 <footer class="site-footer" style="background: #06090e; border-top: 1px solid rgba(212, 175, 55, 0.2); padding: 60px 0 30px; margin-top: 80px; color: #94a3b8; font-size: 13px;">
     <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 15px; box-sizing: border-box;">
         <!-- Footer Grid -->
@@ -22,14 +29,14 @@
             <div class="footer-col">
                 <h4 style="color: #fff; font-size: 15px; font-weight: 700; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.5px;">Atendimento ao Cliente</h4>
                 <ul class="footer-links" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
-                    <li><a href="<?= $baseUrl ?>/minha-conta" style="color: #F0D060; text-decoration: none; font-weight: 600;">Minha Conta &amp; Reclamações</a></li>
-                    <li><a href="<?= $baseUrl ?>/cadastro" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Criar Conta de Cliente</a></li>
-                    <li><a href="<?= $baseUrl ?>/rastrear" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Rastrear Meu Pedido</a></li>
-                    <li><a href="<?= $baseUrl ?>/termos" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Termos de Uso &amp; Compra</a></li>
-                    <li><a href="<?= $baseUrl ?>/privacidade" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Política de Privacidade</a></li>
-                    <li><a href="javascript:void(0)" onclick="window.RachidDCookieConsent &amp;&amp; window.RachidDCookieConsent.open()" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Preferências de Cookies</a></li>
-                    <li><a href="<?= $baseUrl ?>/politica-de-envio" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Política de Envio &amp; Prazos</a></li>
-                    <li><a href="<?= $baseUrl ?>/sobre" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Sobre a RachidD.com</a></li>
+                    <li><a href="<?= $baseUrl ?>/minha-conta" class="footer-link-highlight">Minha Conta &amp; Reclamações</a></li>
+                    <li><a href="<?= $baseUrl ?>/cadastro">Criar Conta de Cliente</a></li>
+                    <li><a href="<?= $baseUrl ?>/rastrear">Rastrear Meu Pedido</a></li>
+                    <li><a href="<?= $baseUrl ?>/termos">Termos de Uso &amp; Compra</a></li>
+                    <li><a href="<?= $baseUrl ?>/privacidade">Política de Privacidade</a></li>
+                    <li><button type="button" class="footer-link-btn" data-cookie-settings>Preferências de Cookies</button></li>
+                    <li><a href="<?= $baseUrl ?>/politica-de-envio">Política de Envio &amp; Prazos</a></li>
+                    <li><a href="<?= $baseUrl ?>/sobre">Sobre a RachidD.com</a></li>
                 </ul>
             </div>
 
@@ -37,17 +44,17 @@
             <div class="footer-col">
                 <h4 style="color: #fff; font-size: 15px; font-weight: 700; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.5px;">Tendências Globais</h4>
                 <ul class="footer-links" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
-                    <li><a href="<?= $baseUrl ?>/loja?cat=Smartwatches" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Smartwatches &amp; Pulseiras</a></li>
-                    <li><a href="<?= $baseUrl ?>/loja?cat=Audio" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Fones Bluetooth TWS</a></li>
-                    <li><a href="<?= $baseUrl ?>/loja?cat=Casa" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Casa &amp; Organização Inteligente</a></li>
-                    <li><a href="<?= $baseUrl ?>/loja?cat=Celular" style="color: #94a3b8; text-decoration: none;" onmouseover="this.style.color='#F0D060'" onmouseout="this.style.color='#94a3b8'">Acessórios para Celular</a></li>
-                    <li><a href="<?= $baseUrl ?>/loja" style="color: #F0D060; text-decoration: none; font-weight: 600;">Ver Catálogo Completo ➔</a></li>
+                    <li><a href="<?= $baseUrl ?>/loja?cat=Smartwatches">Smartwatches &amp; Pulseiras</a></li>
+                    <li><a href="<?= $baseUrl ?>/loja?cat=Audio">Fones Bluetooth TWS</a></li>
+                    <li><a href="<?= $baseUrl ?>/loja?cat=Casa">Casa &amp; Organização Inteligente</a></li>
+                    <li><a href="<?= $baseUrl ?>/loja?cat=Celular">Acessórios para Celular</a></li>
+                    <li><a href="<?= $baseUrl ?>/loja" class="footer-link-highlight">Ver Catálogo Completo ➔</a></li>
                 </ul>
             </div>
 
             <!-- Col 4: Selos de Segurança e Formas de Pagamento -->
             <div class="footer-col">
-                <h4 style="color: #fff; font-size: 15px; font-weight: 700; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.5px;">Pagamento Seguro & Blindado</h4>
+                <h4 style="color: #fff; font-size: 15px; font-weight: 700; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.5px;">Pagamento Seguro &amp; Blindado</h4>
                 <p style="font-size: 12px; margin-bottom: 14px; line-height: 1.5;">
                     Ambiente criptografado com certificados de segurança de nível bancário:
                 </p>
@@ -61,24 +68,24 @@
                     <span class="footer-payment-logo-card" title="Stripe">
                         <img src="<?= $baseUrl ?>/assets/img/payments/stripe.png" alt="Stripe" loading="lazy">
                     </span>
-                    <span style="background: rgba(92,214,125,0.12); border: 1px solid rgba(92,214,125,0.35); padding: 0 10px; height: 32px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #5cd67d; display: inline-flex; align-items: center; box-sizing: border-box;">PIX Instantâneo</span>
-                    <span style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 0 10px; height: 32px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #fff; display: inline-flex; align-items: center; box-sizing: border-box;">Cartões (12x)</span>
+                    <span style="background: rgba(92,214,125,0.12); border: 1px solid rgba(92,214,125,0.35); padding: 0 10px; height: 32px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #5cd67d; display: inline-flex; align-items: center; box-sizing: border-box;">PIX Instantâneo</span>
+                    <span style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 0 10px; height: 32px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #fff; display: inline-flex; align-items: center; box-sizing: border-box;">Cartões (12x)</span>
                 </div>
-                <div style="font-size: 11px; color: #D4AF37;">
-                    🛡️ Compra 100% Protegida ou Seu Dinheiro de Volta
+                <div style="font-size: 12px; color: #D4AF37;">
+                    🛡️ Compra Protegida com Garantia de 7 Dias (CDC)
                 </div>
             </div>
         </div>
 
         <!-- Bottom Line -->
-        <div class="footer-bottom-line" style="padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08); text-align: center; font-size: 11px; color: #64748b; line-height: 1.6;">
-            <div style="margin-bottom: 5px; color: #94a3b8; font-size: 11px;">
+        <div class="footer-bottom-line" style="padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08); text-align: center; font-size: 12px; color: #94a3b8; line-height: 1.6;">
+            <div style="margin-bottom: 5px; color: #cbd5e1; font-size: 12px;">
                 <strong>67.761.709 MAURA PEREIRA DE AZEVEDO</strong> &bull; CNPJ: <strong>67.761.709/0001-80</strong>
             </div>
-            <div style="margin-bottom: 8px; color: #64748b; font-size: 11px;">
+            <div style="margin-bottom: 8px; color: #94a3b8; font-size: 12px;">
                 Rua Antonio Vaz Santoro, 84, Casa &bull; Residencial Altos do Bosque &bull; São José dos Campos - SP &bull; CEP 12239-853 &bull; Atendimento: <a href="mailto:contato@rachidd.com" style="color: #F0D060; text-decoration: none;">contato@rachidd.com</a>
             </div>
-            <div style="font-size: 10px; color: #475569;">
+            <div style="font-size: 12px; color: #94a3b8;">
                 &copy; <?= date('Y') ?> RachidD.com. Todos os direitos reservados. Operado com ultraperformance pelo Domain System OS.
             </div>
         </div>
