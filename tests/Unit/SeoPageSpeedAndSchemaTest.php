@@ -95,4 +95,23 @@ final class SeoPageSpeedAndSchemaTest extends TestCase
         $this->assertStringContainsString('<html', $response->getContent());
         $this->assertStringContainsString('CONTEUDO_TESTE', $response->getContent());
     }
+
+    public function testExtractGoogleApiErrorMessageExplainsPermissionDeniedAndQuota(): void
+    {
+        $body403 = json_encode([
+            'error' => [
+                'code'    => 403,
+                'message' => 'Permission denied on the service.',
+                'status'  => 'PERMISSION_DENIED',
+            ],
+        ]);
+
+        $msg403 = \DomainSystem\Plugins\seo\Services\PageSpeedAuditService::extractGoogleApiErrorMessage((string)$body403, 403);
+        $this->assertStringContainsString('HTTP 403', $msg403);
+        $this->assertStringContainsString('PageSpeed Insights API', $msg403);
+        $this->assertStringContainsString('HTTP Referrer', $msg403);
+
+        $msg429 = \DomainSystem\Plugins\seo\Services\PageSpeedAuditService::extractGoogleApiErrorMessage('{}', 429);
+        $this->assertStringContainsString('HTTP 429', $msg429);
+    }
 }
