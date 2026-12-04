@@ -46,7 +46,7 @@ $headerIsAdmin = (bool)($layoutData['is_admin'] ?? false);
         <!-- Row 1: Logo & Brand + Right Action Buttons (Totalmente responsivos) -->
         <div class="header-top-row">
             <a href="<?= $baseUrl ?>/" class="header-logo-wrap">
-                <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="RachidD Lâmpada de Aladim" width="42" height="42" decoding="async" class="header-logo-img">
+                <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="RachidD Lâmpada de Aladim" width="42" height="42" fetchpriority="high" class="header-logo-img">
                 <div>
                     <div class="header-logo-title">
                         Rachid<span style="background: linear-gradient(135deg, #FFE082 0%, #D4AF37 50%, #B8962E 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">D.com</span>

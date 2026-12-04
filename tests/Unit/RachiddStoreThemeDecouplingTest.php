@@ -218,6 +218,18 @@ PHP, $footerFile);
         $homeRes = $this->runIsolatedPhp(<<<'PHP'
 $_SERVER['REQUEST_URI'] = '/';
 define('BASE_URL', 'https://example.test');
+$homeData = [
+    'storefront' => [
+        'cards' => [],
+        'cycle' => [
+            'seconds_remaining'   => 3600,
+            'formatted_remaining' => '01:00:00',
+            'is_due'              => false,
+            'last_cycle_date'     => '',
+        ],
+        'state' => 'empty',
+    ],
+];
 ob_start();
 require $argv[1];
 $html = ob_get_clean();
@@ -230,6 +242,14 @@ foreach (['data-countdown-seconds', 'data-mask="cpf"', 'data-mask="phone"', 'dat
         fwrite(STDERR, "Atributo esperado ausente no home.php: {$needle}\n");
         exit(3);
     }
+}
+$homeData['storefront']['cycle']['seconds_remaining'] = 0;
+ob_start();
+require $argv[1];
+$htmlNoCycle = ob_get_clean();
+if (strpos($htmlNoCycle, 'data-countdown-seconds') !== false) {
+    fwrite(STDERR, "Countdown nao deveria ser renderizado quando ciclo 24h esta inativo (seconds_remaining=0)\n");
+    exit(4);
 }
 echo 'OK';
 PHP, $homeFile);

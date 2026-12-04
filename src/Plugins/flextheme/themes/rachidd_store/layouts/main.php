@@ -100,6 +100,9 @@ $googleFontsHref = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?= $seo->generateTags() ?>
     
+    <!-- Preload da imagem LCP (Lâmpada Hero) para eliminação de atraso mobile -->
+    <link rel="preload" as="image" href="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" fetchpriority="high">
+
     <!-- Modern Fonts com Preconnect + Carregamento Não-Bloqueante (PageSpeed FCP/LCP) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

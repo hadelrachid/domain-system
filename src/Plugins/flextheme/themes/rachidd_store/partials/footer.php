@@ -60,13 +60,13 @@ $baseUrl = isset($baseUrl) && is_string($baseUrl)
                 </p>
                 <div class="footer-payment-badges" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px;">
                     <span class="footer-payment-logo-card" title="Mercado Pago">
-                        <img src="<?= $baseUrl ?>/assets/img/payments/mercado-pago.png" alt="Mercado Pago" loading="lazy">
+                        <img src="<?= $baseUrl ?>/assets/img/payments/mercado-pago.png" alt="Mercado Pago" width="72" height="24" loading="lazy" decoding="async">
                     </span>
                     <span class="footer-payment-logo-card" title="PayPal">
-                        <img src="<?= $baseUrl ?>/assets/img/payments/paypal.png" alt="PayPal" loading="lazy">
+                        <img src="<?= $baseUrl ?>/assets/img/payments/paypal.png" alt="PayPal" width="72" height="24" loading="lazy" decoding="async">
                     </span>
                     <span class="footer-payment-logo-card" title="Stripe">
-                        <img src="<?= $baseUrl ?>/assets/img/payments/stripe.png" alt="Stripe" loading="lazy">
+                        <img src="<?= $baseUrl ?>/assets/img/payments/stripe.png" alt="Stripe" width="72" height="24" loading="lazy" decoding="async">
                     </span>
                     <span style="background: rgba(92,214,125,0.12); border: 1px solid rgba(92,214,125,0.35); padding: 0 10px; height: 32px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #5cd67d; display: inline-flex; align-items: center; box-sizing: border-box;">PIX Instantâneo</span>
                     <span style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 0 10px; height: 32px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #fff; display: inline-flex; align-items: center; box-sizing: border-box;">Cartões (12x)</span>
@@ -83,7 +83,7 @@ $baseUrl = isset($baseUrl) && is_string($baseUrl)
                 <strong>67.761.709 MAURA PEREIRA DE AZEVEDO</strong> &bull; CNPJ: <strong>67.761.709/0001-80</strong>
             </div>
             <div style="margin-bottom: 8px; color: #94a3b8; font-size: 12px;">
-                Rua Antonio Vaz Santoro, 84, Casa &bull; Residencial Altos do Bosque &bull; São José dos Campos - SP &bull; CEP 12239-853 &bull; Atendimento: <a href="mailto:contato@rachidd.com" style="color: #F0D060; text-decoration: none;">contato@rachidd.com</a>
+                Rua Antonio Vaz Santoro, 84, Casa &bull; Residencial Altos do Bosque &bull; São José dos Campos - SP &bull; CEP 12239-853 &bull; Atendimento: <a href="mailto:contato@rachidd.com" style="color: #F0D060; text-decoration: underline;">contato@rachidd.com</a>
             </div>
             <div style="font-size: 12px; color: #94a3b8;">
                 &copy; <?= date('Y') ?> RachidD.com. Todos os direitos reservados. Operado com ultraperformance pelo Domain System OS.

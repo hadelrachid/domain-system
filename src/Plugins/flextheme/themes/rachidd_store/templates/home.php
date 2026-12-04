@@ -60,7 +60,7 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
 ?>
 
 <!-- HERO SECTION: As Mil e Uma Noites ✨ Lâmpada de Aladim -->
-<section style="position: relative; padding: 70px 0 60px; text-align: center; overflow: hidden; background: linear-gradient(180deg, rgba(8,12,20,0.6) 0%, rgba(17,23,34,0.95) 100%);">
+<section class="hero-section" style="position: relative; padding: 70px 0 60px; text-align: center; overflow: hidden; background: linear-gradient(180deg, rgba(8,12,20,0.6) 0%, rgba(17,23,34,0.95) 100%);">
     <!-- Efeito de Estrelas Cintilantes e Cadentes -->
     <div class="hero-stars-container" style="position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:1;">
         <div class="hero-shooting-star" style="top: 20%; left: 15%; animation: heroShoot 6s infinite 1s;"></div>
@@ -69,8 +69,8 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
 
     <div class="container" style="position: relative; z-index: 2;">
         <!-- Lâmpada Mágica Flutuante com Fumaça Mística -->
-        <div style="margin-bottom: 20px; display: inline-block; filter: drop-shadow(0 0 24px rgba(212,175,55,0.6)); animation: floatLamp 3s ease-in-out infinite;">
-            <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="Lâmpada Mágica de Aladim RachidD" width="120" height="100" fetchpriority="high" decoding="async" style="height: 100px; width: auto; display: block;">
+        <div class="hero-lamp-wrap" style="margin-bottom: 20px; display: inline-block; filter: drop-shadow(0 0 24px rgba(212,175,55,0.6)); animation: floatLamp 3s ease-in-out infinite;">
+            <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="Lâmpada Mágica de Aladim RachidD" width="120" height="100" fetchpriority="high" style="height: 100px; width: auto; display: block;">
         </div>
 
         <div style="display: inline-block; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.35); padding: 6px 18px; border-radius: 50px; margin-bottom: 18px;">
@@ -139,7 +139,7 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
                 </p>
             </div>
 
-            <!-- Countdown Real sincronizado com o Ciclo 24h do DomainDrop -->
+            <!-- Countdown Real sincronizado com o Ciclo 24h do DomainDrop (exibido apenas quando ciclo ativo) -->
             <?php
             $homeRemSeconds = max(0, (int)($homeCycleInfo['seconds_remaining'] ?? 0));
             $homeTimerInitial = (string)($homeCycleInfo['formatted_remaining'] ?? '00:00:00');
@@ -147,15 +147,17 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
                 $homeTimerInitial = '00:00:00';
             }
             ?>
-            <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.3); padding: 8px 16px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap;">
-                <span style="color: #94a3b8;">Acaba em:</span>
-                <span
-                    id="flash-timer"
-                    data-countdown-seconds="<?= $homeRemSeconds ?>"
-                    data-cron-url="<?= htmlspecialchars($baseUrl . '/dropship/cron-tick', ENT_QUOTES, 'UTF-8') ?>"
-                    style="color: #F0D060; font-weight: 800; font-family: 'Fira Code', monospace; font-size: 15px;"
-                ><?= htmlspecialchars($homeTimerInitial, ENT_QUOTES, 'UTF-8') ?></span>
-            </div>
+            <?php if ($homeRemSeconds > 0): ?>
+                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.3); padding: 8px 16px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap;">
+                    <span style="color: #94a3b8;">Acaba em:</span>
+                    <span
+                        id="flash-timer"
+                        data-countdown-seconds="<?= $homeRemSeconds ?>"
+                        data-cron-url="<?= htmlspecialchars($baseUrl . '/dropship/cron-tick', ENT_QUOTES, 'UTF-8') ?>"
+                        style="color: #F0D060; font-weight: 800; font-family: 'Fira Code', monospace; font-size: 15px;"
+                    ><?= htmlspecialchars($homeTimerInitial, ENT_QUOTES, 'UTF-8') ?></span>
+                </div>
+            <?php endif; ?>
         </div>
 
         <!-- Product Grid -->
@@ -365,8 +367,8 @@ $homeCsrf = (string)($homeData['csrf_token'] ?? '');
                     </div>
                     <div style="position: relative;">
                         <label class="sr-only" for="home-reg-pass">Senha</label>
-                        <input id="home-reg-pass" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Crie uma Senha (mín. 6 dígitos) *" style="width: 100%; box-sizing: border-box; padding: 10px 38px 10px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
-                        <button type="button" data-toggle-password="home-reg-pass" aria-label="Mostrar ou ocultar senha" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px; display: inline-flex; align-items: center;" title="Mostrar/ocultar senha">👁️</button>
+                        <input id="home-reg-pass" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Crie uma Senha (mín. 6 dígitos) *" style="width: 100%; box-sizing: border-box; padding: 12px 46px 12px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; color: #fff; font-size: 13px;">
+                        <button type="button" data-toggle-password="home-reg-pass" aria-label="Mostrar ou ocultar senha" style="position: absolute; right: 2px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; cursor: pointer; min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center;" title="Mostrar/ocultar senha">👁️</button>
                     </div>
                     <div class="home-signup-actions">
                         <button type="submit" style="width: 100%; padding: 12px 16px; border: none; border-radius: 9px; background: linear-gradient(135deg, #F0D060 0%, #D4AF37 100%); color: #0b0f17; font-weight: 800; font-size: 14px; cursor: pointer;">
@@ -377,7 +379,7 @@ $homeCsrf = (string)($homeData['csrf_token'] ?? '');
                         </a>
                     </div>
                     <div style="text-align: center; font-size: 12px; color: #94a3b8; margin-top: 2px;">
-                        Já é cadastrado? <a href="<?= $baseUrl ?>/entrar" style="color: #F0D060; font-weight: 700; text-decoration: none;">Entrar na Minha Conta</a>
+                        Já é cadastrado? <a href="<?= $baseUrl ?>/entrar" style="color: #F0D060; font-weight: 700; text-decoration: underline;">Entrar na Minha Conta</a>
                     </div>
                 </form>
             <?php endif; ?>
@@ -392,28 +394,28 @@ $homeCsrf = (string)($homeData['csrf_token'] ?? '');
             <div style="display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 18px; border-radius: 10px;">
                 <span style="font-size: 32px;">🚚</span>
                 <div>
-                    <h4 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Envio Rastreado</h4>
+                    <h3 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Envio Rastreado</h3>
                     <p style="color: #94a3b8; margin: 0; font-size: 12px;">Código de rastreio ponto a ponto</p>
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 18px; border-radius: 10px;">
                 <span style="font-size: 32px;">🛡️</span>
                 <div>
-                    <h4 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Garantia de 7 Dias (CDC)</h4>
+                    <h3 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Garantia de 7 Dias (CDC)</h3>
                     <p style="color: #94a3b8; margin: 0; font-size: 12px;">Direito de arrependimento garantido por lei</p>
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 18px; border-radius: 10px;">
                 <span style="font-size: 32px;">🔒</span>
                 <div>
-                    <h4 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Checkout Protegido</h4>
+                    <h3 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Checkout Protegido</h3>
                     <p style="color: #94a3b8; margin: 0; font-size: 12px;">Mercado Pago, Pix e PayPal</p>
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 18px; border-radius: 10px;">
                 <span style="font-size: 32px;">💬</span>
                 <div>
-                    <h4 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Suporte Dedicado</h4>
+                    <h3 style="color: #fff; margin: 0 0 4px 0; font-size: 15px; font-weight: 700;">Suporte Dedicado</h3>
                     <p style="color: #94a3b8; margin: 0; font-size: 12px;">Atendimento em português</p>
                 </div>
             </div>

@@ -326,8 +326,6 @@
 
         if (remSeconds > 0) {
             intervalId = setInterval(update, 1000);
-        } else {
-            triggerTick();
         }
     };
 

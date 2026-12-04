@@ -1234,6 +1234,20 @@ body {
     min-height: 44px;
 }
 
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 36px 0 36px !important;
+    }
+    .hero-lamp-wrap {
+        margin-bottom: 14px !important;
+        filter: none !important;
+        animation: none !important;
+    }
+    .hero-shooting-star {
+        display: none !important;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
