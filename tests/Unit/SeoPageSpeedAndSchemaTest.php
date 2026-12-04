@@ -103,15 +103,68 @@ final class SeoPageSpeedAndSchemaTest extends TestCase
                 'code'    => 403,
                 'message' => 'Permission denied on the service.',
                 'status'  => 'PERMISSION_DENIED',
+                'details' => [
+                    [
+                        'metadata' => [
+                            'service' => 'pagespeedonline.googleapis.com',
+                        ],
+                    ],
+                ],
             ],
         ]);
 
         $msg403 = \DomainSystem\Plugins\seo\Services\PageSpeedAuditService::extractGoogleApiErrorMessage((string)$body403, 403);
-        $this->assertStringContainsString('HTTP 403', $msg403);
-        $this->assertStringContainsString('PageSpeed Insights API', $msg403);
+        $this->assertStringContainsString('HTTP 403 — PERMISSION_DENIED', $msg403);
+        $this->assertStringContainsString('pagespeedonline.googleapis.com', $msg403);
+        $this->assertStringContainsString('Permission denied on the service.', $msg403);
         $this->assertStringContainsString('HTTP Referrer', $msg403);
 
         $msg429 = \DomainSystem\Plugins\seo\Services\PageSpeedAuditService::extractGoogleApiErrorMessage('{}', 429);
         $this->assertStringContainsString('HTTP 429', $msg429);
+    }
+
+    public function testBuildMarkdownReportIncludesFourPillarsAndOpportunities(): void
+    {
+        $mobile = [
+            'url'                  => 'https://rachidd.com',
+            'source'               => 'google_pagespeed_api',
+            'score'                => 97,
+            'seo_score'            => 100,
+            'accessibility_score'  => 100,
+            'best_practices_score' => 100,
+            'lcp'                  => '1.8 s',
+            'cls'                  => '0',
+            'inp'                  => 'N/A',
+            'fcp'                  => '1.0 s',
+            'ttfb'                 => '120 ms',
+            'opportunities'        => [
+                [
+                    'title'       => 'Compressão de imagens',
+                    'savings'     => '120 KiB',
+                    'description' => 'Redimensionar miniaturas.',
+                    'files'       => ['https://cdn.example.com/item.jpg'],
+                ],
+            ],
+        ];
+        $desktop = [
+            'url'                  => 'https://rachidd.com',
+            'source'               => 'google_pagespeed_api',
+            'score'                => 100,
+            'seo_score'            => 100,
+            'accessibility_score'  => 100,
+            'best_practices_score' => 100,
+            'lcp'                  => '0.6 s',
+            'cls'                  => '0',
+            'inp'                  => 'N/A',
+            'fcp'                  => '0.4 s',
+            'ttfb'                 => '90 ms',
+            'opportunities'        => [],
+        ];
+
+        $md = \DomainSystem\Plugins\seo\Controllers\SeoAdminController::buildMarkdownReport($mobile, $desktop, 'https://rachidd.com');
+        $this->assertStringContainsString('# Relatório de Otimização Google PageSpeed & SEO', $md);
+        $this->assertStringContainsString('| **Performance** | 97 | 100 |', $md);
+        $this->assertStringContainsString('### 1. Compressão de imagens (`120 KiB`)', $md);
+        $this->assertStringContainsString('https://cdn.example.com/item.jpg', $md);
     }
 }
