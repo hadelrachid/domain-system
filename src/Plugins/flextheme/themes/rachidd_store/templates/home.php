@@ -23,7 +23,26 @@ $renderBrFlag = static function (int $width = 16, int $height = 11): string {
 $homeData = (isset($homeData) && is_array($homeData)) ? $homeData : [];
 $storefront = (isset($homeData['storefront']) && is_array($homeData['storefront']))
     ? $homeData['storefront']
-    : [
+    : null;
+
+if ($storefront === null && isset($GLOBALS['app'])) {
+    try {
+        $hc = $GLOBALS['app']->getContainer();
+        if ($hc->has(\DomainSystem\Plugins\domain_drop\Contracts\StorefrontHomeProviderInterface::class)) {
+            $storefront = $hc->make(\DomainSystem\Plugins\domain_drop\Contracts\StorefrontHomeProviderInterface::class)->build(12, $baseUrl);
+        }
+    } catch (\Throwable $e) {
+        error_log('[rachidd_store][home] fallback StorefrontHomeProvider failed: ' . $e->getMessage());
+        $storefront = [
+            'cards' => [],
+            'cycle' => ['seconds_remaining' => 0, 'formatted_remaining' => '00:00:00', 'is_due' => false, 'last_cycle_date' => ''],
+            'state' => 'error',
+        ];
+    }
+}
+
+if (!is_array($storefront)) {
+    $storefront = [
         'cards' => [],
         'cycle' => [
             'seconds_remaining'   => 0,
@@ -33,6 +52,7 @@ $storefront = (isset($homeData['storefront']) && is_array($homeData['storefront'
         ],
         'state' => 'empty',
     ];
+}
 
 $homeCards = is_array($storefront['cards'] ?? null) ? $storefront['cards'] : [];
 $homeCycleInfo = is_array($storefront['cycle'] ?? null) ? $storefront['cycle'] : [];
