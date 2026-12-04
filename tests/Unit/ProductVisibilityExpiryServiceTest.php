@@ -154,4 +154,22 @@ final class ProductVisibilityExpiryServiceTest extends TestCase
         $this->assertSame('published', $savedDto->status);
         $this->assertNull($savedDto->getVisibilityExpiredReason());
     }
+
+    public function testAdminCardRendersSingle30DayComboboxAndLabeledDeleteButton(): void
+    {
+        $product = $this->makeDto(42, 'published', [
+            'visibility_ttl_value'  => 3,
+            'visibility_ttl_unit'   => 'days',
+            'visibility_expires_at' => date('Y-m-d H:i:s', time() + (3 * 86400)),
+        ]);
+
+        $card = new \DomainSystem\Plugins\domain_drop\Cards\StandardProductCard($product, ['baseUrl' => 'https://rachidd.com']);
+        $html = $card->render();
+
+        $this->assertStringContainsString('id="prod-ttl-days-42"', $html);
+        $this->assertStringContainsString('3 dias (72h)', $html);
+        $this->assertStringContainsString('30 dias (720h)', $html);
+        $this->assertStringNotContainsString('prod-ttl-unit-42', $html);
+        $this->assertStringContainsString('✕ Excluir', $html);
+    }
 }
