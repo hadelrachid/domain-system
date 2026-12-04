@@ -105,4 +105,87 @@ PHP, $homeFile);
         $this->assertSame(0, $result['exitCode'], 'home.php falhou sem domain_drop: ' . $result['output']);
         $this->assertSame('OK', $result['output']);
     }
+
+    public function testHomeTemplateOmitsInventedClaimsForMinimalCardAndRendersErrorState(): void
+    {
+        $homeFile = $this->themeDir . '/templates/home.php';
+        $this->assertFileExists($homeFile);
+
+        $result = $this->runIsolatedPhp(<<<'PHP'
+$_SERVER['REQUEST_URI'] = '/';
+define('BASE_URL', 'https://example.test');
+$homeData = [
+    'storefront' => [
+        'state' => 'ok',
+        'cycle' => ['seconds_remaining' => 120, 'formatted_remaining' => '00:02:00'],
+        'cards' => [[
+            'id'           => 55,
+            'title'        => 'Item Neutro Sem Metadados',
+            'url'          => 'https://example.test/produto/item-neutro',
+            'checkout_url' => 'https://example.test/checkout/produto/55',
+            'image'        => 'https://cdn.example.test/item.jpg',
+            'category'     => null,
+            'price_brl'    => 19.90,
+            'origin'       => 'UNKNOWN',
+        ]],
+    ],
+];
+ob_start();
+require $argv[1];
+$html = ob_get_clean();
+
+if (preg_match('/<article class="store-card">.*?<\/article>/s', $html, $m) !== 1) {
+    fwrite(STDERR, "Card nao encontrado no HTML\n");
+    exit(2);
+}
+$cardHtml = $m[0];
+foreach (['-26%', '<s ', '⭐', 'Destaque', 'Grátis', 'Brasil', 'Internacional'] as $forbidden) {
+    if (stripos($cardHtml, $forbidden) !== false) {
+        fwrite(STDERR, "Texto presumido indevido encontrado no card: {$forbidden}\n");
+        exit(3);
+    }
+}
+if (strpos($cardHtml, 'Origem e frete informados no checkout') === false) {
+    fwrite(STDERR, "Fallback neutro de origem UNKNOWN ausente no card\n");
+    exit(4);
+}
+
+$homeData = ['storefront' => ['state' => 'error', 'cards' => [], 'cycle' => []]];
+ob_start();
+require $argv[1];
+$errorHtml = ob_get_clean();
+if (strpos($errorHtml, 'Vitrine temporariamente indisponível') === false) {
+    fwrite(STDERR, "Estado de erro da vitrine nao renderizado\n");
+    exit(5);
+}
+echo 'OK';
+PHP, $homeFile);
+
+        $this->assertSame(0, $result['exitCode'], 'home.php falhou na validacao T1/T5: ' . $result['output']);
+        $this->assertSame('OK', $result['output']);
+    }
+
+    public function testHeaderDrawerStartsInertWithDialogSemantics(): void
+    {
+        $headerFile = $this->themeDir . '/partials/header.php';
+        $this->assertFileExists($headerFile);
+
+        $result = $this->runIsolatedPhp(<<<'PHP'
+$_SERVER['REQUEST_URI'] = '/';
+define('BASE_URL', 'https://example.test');
+ob_start();
+require $argv[1];
+$html = ob_get_clean();
+foreach (['id="catDrawerPanel"', 'role="dialog"', 'aria-modal="true"', 'inert', 'aria-controls="catDrawerPanel"'] as $attr) {
+    if (strpos($html, $attr) === false) {
+        fwrite(STDERR, "Atributo de acessibilidade ausente no header: {$attr}\n");
+        exit(2);
+    }
+}
+echo 'OK';
+PHP, $headerFile);
+
+        $this->assertSame(0, $result['exitCode'], 'header.php falhou na validacao T2: ' . $result['output']);
+        $this->assertSame('OK', $result['output']);
+    }
 }

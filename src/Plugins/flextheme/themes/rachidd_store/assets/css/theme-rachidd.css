@@ -127,6 +127,7 @@ img {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    min-width: 0;
     gap: 14px;
 }
 
@@ -224,13 +225,15 @@ img {
 .header-search-form {
     display: flex;
     width: 100%;
+    min-width: 0;
     position: relative;
     box-shadow: 0 4px 16px rgba(0,0,0,0.4);
     border-radius: 10px;
 }
 
 .header-search-input {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     background: rgba(0,0,0,0.65);
     border: 2px solid rgba(212, 175, 55, 0.4);
     border-right: none;
@@ -371,7 +374,8 @@ img {
     box-shadow: 10px 0 40px rgba(0,0,0,0.85);
     z-index: 100000;
     transform: translateX(-100%);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    visibility: hidden;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.3s;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -379,6 +383,8 @@ img {
 
 .cat-drawer-panel.active {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
 }
 
 .cat-drawer-header {
@@ -890,6 +896,16 @@ img {
     }
 }
 @media (max-width: 340px) {
+    .header-search-btn span:last-child,
+    .btn-mobile-actions-toggle span:last-child,
+    .header-logo-sub {
+        display: none;
+    }
+
+    .header-search-btn {
+        padding: 0 14px;
+    }
+
     .store-card-actions {
         flex-direction: column;
         gap: 8px !important;
@@ -1129,4 +1145,21 @@ img {
     .rachidd-btn-outline {
         width: 100%;
     }
+}
+
+/* ==========================================================================
+   ACESSIBILIDADE, FOCO E PROTEÇÃO DE OVERFLOW (T2 / T3)
+   ========================================================================== */
+html,
+body {
+    overflow-x: clip;
+}
+
+.home-card-img:hover {
+    transform: scale(1.06);
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid #F0D060;
+    outline-offset: 2px;
 }

@@ -30,36 +30,62 @@
     var btnClose = document.getElementById('btnCloseCatDrawer');
     var overlay = document.getElementById('catDrawerOverlay');
     var panel = document.getElementById('catDrawerPanel');
+    var lastDrawerTrigger = null;
 
-    function openDrawer() {
-        if (overlay && panel) {
-            overlay.classList.add('active');
-            panel.classList.add('active');
-            document.body.style.overflow = 'hidden';
-            if (btnToggle) btnToggle.setAttribute('aria-expanded', 'true');
-            if (btnMobileToggle) btnMobileToggle.setAttribute('aria-expanded', 'true');
+    if (panel) {
+        panel.setAttribute('inert', '');
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-modal', 'true');
+    }
+    if (btnToggle) {
+        btnToggle.setAttribute('aria-controls', 'catDrawerPanel');
+        btnToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (btnMobileToggle) {
+        btnMobileToggle.setAttribute('aria-controls', 'catDrawerPanel');
+        btnMobileToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function openDrawer(triggerEl) {
+        if (!overlay || !panel) return;
+        lastDrawerTrigger = (triggerEl && triggerEl.nodeType === 1) ? triggerEl : document.activeElement;
+        overlay.classList.add('active');
+        panel.classList.add('active');
+        panel.removeAttribute('inert');
+        document.body.style.overflow = 'hidden';
+        if (btnToggle) btnToggle.setAttribute('aria-expanded', 'true');
+        if (btnMobileToggle) btnMobileToggle.setAttribute('aria-expanded', 'true');
+        var firstFocusable = panel.querySelector('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (firstFocusable && typeof firstFocusable.focus === 'function') {
+            firstFocusable.focus();
         }
     }
 
-    function closeDrawer() {
-        if (overlay && panel) {
-            overlay.classList.remove('active');
-            panel.classList.remove('active');
-            document.body.style.overflow = '';
-            if (btnToggle) btnToggle.setAttribute('aria-expanded', 'false');
-            if (btnMobileToggle) btnMobileToggle.setAttribute('aria-expanded', 'false');
+    function closeDrawer(restoreFocus) {
+        if (!overlay || !panel) return;
+        var wasActive = panel.classList.contains('active');
+        overlay.classList.remove('active');
+        panel.classList.remove('active');
+        panel.setAttribute('inert', '');
+        document.body.style.overflow = '';
+        if (btnToggle) btnToggle.setAttribute('aria-expanded', 'false');
+        if (btnMobileToggle) btnMobileToggle.setAttribute('aria-expanded', 'false');
+        if (wasActive && restoreFocus !== false && lastDrawerTrigger && typeof lastDrawerTrigger.focus === 'function') {
+            lastDrawerTrigger.focus();
         }
     }
 
-    window.closeCatDrawer = closeDrawer;
+    window.closeCatDrawer = function() { closeDrawer(false); };
 
-    if (btnToggle) btnToggle.addEventListener('click', openDrawer);
-    if (btnMobileToggle) btnMobileToggle.addEventListener('click', openDrawer);
-    if (btnClose) btnClose.addEventListener('click', closeDrawer);
-    if (overlay) overlay.addEventListener('click', closeDrawer);
+    if (btnToggle) btnToggle.addEventListener('click', function() { openDrawer(btnToggle); });
+    if (btnMobileToggle) btnMobileToggle.addEventListener('click', function() { openDrawer(btnMobileToggle); });
+    if (btnClose) btnClose.addEventListener('click', function() { closeDrawer(true); });
+    if (overlay) overlay.addEventListener('click', function() { closeDrawer(true); });
 
     window.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') closeDrawer();
+        if (e.key === 'Escape' && panel && panel.classList.contains('active')) {
+            closeDrawer(true);
+        }
     });
 
     /* ==========================================================================
@@ -73,53 +99,34 @@
             .trim();
     }
 
+    function resolveDepartmentCode(catStr) {
+        var s = normalizeText(catStr);
+        if (!s) return '';
+        if (s === 'auto' || s.indexOf('automotiv') !== -1 || s.indexOf('veicular') !== -1 || s.indexOf('veiculo') !== -1 || (s.indexOf('pecas') !== -1 && s.indexOf('acessorios') !== -1 && s.indexOf('ferramenta') === -1)) return 'auto';
+        if (s === 'lingerie' || s.indexOf('intima') !== -1 || s.indexOf('lingerie') !== -1 || s.indexOf('pijama') !== -1) return 'lingerie';
+        if (s === 'fitness' || s.indexOf('fitness') !== -1 || s.indexOf('legging') !== -1 || s.indexOf('academia') !== -1) return 'fitness';
+        if (s === 'fashion' || s.indexOf('roupa') !== -1 || s.indexOf('vestuario') !== -1 || s.indexOf('moda') !== -1 || s.indexOf('bolsa') !== -1 || s.indexOf('calcado') !== -1 || s.indexOf('sapato') !== -1) return 'fashion';
+        if (s === 'mobile_tv' || s.indexOf('celular') !== -1 || s.indexOf('smartphone') !== -1 || s.indexOf('projetor') !== -1 || s.indexOf('tv box') !== -1) return 'mobile_tv';
+        if (s === 'smartwatch' || s.indexOf('relogio') !== -1 || s.indexOf('smartwatch') !== -1) return 'smartwatch';
+        if (s === 'tools' || s.indexOf('ferramenta') !== -1 || s.indexOf('alicate') !== -1 || s.indexOf('crimpador') !== -1) return 'tools';
+        if (s === 'beauty' || s.indexOf('beleza') !== -1 || s.indexOf('maquiagem') !== -1 || s.indexOf('saude') !== -1) return 'beauty';
+        if (s === 'pets' || s.indexOf('pet') !== -1 || s.indexOf('cachorro') !== -1 || s.indexOf('gato') !== -1) return 'pets';
+        if (s === 'home' || s.indexOf('casa') !== -1 || s.indexOf('iluminacao') !== -1 || s.indexOf('eletro') !== -1) return 'home';
+        if (s === 'tech' || s.indexOf('eletron') !== -1 || s.indexOf('telefonia') !== -1 || s.indexOf('audio') !== -1) return 'tech';
+        return s;
+    }
+
     function matchesCategoryFilter(linkCat, currentCat) {
         var a = normalizeText(linkCat);
         var b = normalizeText(currentCat);
         if (!a || !b) return false;
         if (a === b) return true;
 
-        // 1. Eletrônicos & Telefonia
-        if ((a.indexOf('eletronic') !== -1 || a.indexOf('telefonia') !== -1 || a.indexOf('tecnologia') !== -1) &&
-            (b.indexOf('eletronic') !== -1 || b.indexOf('telefonia') !== -1 || b.indexOf('tecnologia') !== -1 || b.indexOf('gadget') !== -1)) return true;
+        var codeA = resolveDepartmentCode(a);
+        var codeB = resolveDepartmentCode(b);
+        if (codeA && codeB && codeA === codeB) return true;
 
-        // 2. Relógios & Smartwatches
-        if ((a.indexOf('relogio') !== -1 || a.indexOf('smartwatch') !== -1) &&
-            (b.indexOf('relogio') !== -1 || b.indexOf('smartwatch') !== -1 || b.indexOf('pulseira') !== -1)) return true;
-
-        // 3. Casa, Iluminação & Eletro
-        if ((a.indexOf('casa') !== -1 || a.indexOf('iluminacao') !== -1 || a.indexOf('eletro') !== -1) &&
-            (b.indexOf('casa') !== -1 || b.indexOf('iluminacao') !== -1 || b.indexOf('eletro') !== -1)) return true;
-
-        // 4. Ferramentas & Utilidades
-        if ((a.indexOf('ferramenta') !== -1 || a.indexOf('utilidade') !== -1 || a.indexOf('acessorio') !== -1) &&
-            (b.indexOf('ferramenta') !== -1 || b.indexOf('utilidade') !== -1 || b.indexOf('acessorio') !== -1)) return true;
-
-        // 5. Beleza, Saúde & Maquiagem
-        if ((a.indexOf('beleza') !== -1 || a.indexOf('saude') !== -1 || a.indexOf('maquiagem') !== -1) &&
-            (b.indexOf('beleza') !== -1 || b.indexOf('saude') !== -1 || b.indexOf('maquiagem') !== -1 || b.indexOf('cuidado') !== -1)) return true;
-
-        // 6. Pet Shop
-        if (a.indexOf('pet') !== -1 && b.indexOf('pet') !== -1) return true;
-
-        // 7. Peças & Acessórios Automotivos
-        if ((a.indexOf('automotiv') !== -1 || a.indexOf('veiculo') !== -1) &&
-            (b.indexOf('automotiv') !== -1 || b.indexOf('veiculo') !== -1 || b.indexOf('carro') !== -1)) return true;
-
-        // 8. Roupas, Bolsas & Calçados
-        if ((a.indexOf('roupa') !== -1 || a.indexOf('bolsa') !== -1 || a.indexOf('calcado') !== -1 || a.indexOf('sapato') !== -1 || a.indexOf('vestuario') !== -1) &&
-            (b.indexOf('roupa') !== -1 || b.indexOf('bolsa') !== -1 || b.indexOf('calcado') !== -1 || b.indexOf('sapato') !== -1 || b.indexOf('vestuario') !== -1) &&
-            b.indexOf('intima') === -1 && a.indexOf('intima') === -1) return true;
-
-        // 9. Roupa Íntima & Pijamas
-        if ((a.indexOf('intima') !== -1 || a.indexOf('lingerie') !== -1 || a.indexOf('pijama') !== -1) &&
-            (b.indexOf('intima') !== -1 || b.indexOf('lingerie') !== -1 || b.indexOf('pijama') !== -1)) return true;
-
-        // 10. Novidades & Uso Especial
-        if ((a.indexOf('novidade') !== -1 || a.indexOf('especial') !== -1 || a.indexOf('sex shop') !== -1 || a.indexOf('+18') !== -1) &&
-            (b.indexOf('novidade') !== -1 || b.indexOf('especial') !== -1 || b.indexOf('sex shop') !== -1 || b.indexOf('+18') !== -1)) return true;
-
-        return b.indexOf(a) !== -1 || a.indexOf(b) !== -1;
+        return false;
     }
 
     window.syncHeaderFilterActiveState = function(selectedCat, selectedSort, searchVal) {
@@ -292,9 +299,13 @@
                     if (intervalId === null) {
                         intervalId = setInterval(update, 1000);
                     }
+                } else {
+                    if (singleElem) singleElem.textContent = 'Atualizando...';
                 }
             })
-            .catch(function() {});
+            .catch(function() {
+                if (singleElem && remSeconds <= 0) singleElem.textContent = 'Atualizando...';
+            });
         }
 
         function update() {

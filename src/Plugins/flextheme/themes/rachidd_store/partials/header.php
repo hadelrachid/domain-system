@@ -1,37 +1,20 @@
 <?php
-$baseUrl = defined('BASE_URL') ? rtrim(BASE_URL, '/') : '';
-$currentUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-$currentCat = trim((string)($_GET['cat'] ?? ''));
-$currentQ = trim((string)($_GET['q'] ?? ''));
-$currentSort = trim((string)($_GET['sort'] ?? ''));
 
-$currentDeptCode = '';
-if ($currentCat !== '') {
-    if (class_exists(\DomainSystem\Plugins\domain_drop\Services\CategoryTaxonomyService::class)) {
-        $headerTaxonomy = new \DomainSystem\Plugins\domain_drop\Services\CategoryTaxonomyService();
-        $currentDeptCode = $headerTaxonomy->getDepartmentByName($currentCat)?->code ?? strtolower($currentCat);
-    } else {
-        $currentDeptCode = strtolower($currentCat);
-    }
-}
+declare(strict_types=1);
 
-$customerLoggedId = 0;
-$customerLoggedName = '';
-try {
-    if (isset($GLOBALS['app'])) {
-        $c = $GLOBALS['app']->getContainer();
-        if ($c->has(\DomainSystem\Core\Contracts\SessionManagerInterface::class)) {
-            $sess = $c->make(\DomainSystem\Core\Contracts\SessionManagerInterface::class);
-            $customerLoggedId = (int)$sess->get('customer_id', 0);
-            $customerLoggedName = (string)$sess->get('customer_name', '');
-        }
-    }
-} catch (\Throwable $e) {
-}
-if ($customerLoggedId <= 0 && isset($_SESSION['customer_id'])) {
-    $customerLoggedId = (int)$_SESSION['customer_id'];
-    $customerLoggedName = (string)($_SESSION['customer_name'] ?? '');
-}
+$baseUrl = isset($baseUrl) && is_string($baseUrl)
+    ? rtrim($baseUrl, '/')
+    : (defined('BASE_URL') ? rtrim(BASE_URL, '/') : '');
+
+$layoutData = (isset($layoutData) && is_array($layoutData)) ? $layoutData : [];
+$currentUri = (string)($layoutData['request_path'] ?? (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
+$currentCat = trim((string)($layoutData['current_cat'] ?? ($_GET['cat'] ?? '')));
+$currentQ = trim((string)($layoutData['current_q'] ?? ($_GET['q'] ?? '')));
+$currentSort = trim((string)($layoutData['current_sort'] ?? ($_GET['sort'] ?? '')));
+$currentDeptCode = trim((string)($layoutData['current_dept_code'] ?? ($currentCat !== '' ? strtolower($currentCat) : '')));
+
+$customerLoggedId = (int)($layoutData['customer_id'] ?? 0);
+$customerLoggedName = (string)($layoutData['customer_name'] ?? '');
 ?>
 <!-- Top Utility Bar (Marketplace Internacional) -->
 <div style="background: #06090e; border-bottom: 1px solid rgba(212, 175, 55, 0.15); font-size: 11px; color: #94a3b8; padding: 6px 0;">
@@ -98,7 +81,7 @@ if ($customerLoggedId <= 0 && isset($_SESSION['customer_id'])) {
             </div>
 
             <!-- Toggle Hambúrguer Mobile / Tablet (substitui os botões laterais para não vazar da tela) -->
-            <button type="button" id="btnMobileHeaderToggle" class="btn-mobile-actions-toggle" aria-label="Abrir menu e conta" aria-expanded="false">
+            <button type="button" id="btnMobileHeaderToggle" class="btn-mobile-actions-toggle" aria-label="Abrir menu e conta" aria-expanded="false" aria-controls="catDrawerPanel">
                 <span style="font-size: 16px; line-height: 1;">☰</span>
                 <span>Menu</span>
             </button>
@@ -118,7 +101,7 @@ if ($customerLoggedId <= 0 && isset($_SESSION['customer_id'])) {
         <!-- Row 3: Barra de Filtragem com Botão Hambúrguer / Lapela Popup -->
         <div class="header-filter-strip">
             <!-- Botão Toggle / Hambúrguer que abre a Lapela de Categorias -->
-            <button type="button" id="btnToggleCatDrawer" class="btn-toggle-hamburguer" aria-label="Abrir Categorias e Filtros">
+            <button type="button" id="btnToggleCatDrawer" class="btn-toggle-hamburguer" aria-label="Abrir Categorias e Filtros" aria-expanded="false" aria-controls="catDrawerPanel">
                 <span class="icon-bar">☰</span>
                 <span>Departamentos & Categorias</span>
                 <span style="font-size: 11px; opacity: 0.8;">▾</span>
@@ -140,8 +123,8 @@ if ($customerLoggedId <= 0 && isset($_SESSION['customer_id'])) {
 </header>
 
 <!-- LAPELA / POPUP DRAWER LATERAL DE CATEGORIAS & DEPARTAMENTOS -->
-<div id="catDrawerOverlay" class="cat-drawer-overlay"></div>
-<aside id="catDrawerPanel" class="cat-drawer-panel" aria-label="Menu de Departamentos e Categorias">
+<div id="catDrawerOverlay" class="cat-drawer-overlay" aria-hidden="true"></div>
+<aside id="catDrawerPanel" class="cat-drawer-panel" role="dialog" aria-modal="true" aria-label="Menu de Departamentos e Categorias" inert>
     <div class="cat-drawer-header">
         <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-size: 22px;">🧞</span>
