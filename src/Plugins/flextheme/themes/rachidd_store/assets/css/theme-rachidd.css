@@ -268,15 +268,17 @@ body::before {
     border-top: 1px solid rgba(255,255,255,0.06);
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 10px;
+    flex-wrap: nowrap;
+    min-width: 0;
 }
 
 .btn-toggle-hamburguer {
     background: linear-gradient(135deg, rgba(212,175,55,0.18) 0%, rgba(20,25,35,0.9) 100%);
     border: 1.5px solid rgba(212,175,55,0.5);
     color: #F0D060;
-    padding: 7px 14px;
+    height: 34px;
+    padding: 0 14px;
     border-radius: 8px;
     font-size: 12.5px;
     font-weight: 700;
@@ -303,12 +305,20 @@ body::before {
 }
 
 .header-quick-chips {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 0;
+}
+
+.header-quick-chips::-webkit-scrollbar {
+    display: none;
 }
 
 .header-quick-chips a {
@@ -316,12 +326,16 @@ body::before {
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
-    padding: 5px 10px;
-    border-radius: 14px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 16px;
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.08);
     transition: all 0.2s ease;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .header-quick-chips a:hover,
