@@ -130,4 +130,96 @@ final class PaymentApprovalCoordinatorTest extends TestCase
         $this->assertTrue($data['success']);
         $this->assertSame(0, $data['summary']['processed']);
     }
+
+    public function testCoordinatorNeverDispatchesApprovedEventForCancelledOrRefundedOrders(): void
+    {
+        $repo = $this->makeRepo();
+        $orderId = $repo->createOrder([
+            'user_id'        => 9,
+            'item_type'      => 'dropship_product',
+            'item_id'        => 15,
+            'total'          => 79.90,
+            'status'         => 'cancelled',
+            'gateway'        => 'mercadopago',
+            'payment_method' => 'pix',
+            'order_ref'      => 'ORD_CANCELLED_GUARD',
+        ]);
+        $order = $repo->findById($orderId);
+
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $dispatcher->expects($this->never())->method('dispatch');
+
+        $coordinator = new PaymentApprovalCoordinator($repo, $dispatcher);
+        $res = $coordinator->approve($order, 'TX_IGNORED');
+
+        $this->assertSame('already_paid', $res['outcome']);
+        $fresh = $repo->findById($orderId);
+        $this->assertSame('cancelled', $fresh['status']);
+        $this->assertSame('pending', $fresh['fulfillment_status']);
+    }
+
+    public function testCheckoutProcessInvokesStockGuardUsingGetItemTypeAndReturns409WithSimilars(): void
+    {
+        $repo = $this->makeRepo();
+        $session = $this->createMock(SessionManagerInterface::class);
+        $session->method('getCsrfToken')->willReturn('csrf_guard_1');
+        $session->method('get')->willReturnCallback(static fn (string $k, mixed $d = null): mixed => match ($k) {
+            'user_id'    => 10,
+            'user_name'  => 'Maria',
+            'user_email' => 'maria@teste.com',
+            default      => $d,
+        });
+
+        $item = $this->createMock(\DomainSystem\Plugins\commerce\Contracts\PurchasableItemInterface::class);
+        $item->method('getId')->willReturn(42);
+        $item->method('getItemType')->willReturn('dropship_product');
+        $item->method('getTitle')->willReturn('Calça Cargo Preta');
+        $item->method('getPrice')->willReturn(99.90);
+        $item->method('isAvailable')->willReturn(true);
+
+        $resolver = $this->createMock(\DomainSystem\Plugins\commerce\Contracts\PurchasableItemResolverInterface::class);
+        $resolver->method('resolve')->willReturn($item);
+
+        $registry = $this->createMock(PaymentGatewayRegistryInterface::class);
+        $guard = $this->createMock(\DomainSystem\Plugins\commerce\Contracts\StockAvailabilityGuardInterface::class);
+        $guard->method('supports')->with('dropship_product')->willReturn(true);
+        $guard->expects($this->once())->method('checkAvailability')->with(42, null, 1)->willReturn([
+            'available'        => false,
+            'available_stock'  => 0,
+            'message'          => 'Produto esgotado no fornecedor.',
+            'similar_products' => [
+                ['id' => 43, 'title' => 'Calça Cargo Azul', 'slug' => 'calca-azul', 'price' => 95.0, 'image' => '', 'url' => '/produto/calca-azul'],
+            ],
+        ]);
+
+        $controller = new \DomainSystem\Plugins\commerce\Controllers\CheckoutController(
+            session: $session,
+            orderRepo: $repo,
+            gatewayRegistry: $registry,
+            itemResolver: $resolver,
+            stockGuards: [$guard]
+        );
+
+        $req = new Request([], [
+            'csrf_token'     => 'csrf_guard_1',
+            'item_type'      => 'dropship_product',
+            'course_id'      => 42,
+            'quantity'       => 1,
+            'gateway'        => 'mercadopago',
+            'payment_method' => 'pix',
+            'customer_name'  => 'Maria',
+            'customer_email' => 'maria@teste.com',
+            'customer_cpf'   => '12345678901',
+            'shipping_zip'   => '01310100',
+            'shipping_street'=> 'Av Paulista',
+            'shipping_city'  => 'São Paulo',
+            'shipping_state' => 'SP',
+        ], ['REQUEST_METHOD' => 'POST']);
+
+        $resp = $controller->process($req);
+        $this->assertSame(409, $resp->getStatusCode());
+        $body = json_decode($resp->getContent(), true);
+        $this->assertTrue($body['out_of_stock']);
+        $this->assertCount(1, $body['similar_products']);
+    }
 }

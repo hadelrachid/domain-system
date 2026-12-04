@@ -102,7 +102,7 @@ final class LiveStockGuardServiceTest extends TestCase
         $catalogRepo = $this->createMock(DropshipCatalogRepositoryInterface::class);
         $catalogRepo->method('findById')->with(20)->willReturn($target);
         $catalogRepo->method('list')->willReturn([$similar]);
-        $catalogRepo->expects($this->once())->method('updateStatus')->with(20, 'quarantine');
+        $catalogRepo->expects($this->once())->method('updateStatus')->with(20, 'draft');
 
         $apiClient = $this->createMock(AliExpressApiClientInterface::class);
         $apiClient->method('getProductDetails')->willReturn([
