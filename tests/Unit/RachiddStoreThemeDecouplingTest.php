@@ -95,7 +95,7 @@ if (strpos($html, 'aria-label="Bandeira do Brasil"') === false) {
     fwrite(STDERR, "Bandeira SVG fallback ausente no home.php\n");
     exit(2);
 }
-if (strpos($html, '3 a 7 Dias') === false) {
+if (strpos($html, 'Curadoria Especializada') === false || strpos($html, 'Brasil &amp; Global') === false) {
     fwrite(STDERR, "Conteudo esperado ausente no home.php\n");
     exit(3);
 }

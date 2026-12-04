@@ -65,7 +65,7 @@ if ($customerLoggedId <= 0 && isset($_SESSION['customer_id'])) {
                         Rachid<span style="background: linear-gradient(135deg, #FFE082 0%, #D4AF37 50%, #B8962E 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">D.com</span>
                     </div>
                     <div class="header-logo-sub">
-                        Marketplace & Dropship
+                        Curadoria &amp; Ofertas
                     </div>
                 </div>
             </a>

@@ -58,23 +58,23 @@ try {
 
         <div style="display: inline-block; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.35); padding: 6px 18px; border-radius: 50px; margin-bottom: 18px;">
             <span style="color: #F0D060; font-weight: 700; font-size: 13px; letter-spacing: 1px; text-transform: uppercase;">
-                🔎 Curadoria de Produtos Físicos Minerados • AliExpress Brasil
+                ✨ Curadoria Especializada • Fornecedores Parceiros Brasil &amp; Global
             </span>
         </div>
 
         <h1 style="font-size: clamp(32px, 5vw, 54px); font-weight: 800; color: #fff; margin-bottom: 16px; letter-spacing: -1px; line-height: 1.15;">
-            Produtos Minerados com <br>
+            Produtos Selecionados com <br>
             <span class="text-gold">Curadoria Especializada</span>
         </h1>
 
         <p style="font-size: 17px; color: #cbd5e1; max-width: 760px; margin: 0 auto 32px auto; line-height: 1.65;">
-            Somos uma curadoria especializada em localizar, via SDK oficial do AliExpress, produtos físicos já disponíveis no Brasil com as melhores <strong>notas, aprovações e termômetro de vendas</strong>. O valor exibido remunera nossa busca técnica, filtragem de fornecedores confiáveis e cobertura integral com <strong>garantia de entrega</strong>.
+            Selecionamos a dedo produtos de alta avaliação direto de <strong>centros de distribuição parceiros no Brasil e no exterior</strong>, com envio direto rastreado, pagamento seguro em Reais (Pix, Cartão, Stripe e PayPal) e <strong>garantia integral de entrega</strong>.
         </p>
 
         <!-- CTA Buttons -->
         <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 45px;">
             <a href="<?= $baseUrl ?>/loja" class="gold-button" style="font-size: 15px; padding: 14px 32px;">
-                <span>✨ Explorar Catálogo Minerado</span>
+                <span>✨ Explorar Catálogo</span>
                 <span>➔</span>
             </a>
             <a href="#desejos" style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 14px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">
@@ -86,7 +86,7 @@ try {
         <div style="display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; padding-top: 25px; border-top: 1px solid rgba(255,255,255,0.08); max-width: 840px; margin: 0 auto;">
             <div>
                 <div style="font-size: 26px; font-weight: 800; color: #F0D060;">4.7★+</div>
-                <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase;">Notas &amp; Termômetro Real</div>
+                <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase;">Fornecedores Verificados</div>
             </div>
             <div style="opacity: 0.3; align-self: center;">|</div>
             <div>
@@ -96,9 +96,9 @@ try {
             <div style="opacity: 0.3; align-self: center;">|</div>
             <div>
                 <div style="font-size: 26px; font-weight: 800; color: #F0D060; display: inline-flex; align-items: center; gap: 8px;">
-                    <?= $renderBrFlag(26, 18) ?> 3 a 7 Dias
+                    <?= $renderBrFlag(26, 18) ?> Brasil &amp; Global
                 </div>
-                <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase;">Curadoria AliExpress Brasil</div>
+                <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase;">Envio Direto Rastreado</div>
             </div>
         </div>
     </div>

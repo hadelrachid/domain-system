@@ -5,8 +5,8 @@ declare(strict_types=1);
 if (!empty($title)) {
     $seo->setTitle($title);
 } elseif ($seo->getTitle() === 'Domain System OS') {
-    $seo->setTitle('RachidD.com | O Gênio das Ofertas Internacionais & Dropship')
-        ->setDescription('Descubra as melhores ofertas mundiais do AliExpress no RachidD.com. Preços de fábrica, frete com rastreamento internacional e pagamento protegido com Pix, Mercado Pago e PayPal.');
+    $seo->setTitle('RachidD.com | Curadoria Inteligente & Ofertas Selecionadas')
+        ->setDescription('Descubra produtos selecionados com curadoria especializada na RachidD.com. Envio direto de centros parceiros no Brasil e no exterior, rastreamento oficial e pagamento protegido com Pix, Cartão, Mercado Pago, Stripe e PayPal.');
 }
 
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
