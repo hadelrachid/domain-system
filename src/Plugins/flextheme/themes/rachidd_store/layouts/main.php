@@ -40,11 +40,58 @@ if ($currentQ !== '' || $currentSort !== '') {
     $seo->addMeta('robots', 'noindex,follow');
 }
 
+// Fallback automático de OpenGraph / Twitter Cards para páginas que não definiram um card específico
+$defaultLogoAbs = rtrim($originUrl !== '' ? $originUrl : $baseUrl, '/') . '/assets/img/site-home/logo-lampada.svg';
+$hasSocialCard = method_exists($seo, 'hasSocialCard') ? (bool)$seo->hasSocialCard() : false;
+if (!$hasSocialCard) {
+    $currentDesc = method_exists($seo, 'getDescription') ? (string)$seo->getDescription() : '';
+    $seo->setSocialCard([
+        'type'        => 'website',
+        'locale'      => 'pt_BR',
+        'site_name'   => 'RachidD.com',
+        'title'       => $seo->getTitle(),
+        'description' => $currentDesc !== '' ? $currentDesc : 'Produtos selecionados com curadoria especializada na RachidD.com. Envio rastreado Brasil e Global e pagamento protegido.',
+        'url'         => $canonicalUrl,
+        'image'       => $defaultLogoAbs,
+    ]);
+}
+
+// Schema.org Organization + WebSite (SearchAction) na Home e como fallback institucional
+$hasJsonLd = method_exists($seo, 'hasJsonLd') ? (bool)$seo->hasJsonLd() : false;
+if (($requestPath === '/' || !$hasJsonLd) && $originUrl !== '') {
+    $cleanOrigin = rtrim($originUrl, '/');
+    $seo->addJsonLd([
+        '@context' => 'https://schema.org',
+        '@type'    => 'Organization',
+        'name'     => 'RachidD.com',
+        'url'      => $cleanOrigin,
+        'logo'     => $defaultLogoAbs,
+    ]);
+    if ($requestPath === '/') {
+        $seo->addJsonLd([
+            '@context'        => 'https://schema.org',
+            '@type'           => 'WebSite',
+            'name'            => 'RachidD.com',
+            'url'             => $cleanOrigin,
+            'potentialAction' => [
+                '@type'       => 'SearchAction',
+                'target'      => [
+                    '@type'       => 'EntryPoint',
+                    'urlTemplate' => $cleanOrigin . '/loja?q={search_term_string}',
+                ],
+                'query-input' => 'required name=search_term_string',
+            ],
+        ]);
+    }
+}
+
 // Registra os arquivos CSS e JS do tema no AssetPipeline do DomainSEO
 $themeDir = dirname(__DIR__);
 $seo->enqueueCss($themeDir . '/assets/css/hero-stars.css')
     ->enqueueCss($themeDir . '/assets/css/theme-rachidd.css')
     ->enqueueJs($themeDir . '/assets/js/theme-rachidd.js');
+
+$googleFontsHref = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@600;700&display=swap';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -53,10 +100,12 @@ $seo->enqueueCss($themeDir . '/assets/css/hero-stars.css')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?= $seo->generateTags() ?>
     
-    <!-- Modern Fonts com Preconnect Otimizado (Google PageSpeed / Core Web Vitals) -->
+    <!-- Modern Fonts com Preconnect + Carregamento Não-Bloqueante (PageSpeed FCP/LCP) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="<?= $googleFontsHref ?>">
+    <link href="<?= $googleFontsHref ?>" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="<?= $googleFontsHref ?>" rel="stylesheet"></noscript>
     
     <!-- CSS Otimizado e Minificado pelo DomainSEO AssetPipeline -->
     <?= $seo->renderCssTags() ?>

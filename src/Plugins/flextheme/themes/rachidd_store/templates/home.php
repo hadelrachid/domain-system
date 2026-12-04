@@ -50,7 +50,7 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
     <div class="container" style="position: relative; z-index: 2;">
         <!-- Lâmpada Mágica Flutuante com Fumaça Mística -->
         <div style="margin-bottom: 20px; display: inline-block; filter: drop-shadow(0 0 24px rgba(212,175,55,0.6)); animation: floatLamp 3s ease-in-out infinite;">
-            <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="Lâmpada Mágica de Aladim RachidD" style="height: 100px; width: auto; display: block;">
+            <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="Lâmpada Mágica de Aladim RachidD" width="120" height="100" fetchpriority="high" decoding="async" style="height: 100px; width: auto; display: block;">
         </div>
 
         <div style="display: inline-block; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.35); padding: 6px 18px; border-radius: 50px; margin-bottom: 18px;">
@@ -173,7 +173,7 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
                         <div style="position: relative; width: 100%; height: 230px; background: #070a0e; overflow: hidden;">
                             <a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>">
                                 <?php if ($cardImage !== ''): ?>
-                                    <img src="<?= htmlspecialchars($cardImage, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($cardTitle, ENT_QUOTES, 'UTF-8') ?>" loading="lazy" class="home-card-img" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;">
+                                    <img src="<?= htmlspecialchars($cardImage, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($cardTitle, ENT_QUOTES, 'UTF-8') ?>" width="400" height="230" loading="lazy" decoding="async" class="home-card-img" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;">
                                 <?php else: ?>
                                     <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px;">Imagem indisponível</div>
                                 <?php endif; ?>

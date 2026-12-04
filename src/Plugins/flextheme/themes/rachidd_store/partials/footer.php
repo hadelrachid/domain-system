@@ -14,7 +14,7 @@ $baseUrl = isset($baseUrl) && is_string($baseUrl)
             <!-- Col 1: Brand & Slogan -->
             <div class="footer-col footer-col-brand">
                 <div class="footer-brand-logo" style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
-                    <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="RachidD" style="height: 42px; width: auto; filter: drop-shadow(0 0 10px rgba(212,175,55,0.4));">
+                    <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="RachidD" width="42" height="42" loading="lazy" decoding="async" style="height: 42px; width: auto; filter: drop-shadow(0 0 10px rgba(212,175,55,0.4));">
                     <span style="font-size: 1.4rem; font-weight: 800; color: #fff;">Rachid<span style="color: #F0D060;">D.com</span></span>
                 </div>
                 <p style="line-height: 1.6; margin-bottom: 20px;">
