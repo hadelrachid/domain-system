@@ -64,4 +64,35 @@ final class SeoPageSpeedAndSchemaTest extends TestCase
             $this->assertStringContainsString($expected, $robots);
         }
     }
+
+    public function testSeoMiddlewareWrapsHtmlFragmentUsingRealCoreRequestInput(): void
+    {
+        $optimizer = new \DomainSystem\Plugins\seo\Services\HtmlOptimizer();
+        $seo = new SeoManager();
+        $events = new \DomainSystem\Core\Events\EventDispatcher();
+
+        $receivedCat = null;
+        $events->addListener('theme.layout.data', static function (array $data) use (&$receivedCat): array {
+            $receivedCat = $data['current_cat'] ?? null;
+            $data['current_dept_code'] = 'tech';
+            return $data;
+        });
+
+        $middleware = new \DomainSystem\Plugins\seo\Middlewares\SeoMiddleware($optimizer, $seo, $events, null);
+        $request = new \DomainSystem\Core\Http\Request(
+            ['cat' => 'Eletrônicos', 'q' => 'fone'],
+            [],
+            ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/loja?cat=Eletr%C3%B4nicos&q=fone']
+        );
+
+        $response = $middleware->handle(
+            $request,
+            static fn (): \DomainSystem\Core\Http\Response => new \DomainSystem\Core\Http\Response('<section>CONTEUDO_TESTE</section>')
+        );
+
+        $this->assertInstanceOf(\DomainSystem\Core\Http\Response::class, $response);
+        $this->assertSame('Eletrônicos', $receivedCat);
+        $this->assertStringContainsString('<html', $response->getContent());
+        $this->assertStringContainsString('CONTEUDO_TESTE', $response->getContent());
+    }
 }
