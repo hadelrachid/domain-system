@@ -21,26 +21,31 @@ class CookieBannerRenderer
     #rachidd_cookie_banner {
         display: none;
         position: fixed;
-        bottom: 24px;
+        bottom: 20px;
         left: 20px;
         right: 20px;
-        max-width: 1120px;
+        max-width: 1080px;
         margin: 0 auto;
         z-index: 999999;
-        background: linear-gradient(180deg, rgba(12, 17, 29, 0.97) 0%, rgba(6, 9, 14, 0.99) 100%);
+        background: linear-gradient(180deg, rgba(12, 17, 29, 0.98) 0%, rgba(6, 9, 14, 0.99) 100%);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border: 1.5px solid rgba(212, 175, 55, 0.45);
+        border: 1px solid rgba(212, 175, 55, 0.4);
         border-radius: 16px;
-        box-shadow: 0 16px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(212, 175, 55, 0.12);
-        padding: 20px 26px;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 24px rgba(212, 175, 55, 0.1);
+        padding: 18px 24px;
         color: #e2e8f0;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         font-size: 13.5px;
+        box-sizing: border-box;
         transform: translateY(130%);
         opacity: 0;
         pointer-events: none;
-        transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.45s ease;
+        transition: transform 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.15), opacity 0.4s ease;
+    }
+
+    #rachidd_cookie_banner * {
+        box-sizing: border-box;
     }
 
     #rachidd_cookie_banner.rachidd-cookie-visible {
@@ -49,11 +54,104 @@ class CookieBannerRenderer
         pointer-events: auto;
     }
 
+    .rachidd-cookie-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+    }
+
+    .rachidd-cookie-copy {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .rachidd-cookie-head {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .rachidd-cookie-title {
+        color: #fff;
+        font-size: 14.5px;
+        font-weight: 700;
+        letter-spacing: 0.1px;
+    }
+
+    .rachidd-cookie-badge {
+        font-size: 10px;
+        font-weight: 700;
+        color: #F0D060;
+        background: rgba(212, 175, 55, 0.14);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        padding: 2px 8px;
+        border-radius: 99px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+    }
+
+    .rachidd-cookie-desc {
+        margin: 0;
+        line-height: 1.5;
+        color: #94a3b8;
+        font-size: 12.5px;
+    }
+
+    .rachidd-cookie-desc a {
+        color: #F0D060;
+        text-decoration: underline;
+        font-weight: 600;
+    }
+
+    .rachidd-cookie-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
     .rachidd-cookie-btn {
-        transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 9px 16px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
     }
     .rachidd-cookie-btn:hover {
-        transform: translateY(-2px);
+        transform: translateY(-1px);
+    }
+
+    .rachidd-cookie-btn--ghost {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #cbd5e1;
+        font-weight: 600;
+    }
+
+    .rachidd-cookie-btn--reject {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.38);
+        color: #fca5a5;
+    }
+
+    .rachidd-cookie-btn--accept {
+        background: linear-gradient(135deg, #F0D060 0%, #D4AF37 100%);
+        border: none;
+        color: #0b0f17;
+        font-weight: 800;
+        padding: 9px 20px;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
     }
 
     #rachidd_cookie_modal {
@@ -66,10 +164,10 @@ class CookieBannerRenderer
         -webkit-backdrop-filter: blur(8px);
         align-items: center;
         justify-content: center;
-        padding: 16px;
+        padding: 14px;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.35s ease;
+        transition: opacity 0.3s ease;
     }
     #rachidd_cookie_modal.rachidd-modal-visible {
         opacity: 1;
@@ -79,57 +177,96 @@ class CookieBannerRenderer
         background: #0d121d;
         border: 1px solid rgba(212, 175, 55, 0.45);
         border-radius: 16px;
-        max-width: 580px;
+        max-width: 560px;
         width: 100%;
-        padding: 24px;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 20px;
         box-shadow: 0 25px 60px rgba(0,0,0,0.85);
         color: #e2e8f0;
-        transform: translateY(40px) scale(0.96);
-        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-sizing: border-box;
+        transform: translateY(30px) scale(0.97);
+        transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15);
     }
     #rachidd_cookie_modal.rachidd-modal-visible .rachidd-modal-card {
         transform: translateY(0) scale(1);
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 860px) {
         #rachidd_cookie_banner {
-            bottom: 12px;
-            left: 12px;
-            right: 12px;
-            padding: 16px;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            padding: 15px 14px;
             border-radius: 14px;
             transform: translateY(140%);
+        }
+        .rachidd-cookie-inner {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+        }
+        .rachidd-cookie-head {
+            gap: 6px;
+            margin-bottom: 5px;
+        }
+        .rachidd-cookie-title {
+            font-size: 13.5px;
+        }
+        .rachidd-cookie-badge {
+            font-size: 9.5px;
+            padding: 2px 6px;
+        }
+        .rachidd-cookie-desc {
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .rachidd-cookie-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+        #rachidd_cookie_btn_accept {
+            grid-column: 1 / -1;
+            order: -1;
+            min-height: 44px;
+            font-size: 13.5px;
+        }
+        .rachidd-cookie-btn {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 10px;
+            font-size: 12px;
         }
     }
 </style>
 
 <div id="rachidd_cookie_banner" role="dialog" aria-modal="true" aria-label="Aviso de Privacidade e Cookies">
-    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;">
+    <div class="rachidd-cookie-inner">
         <!-- Texto explicativo e links legais -->
-        <div style="flex: 1; min-width: 300px;">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                <span style="font-size: 19px;">🍪</span>
-                <strong style="color: #fff; font-size: 15px; letter-spacing: 0.2px;">Controle de Privacidade &amp; Cookies</strong>
-                <span style="font-size: 10.5px; font-weight: 700; color: #F0D060; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.4); padding: 2px 7px; border-radius: 99px; text-transform: uppercase;">
-                    LGPD • GDPR • Google Consent v2
-                </span>
+        <div class="rachidd-cookie-copy">
+            <div class="rachidd-cookie-head">
+                <span aria-hidden="true" style="font-size: 17px; line-height: 1;">🍪</span>
+                <strong class="rachidd-cookie-title">Privacidade &amp; Cookies</strong>
+                <span class="rachidd-cookie-badge">LGPD • GDPR</span>
             </div>
-            <p style="margin: 0; line-height: 1.55; color: #94a3b8; font-size: 13px;">
-                Utilizamos cookies essenciais para o funcionamento seguro do site e tecnologias semelhantes para personalizar conteúdo, aprimorar sua experiência e analisar o tráfego da loja. Consulte nossa 
-                <a href="{$privacyUrl}" target="_blank" rel="noopener noreferrer" style="color: #45f3ff; text-decoration: underline; font-weight: 600;">Política de Privacidade</a> e os 
-                <a href="{$termsUrl}" target="_blank" rel="noopener noreferrer" style="color: #45f3ff; text-decoration: underline; font-weight: 600;">Termos de Uso</a> para saber mais.
+            <p class="rachidd-cookie-desc">
+                Usamos cookies essenciais para segurança e opcionais para melhorar sua experiência. Veja a
+                <a href="{$privacyUrl}" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e os
+                <a href="{$termsUrl}" target="_blank" rel="noopener noreferrer">Termos de Uso</a>.
             </p>
         </div>
 
         <!-- Botões de Aceite, Recusa e Personalização -->
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <button type="button" id="rachidd_cookie_btn_customize" class="rachidd-cookie-btn" onclick="window.RachidDCookieConsent.togglePreferencesModal()" style="padding: 10px 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); color: #cbd5e1; font-weight: 600; font-size: 13px; cursor: pointer;">
+        <div class="rachidd-cookie-actions">
+            <button type="button" id="rachidd_cookie_btn_customize" class="rachidd-cookie-btn rachidd-cookie-btn--ghost" onclick="window.RachidDCookieConsent.togglePreferencesModal()">
                 ⚙️ Personalizar
             </button>
-            <button type="button" id="rachidd_cookie_btn_reject" class="rachidd-cookie-btn" onclick="window.RachidDCookieConsent.rejectAll()" style="padding: 10px 18px; border-radius: 8px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-weight: 700; font-size: 13px; cursor: pointer;">
+            <button type="button" id="rachidd_cookie_btn_reject" class="rachidd-cookie-btn rachidd-cookie-btn--reject" onclick="window.RachidDCookieConsent.rejectAll()">
                 ✕ Recusar Opcionais
             </button>
-            <button type="button" id="rachidd_cookie_btn_accept" class="rachidd-cookie-btn" onclick="window.RachidDCookieConsent.acceptAll()" style="padding: 10px 22px; border-radius: 8px; background: linear-gradient(135deg, #F0D060 0%, #D4AF37 100%); border: none; color: #0b0f17; font-weight: 800; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);">
+            <button type="button" id="rachidd_cookie_btn_accept" class="rachidd-cookie-btn rachidd-cookie-btn--accept" onclick="window.RachidDCookieConsent.acceptAll()">
                 ✓ Aceitar Todos
             </button>
         </div>
