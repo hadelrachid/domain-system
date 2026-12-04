@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace DomainSystem\Tests\Unit;
 
 use DomainSystem\Plugins\domain_drop\Contracts\AliExpressApiClientInterface;
+use DomainSystem\Plugins\domain_drop\Contracts\AliExpressOrderCreatorInterface;
 use DomainSystem\Plugins\domain_drop\Contracts\DropshipOrderRepositoryInterface;
+use DomainSystem\Plugins\domain_drop\Repositories\PdoDropshipOrderRepository;
 use DomainSystem\Plugins\domain_drop\Services\AliExpressOrderDispatchService;
+use DomainSystem\SystemApps\Database\Connection;
+use PDO;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * Testes unitários do despacho controlado de pedidos via API AliExpress (`aliexpress.ds.order.create` + Auto Pay).
@@ -47,8 +52,14 @@ final class AliExpressOrderDispatchTest extends TestCase
         ]);
 
         $orderRepo->expects($this->once())
-            ->method('updateFulfillment')
-            ->with('ORD_AE_001', 'paid', '8189000111222333', null);
+            ->method('claimForDispatch')
+            ->with('ORD_AE_001')
+            ->willReturn(true);
+
+        $orderRepo->expects($this->once())
+            ->method('markDispatched')
+            ->with('ORD_AE_001', '8189000111222333', null)
+            ->willReturn(true);
 
         $capturedMethod = null;
         $capturedParams = null;
@@ -158,7 +169,15 @@ final class AliExpressOrderDispatchTest extends TestCase
                 'zip'    => '20040002',
             ],
         ]);
-        $orderRepo->expects($this->never())->method('updateFulfillment');
+        $orderRepo->expects($this->once())
+            ->method('claimForDispatch')
+            ->with('ORD_ERR')
+            ->willReturn(true);
+        $orderRepo->expects($this->once())
+            ->method('releaseDispatchClaim')
+            ->with('ORD_ERR', 'paid')
+            ->willReturn(true);
+        $orderRepo->expects($this->never())->method('markDispatched');
 
         $apiClient = $this->createMock(AliExpressApiClientInterface::class);
         $apiClient->method('execute')->willReturn([
@@ -175,5 +194,167 @@ final class AliExpressOrderDispatchTest extends TestCase
         $this->assertFalse($res['success']);
         $this->assertSame('INVENTORY_HOLD_ERROR', $res['error_code']);
         $this->assertStringContainsString('SKU out of stock', $res['message']);
+    }
+
+    public function testConcurrentDispatchWithTwoPdoConnectionsCallsApiOnlyOnce(): void
+    {
+        $dbFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'dd_race_' . bin2hex(random_bytes(4)) . '.sqlite';
+        try {
+            $pdo1 = new PDO('sqlite:' . $dbFile);
+            $pdo1->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $this->createOrdersTable($pdo1);
+
+            $pdo2 = new PDO('sqlite:' . $dbFile);
+            $pdo2->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+            $conn1 = $this->createMock(Connection::class);
+            $conn1->method('getPdo')->willReturn($pdo1);
+            $conn2 = $this->createMock(Connection::class);
+            $conn2->method('getPdo')->willReturn($pdo2);
+
+            $repo1 = new PdoDropshipOrderRepository($conn1);
+            $repo2 = new PdoDropshipOrderRepository($conn2);
+
+            $repo1->create([
+                'order_ref'             => 'ORD_RACE_01',
+                'status'                => 'paid',
+                'aliexpress_product_id' => '100500999888777',
+                'customer_name'         => 'Carlos Lima',
+                'customer_email'        => 'carlos@teste.com',
+                'customer_document'     => '12345678901',
+                'shipping_address'      => [
+                    'street' => 'Av Brasil',
+                    'number' => '500',
+                    'city'   => 'São Paulo',
+                    'state'  => 'SP',
+                    'zip'    => '01310100',
+                ],
+            ]);
+
+            $apiCalls = 0;
+            $apiClient = $this->createMockForIntersectionOfInterfaces([
+                AliExpressApiClientInterface::class,
+                AliExpressOrderCreatorInterface::class,
+            ]);
+
+            $secondResult = null;
+            $service2 = new AliExpressOrderDispatchService($apiClient, $repo2);
+
+            $apiClient->method('createDropshipOrder')->willReturnCallback(
+                function () use (&$apiCalls, &$secondResult, $service2): array {
+                    $apiCalls++;
+                    // Enquanto a 1ª requisição está em voo na API, uma 2ª aba tenta despachar o mesmo pedido!
+                    $secondResult = $service2->dispatchOrder('ORD_RACE_01', true, 'BRL');
+                    return [
+                        'result' => [
+                            'is_success' => true,
+                            'order_list' => ['number' => ['81990000000001']],
+                        ],
+                    ];
+                }
+            );
+
+            $service1 = new AliExpressOrderDispatchService($apiClient, $repo1);
+            $firstResult = $service1->dispatchOrder('ORD_RACE_01', true, 'BRL');
+
+            $this->assertTrue($firstResult['success']);
+            $this->assertSame('81990000000001', $firstResult['aliexpress_order_id']);
+            $this->assertIsArray($secondResult);
+            $this->assertFalse($secondResult['success']);
+            $this->assertSame(1, $apiCalls, 'API createDropshipOrder deve ser chamada uma única vez sob corrida.');
+
+            $saved = $repo1->findByOrderRef('ORD_RACE_01');
+            $this->assertSame('81990000000001', $saved['aliexpress_order_id']);
+            $this->assertSame('paid', $saved['status']);
+        } finally {
+            @unlink($dbFile);
+        }
+    }
+
+    public function testNetworkExceptionMarksOrderAsDispatchUnknownAndBlocksAutoRetry(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->createOrdersTable($pdo);
+
+        $conn = $this->createMock(Connection::class);
+        $conn->method('getPdo')->willReturn($pdo);
+        $repo = new PdoDropshipOrderRepository($conn);
+
+        $repo->create([
+            'order_ref'             => 'ORD_NET_ERR',
+            'status'                => 'paid',
+            'aliexpress_product_id' => '100500111222333',
+            'customer_name'         => 'Paula Dias',
+            'customer_email'        => 'paula@teste.com',
+            'customer_document'     => '12345678901',
+            'shipping_address'      => [
+                'street' => 'Rua Central',
+                'city'   => 'Campinas',
+                'state'  => 'SP',
+                'zip'    => '13010000',
+            ],
+        ]);
+
+        $apiClient = $this->createMockForIntersectionOfInterfaces([
+            AliExpressApiClientInterface::class,
+            AliExpressOrderCreatorInterface::class,
+        ]);
+        $apiClient->expects($this->once())
+            ->method('createDropshipOrder')
+            ->willThrowException(new RuntimeException('cURL timeout after 15000ms'));
+
+        $service = new AliExpressOrderDispatchService($apiClient, $repo);
+        $first = $service->dispatchOrder('ORD_NET_ERR', true, 'BRL');
+
+        $this->assertFalse($first['success']);
+        $this->assertStringContainsString('dispatch_unknown', $first['message']);
+
+        $row = $repo->findByOrderRef('ORD_NET_ERR');
+        $this->assertSame('dispatch_unknown', $row['status']);
+
+        // Segunda chamada automática NÃO deve bater na API novamente
+        $second = $service->dispatchOrder('ORD_NET_ERR', true, 'BRL');
+        $this->assertFalse($second['success']);
+    }
+
+    private function createOrdersTable(PDO $pdo): void
+    {
+        $pdo->exec("
+            CREATE TABLE domain_drop_orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_ref VARCHAR(120) UNIQUE,
+                product_id INTEGER DEFAULT 0,
+                aliexpress_product_id VARCHAR(64) DEFAULT '',
+                product_title VARCHAR(255) DEFAULT '',
+                selected_sku VARCHAR(128) DEFAULT '',
+                quantity INTEGER DEFAULT 1,
+                unit_price_brl REAL DEFAULT 0,
+                total_paid_brl REAL DEFAULT 0,
+                supplier_cost_brl REAL DEFAULT 0,
+                estimated_profit_brl REAL DEFAULT 0,
+                shipping_type VARCHAR(64) DEFAULT 'free',
+                shipping_cost_brl REAL DEFAULT 0,
+                customer_name VARCHAR(255) DEFAULT '',
+                customer_email VARCHAR(255) DEFAULT '',
+                customer_phone VARCHAR(64) DEFAULT '',
+                customer_document VARCHAR(64) DEFAULT '',
+                shipping_address TEXT DEFAULT '{}',
+                supplier_store VARCHAR(255) DEFAULT '',
+                supplier_url TEXT DEFAULT '',
+                fulfillment_dossier TEXT DEFAULT '{}',
+                status VARCHAR(40) DEFAULT 'paid',
+                aliexpress_order_id VARCHAR(120) DEFAULT NULL,
+                tracking_code VARCHAR(120) DEFAULT NULL,
+                seller_origin VARCHAR(16) DEFAULT 'UNKNOWN',
+                seller_name VARCHAR(255) DEFAULT NULL,
+                seller_email VARCHAR(255) DEFAULT NULL,
+                expected_delivery_days INTEGER DEFAULT NULL,
+                sdk_delivered_at DATETIME DEFAULT NULL,
+                sdk_tracking_summary TEXT DEFAULT NULL,
+                created_at DATETIME,
+                updated_at DATETIME
+            )
+        ");
     }
 }
