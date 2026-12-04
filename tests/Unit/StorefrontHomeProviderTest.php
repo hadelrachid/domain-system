@@ -21,7 +21,58 @@ final class StorefrontHomeProviderTest extends TestCase
         }
     }
 
-    public function testBuildReturnsOkWithPresentedCards(): void
+    public function testBuildPrioritizesActiveFlashDealsAndDecouplesFromMiningCycle(): void
+    {
+        $now = time();
+        $flashDto = new DropshipProductDto(
+            aliexpressId: '100500901',
+            title: 'Relógio Relâmpago 24h',
+            slug: 'relogio-relampago-24h',
+            costPriceUsd: 15.0,
+            salePriceBrl: 199.90,
+            mainImageUrl: 'https://cdn.example.test/watch.jpg',
+            rating: 4.9,
+            ordersCount: 120,
+            attributes: [
+                'ship_from'             => 'BR',
+                'frete_gratis'          => true,
+                'flash_deal_active'     => true,
+                'flash_deal_expires_at' => date('Y-m-d H:i:s', $now + 7200),
+            ],
+            id: 8
+        );
+        $normalDto = new DropshipProductDto(
+            aliexpressId: '100500902',
+            title: 'Produto Comum',
+            slug: 'produto-comum',
+            costPriceUsd: 10.0,
+            salePriceBrl: 99.90,
+            mainImageUrl: 'https://cdn.example.test/normal.jpg',
+            attributes: ['ship_from' => 'CN'],
+            id: 9
+        );
+
+        $catalog = $this->createMock(DropshipCatalogRepositoryInterface::class);
+        $catalog->expects($this->once())
+            ->method('list')
+            ->willReturn([$normalDto, $flashDto]);
+
+        $mining = $this->createMock(ProductMiningServiceInterface::class);
+        $mining->expects($this->never())->method('getDailyCycleInfo');
+
+        $provider = new StorefrontHomeProvider($catalog, $mining, new ProductCardPresenter());
+        $result = $provider->build(12, 'https://loja.test');
+
+        $this->assertSame('ok', $result['state']);
+        $this->assertTrue($result['flash_deals_active']);
+        $this->assertCount(1, $result['cards']);
+        $this->assertSame('Relógio Relâmpago 24h', $result['cards'][0]['title']);
+        $this->assertTrue($result['cards'][0]['flash_deal_active']);
+        $this->assertGreaterThan(7000, $result['cycle']['seconds_remaining']);
+        $this->assertSame('flash_deals', $result['cycle']['source']);
+    }
+
+    public function testBuildReturnsOkWithFallbackCardsWhenNoFlashDealsActive(): void
     {
         $dto = new DropshipProductDto(
             aliexpressId: '100500900',
@@ -39,22 +90,20 @@ final class StorefrontHomeProviderTest extends TestCase
         $catalog = $this->createMock(DropshipCatalogRepositoryInterface::class);
         $catalog->expects($this->once())
             ->method('list')
-            ->with(['status' => 'published', 'sort' => 'updated_desc'], 12)
             ->willReturn([$dto]);
 
         $mining = $this->createMock(ProductMiningServiceInterface::class);
-        $mining->expects($this->once())
-            ->method('getDailyCycleInfo')
-            ->willReturn(['seconds_remaining' => 3600, 'formatted_remaining' => '01:00:00', 'is_due' => false]);
+        $mining->expects($this->never())->method('getDailyCycleInfo');
 
         $provider = new StorefrontHomeProvider($catalog, $mining, new ProductCardPresenter());
         $result = $provider->build(12, 'https://loja.test');
 
         $this->assertSame('ok', $result['state']);
+        $this->assertFalse($result['flash_deals_active']);
         $this->assertCount(1, $result['cards']);
         $this->assertSame('Carregador GaN 65W', $result['cards'][0]['title']);
         $this->assertSame('BR', $result['cards'][0]['origin']);
-        $this->assertSame(3600, $result['cycle']['seconds_remaining']);
+        $this->assertSame(0, $result['cycle']['seconds_remaining']);
     }
 
     public function testBuildReturnsEmptyWhenCatalogHasNoProducts(): void

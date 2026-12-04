@@ -265,16 +265,18 @@
     window.initRachidDCycleCountdown = function(cfg) {
         if (!cfg) return;
         var remSeconds = Math.max(0, parseInt(cfg.remainingSeconds, 10) || 0);
-        var singleElem = cfg.singleElementId ? document.getElementById(cfg.singleElementId) : null;
+        var singleElem = cfg.singleElement || (cfg.singleElementId ? document.getElementById(cfg.singleElementId) : null);
         var hElem = cfg.hElementId ? document.getElementById(cfg.hElementId) : null;
         var mElem = cfg.mElementId ? document.getElementById(cfg.mElementId) : null;
         var sElem = cfg.sElementId ? document.getElementById(cfg.sElementId) : null;
-        var cronUrl = cfg.cronUrl || '/dropship/cron-tick';
+        var cronUrl = cfg.cronUrl || '';
+        var noCron = !!cfg.noCron || cronUrl === '';
+        var prefix = cfg.prefix || '';
         var autoTickFired = false;
         var intervalId = null;
 
         function triggerTick() {
-            if (autoTickFired) return;
+            if (noCron || autoTickFired) return;
             autoTickFired = true;
             fetch(cronUrl, {
                 method: 'POST',
@@ -318,7 +320,7 @@
             var m = String(Math.floor((remSeconds % 3600) / 60)).padStart(2, '0');
             var s = String(remSeconds % 60).padStart(2, '0');
 
-            if (singleElem) singleElem.textContent = h + ':' + m + ':' + s;
+            if (singleElem) singleElem.textContent = prefix + h + ':' + m + ':' + s;
             if (hElem) hElem.textContent = h;
             if (mElem) mElem.textContent = m;
             if (sElem) sElem.textContent = s;
@@ -358,10 +360,14 @@
         document.querySelectorAll('[data-countdown-seconds]').forEach(function(el) {
             if (el.dataset.countdownBound === '1') return;
             el.dataset.countdownBound = '1';
+            var hasLightning = el.textContent && el.textContent.indexOf('⚡') !== -1;
             window.initRachidDCycleCountdown({
                 remainingSeconds: parseInt(el.dataset.countdownSeconds, 10) || 0,
+                singleElement: el,
                 singleElementId: el.id || '',
-                cronUrl: el.dataset.cronUrl || '/dropship/cron-tick'
+                cronUrl: el.dataset.cronUrl || '',
+                noCron: el.dataset.noCron === '1' || !el.dataset.cronUrl,
+                prefix: hasLightning ? '⚡ ' : ''
             });
         });
     }

@@ -139,7 +139,7 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
                 </p>
             </div>
 
-            <!-- Countdown Real sincronizado com o Ciclo 24h do DomainDrop (exibido apenas quando ciclo ativo) -->
+            <!-- Countdown Real das Ofertas Relâmpago (24h) decaindo em horas (desacoplado da mineração) -->
             <?php
             $homeRemSeconds = max(0, (int)($homeCycleInfo['seconds_remaining'] ?? 0));
             $homeTimerInitial = (string)($homeCycleInfo['formatted_remaining'] ?? '00:00:00');
@@ -148,12 +148,12 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
             }
             ?>
             <?php if ($homeRemSeconds > 0): ?>
-                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.3); padding: 8px 16px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap;">
-                    <span style="color: #94a3b8;">Acaba em:</span>
+                <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.35); padding: 8px 16px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap;">
+                    <span style="color: #cbd5e1; font-weight: 600;">⏱️ Acaba em:</span>
                     <span
                         id="flash-timer"
                         data-countdown-seconds="<?= $homeRemSeconds ?>"
-                        data-cron-url="<?= htmlspecialchars($baseUrl . '/dropship/cron-tick', ENT_QUOTES, 'UTF-8') ?>"
+                        data-no-cron="1"
                         style="color: #F0D060; font-weight: 800; font-family: 'Fira Code', monospace; font-size: 15px;"
                     ><?= htmlspecialchars($homeTimerInitial, ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
@@ -216,6 +216,21 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
                                     <span aria-hidden="true"><?= $starsEmoji ?></span>
                                     <span style="color: #fff; font-family: monospace;"><?= number_format($cardRating, 1) ?></span>
                                 </span>
+                            <?php endif; ?>
+                            <?php
+                            $cardFlashRem = max(0, (int)($card['flash_deal_remaining_seconds'] ?? 0));
+                            if ($cardFlashRem > 0):
+                                $cfH = str_pad((string)intdiv($cardFlashRem, 3600), 2, '0', STR_PAD_LEFT);
+                                $cfM = str_pad((string)intdiv($cardFlashRem % 3600, 60), 2, '0', STR_PAD_LEFT);
+                                $cfS = str_pad((string)($cardFlashRem % 60), 2, '0', STR_PAD_LEFT);
+                            ?>
+                                <span
+                                    class="badge-flash-timer"
+                                    data-countdown-seconds="<?= $cardFlashRem ?>"
+                                    data-no-cron="1"
+                                    style="position: absolute; bottom: 10px; right: 10px; background: rgba(11,15,23,0.9); border: 1px solid rgba(240,208,96,0.55); color: #F0D060; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px;"
+                                    title="Tempo restante desta Oferta Relâmpago"
+                                >⚡ <?= $cfH . ':' . $cfM . ':' . $cfS ?></span>
                             <?php endif; ?>
                         </div>
                         <div class="home-card-body">
