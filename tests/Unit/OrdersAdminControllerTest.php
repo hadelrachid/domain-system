@@ -127,7 +127,7 @@ final class OrdersAdminControllerTest extends TestCase
         $this->assertStringContainsString('Desativado', $html);
 
         $this->assertStringContainsString('Stripe', $html);
-        $this->assertStringContainsString('Ativo (Live)', $html);
+        $this->assertStringContainsString('Sandbox (Teste)', $html);
 
         // Pedido com Nome do Aluno e Status em Português
         $this->assertStringContainsString('ORD_TEST_9999', $html);

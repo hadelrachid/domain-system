@@ -116,7 +116,7 @@ final class CommercePaymentGatewayTest extends TestCase
         $this->assertSame('pending', $result->status);
         $this->assertSame('pix', $result->paymentMethod);
         $this->assertNotEmpty($result->pixCopiaECola);
-        $this->assertStringContainsString('00020126580014BR.GOV.BCB.PIX', $result->pixCopiaECola);
+        $this->assertStringContainsString('00020126540014BR.GOV.BCB.PIX', $result->pixCopiaECola);
     }
 
     public function testMercadoPagoGatewayCheckoutProPreferenceGenerationInDemoMode(): void
