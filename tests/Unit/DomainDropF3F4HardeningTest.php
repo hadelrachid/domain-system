@@ -134,4 +134,66 @@ final class DomainDropF3F4HardeningTest extends TestCase
             'order_ref' => '',
         ]);
     }
+
+    public function testAdminUpdateProductConfigPersistsShipFromAndCustomDeliveryEstimate(): void
+    {
+        $savedDto = null;
+        $product = new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '100500777777',
+            title: 'Jaqueta Inverno',
+            slug: 'jaqueta-inverno',
+            costPriceUsd: 20.0,
+            salePriceBrl: 189.90,
+            mainImageUrl: 'https://cdn.example.com/jaq.jpg',
+            category: 'moda',
+            attributes: [],
+            status: 'published',
+            id: 77
+        );
+
+        $catalogRepo = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DropshipCatalogRepositoryInterface::class);
+        $catalogRepo->method('findById')->with(77)->willReturn($product);
+        $catalogRepo->expects($this->once())->method('save')->willReturnCallback(
+            function (\DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto $dto) use (&$savedDto): int {
+                $savedDto = $dto;
+                return 77;
+            }
+        );
+
+        $mining = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\ProductMiningServiceInterface::class);
+        $currency = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\CurrencyConverterInterface::class);
+        $session = $this->createMock(\DomainSystem\Core\Contracts\SessionManagerInterface::class);
+        $session->method('getCsrfToken')->willReturn('csrf_ok_77');
+
+        $controller = new \DomainSystem\Plugins\domain_drop\Controllers\DropshipAdminController(
+            catalogRepo: $catalogRepo,
+            miningService: $mining,
+            currencyConverter: $currency,
+            session: $session
+        );
+
+        $req = new \DomainSystem\Core\Http\Request([], [
+            'csrf_token'        => 'csrf_ok_77',
+            'ship_from'         => 'CN',
+            'delivery_estimate' => '17 de Dez até 29 de Dez',
+            'frete_tipo'        => 'gratis',
+            'frete_gratis'      => '1',
+        ], [
+            'REQUEST_METHOD'        => 'POST',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
+
+        $resp = $controller->updateProductConfig($req, '77');
+        $this->assertSame(200, $resp->getStatusCode());
+        $data = json_decode($resp->getContent(), true);
+        $this->assertTrue($data['success']);
+        $this->assertSame('CN', $data['ship_from']);
+        $this->assertSame('17 de Dez até 29 de Dez', $data['delivery_estimate']);
+
+        $this->assertNotNull($savedDto);
+        $this->assertSame('CN', $savedDto->attributes['ship_from']);
+        $this->assertTrue($savedDto->attributes['origem_china']);
+        $this->assertFalse($savedDto->attributes['origem_brasil']);
+        $this->assertSame('17 de Dez até 29 de Dez', $savedDto->attributes['delivery_estimate']);
+    }
 }
