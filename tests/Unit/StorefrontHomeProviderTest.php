@@ -65,9 +65,11 @@ final class StorefrontHomeProviderTest extends TestCase
 
         $this->assertSame('ok', $result['state']);
         $this->assertTrue($result['flash_deals_active']);
-        $this->assertCount(1, $result['cards']);
-        $this->assertSame('Relógio Relâmpago 24h', $result['cards'][0]['title']);
-        $this->assertTrue($result['cards'][0]['flash_deal_active']);
+        $this->assertCount(1, $result['flash_cards']);
+        $this->assertCount(1, $result['catalog_cards']);
+        $this->assertSame('Relógio Relâmpago 24h', $result['flash_cards'][0]['title']);
+        $this->assertSame('Produto Comum', $result['catalog_cards'][0]['title']);
+        $this->assertTrue($result['flash_cards'][0]['flash_deal_active']);
         $this->assertGreaterThan(7000, $result['cycle']['seconds_remaining']);
         $this->assertSame('flash_deals', $result['cycle']['source']);
     }

@@ -55,8 +55,140 @@ if (!is_array($storefront)) {
 }
 
 $homeCards = is_array($storefront['cards'] ?? null) ? $storefront['cards'] : [];
+$homeFlashCards = is_array($storefront['flash_cards'] ?? null) ? $storefront['flash_cards'] : [];
+$homeCatalogCards = array_key_exists('catalog_cards', $storefront) && is_array($storefront['catalog_cards'])
+    ? $storefront['catalog_cards']
+    : ($homeFlashCards === [] ? $homeCards : []);
 $homeCycleInfo = is_array($storefront['cycle'] ?? null) ? $storefront['cycle'] : [];
-$storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty' : 'ok'));
+$storefrontState = (string)($storefront['state'] ?? (($homeCards === [] && $homeCatalogCards === []) ? 'empty' : 'ok'));
+
+$renderHomeCard = static function (array $card) use ($baseUrl, $renderBrFlag): string {
+    $productUrl = (string)($card['url'] ?? ($baseUrl . '/produto/' . (int)($card['id'] ?? 0)));
+    $checkoutUrl = (string)($card['checkout_url'] ?? ($baseUrl . '/checkout/produto/' . (int)($card['id'] ?? 0)));
+    $cardTitle = (string)($card['title'] ?? '');
+    $cardImage = (string)($card['image'] ?? '');
+    $cardCategory = isset($card['category']) && is_string($card['category']) ? $card['category'] : null;
+    $priceBrl = (float)($card['price_brl'] ?? 0.0);
+    $wasPriceBrl = isset($card['was_price_brl']) ? (float)$card['was_price_brl'] : null;
+    $discountPct = isset($card['discount_pct']) ? (int)$card['discount_pct'] : null;
+    $cardRating = isset($card['rating']) ? (float)$card['rating'] : null;
+    $starsCount = isset($card['stars']) ? (int)$card['stars'] : 0;
+    $starsEmoji = $starsCount > 0 ? str_repeat('⭐', $starsCount) : '';
+    $ordersCount = isset($card['orders']) ? (int)$card['orders'] : null;
+    $reviewsCount = isset($card['reviews']) ? (int)$card['reviews'] : null;
+    $origin = (string)($card['origin'] ?? 'UNKNOWN');
+    $freeShipping = array_key_exists('free_shipping', $card) ? (bool)$card['free_shipping'] : null;
+    $shippingBrl = isset($card['shipping_brl']) ? (float)$card['shipping_brl'] : null;
+    $deliveryEstimate = isset($card['delivery_estimate']) && is_string($card['delivery_estimate']) ? $card['delivery_estimate'] : null;
+    $isNational = $origin === 'BR';
+    $cardFlashRem = max(0, (int)($card['flash_deal_remaining_seconds'] ?? 0));
+
+    ob_start();
+    ?>
+    <article class="store-card">
+        <div style="position: relative; width: 100%; height: 230px; background: #070a0e; overflow: hidden;">
+            <a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>">
+                <?php if ($cardImage !== ''): ?>
+                    <img src="<?= htmlspecialchars($cardImage, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($cardTitle, ENT_QUOTES, 'UTF-8') ?>" width="400" height="230" loading="lazy" decoding="async" class="home-card-img" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;">
+                <?php else: ?>
+                    <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px;">Imagem indisponível</div>
+                <?php endif; ?>
+            </a>
+            <?php if ($discountPct !== null && $discountPct > 0): ?>
+                <span class="badge-discount" style="position: absolute; top: 10px; right: 10px; background: linear-gradient(135deg, #F0D060 0%, #D4AF37 100%); color: #0b0f17; font-weight: 800; font-size: 11px; padding: 3px 7px; border-radius: 4px;">
+                    -<?= $discountPct ?>%
+                </span>
+            <?php endif; ?>
+            <?php if ($cardCategory !== null && $cardCategory !== ''): ?>
+                <span style="position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.75); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 5px;">
+                    <?= htmlspecialchars($cardCategory, ENT_QUOTES, 'UTF-8') ?>
+                </span>
+            <?php endif; ?>
+            <?php if ($cardRating !== null && $cardRating > 0): ?>
+                <span aria-label="Nota <?= number_format($cardRating, 1, ',', '.') ?> de 5" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.85); border: 1px solid rgba(251,191,36,0.3); color: #fbbf24; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; backdrop-filter: blur(4px);">
+                    <span aria-hidden="true"><?= $starsEmoji ?></span>
+                    <span style="color: #fff; font-family: monospace;"><?= number_format($cardRating, 1) ?></span>
+                </span>
+            <?php endif; ?>
+            <?php if ($cardFlashRem > 0):
+                $cfH = str_pad((string)intdiv($cardFlashRem, 3600), 2, '0', STR_PAD_LEFT);
+                $cfM = str_pad((string)intdiv($cardFlashRem % 3600, 60), 2, '0', STR_PAD_LEFT);
+                $cfS = str_pad((string)($cardFlashRem % 60), 2, '0', STR_PAD_LEFT);
+            ?>
+                <span class="badge-flash-timer" data-countdown-seconds="<?= $cardFlashRem ?>" data-no-cron="1" style="position: absolute; bottom: 10px; right: 10px; background: rgba(11,15,23,0.9); border: 1px solid rgba(240,208,96,0.55); color: #F0D060; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px;" title="Tempo restante desta Oferta Relâmpago">⚡ <?= $cfH . ':' . $cfM . ':' . $cfS ?></span>
+            <?php endif; ?>
+        </div>
+        <div class="home-card-body">
+            <div>
+                <h3 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600; line-height: 1.4; height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                    <a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>" style="color: #fff; text-decoration: none;">
+                        <?= htmlspecialchars($cardTitle, ENT_QUOTES, 'UTF-8') ?>
+                    </a>
+                </h3>
+                <?php if ($cardRating !== null || $ordersCount !== null || $reviewsCount !== null): ?>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px;">
+                        <?php if ($cardRating !== null): ?>
+                            <span aria-hidden="true" style="letter-spacing: 1px; font-size: 12px;"><?= $starsEmoji ?></span>
+                            <strong style="color: #fbbf24; font-family: monospace; font-size: 12px;"><?= number_format($cardRating, 1) ?></strong>
+                        <?php endif; ?>
+                        <?php if ($ordersCount !== null && $ordersCount > 0): ?>
+                            <span style="color: #94a3b8; font-size: 12px;"><?= $cardRating !== null ? '• ' : '' ?><strong style="color: #e2e8f0;"><?= number_format($ordersCount, 0, ',', '.') ?></strong> vendidos</span>
+                        <?php elseif ($reviewsCount !== null && $reviewsCount > 0): ?>
+                            <span style="color: #94a3b8; font-size: 12px;"><?= $cardRating !== null ? '• ' : '' ?><strong style="color: #e2e8f0;"><?= $reviewsCount ?></strong> avaliações</span>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+                <div style="margin-bottom: 14px;">
+                    <?php if ($wasPriceBrl !== null && $wasPriceBrl > $priceBrl): ?>
+                        <div style="font-size: 12px; color: #94a3b8;">
+                            <s class="price-was">R$ <?= number_format($wasPriceBrl, 2, ',', '.') ?></s>
+                        </div>
+                    <?php endif; ?>
+                    <div style="font-size: 20px; font-weight: 700; color: #5cd67d; font-family: monospace;">
+                        R$ <?= number_format($priceBrl, 2, ',', '.') ?>
+                    </div>
+                    <div class="ship ship--<?= strtolower($origin) ?>" style="font-size: 12px; color: <?= $isNational ? '#4ade80' : ($origin === 'CN' ? '#F0D060' : '#94a3b8') ?>; margin-top: 4px; font-weight: <?= $isNational ? '600' : 'normal' ?>; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
+                        <?php if ($origin === 'BR'): ?>
+                            <?= $renderBrFlag(15, 10) ?>
+                            <span>Estoque no Brasil</span>
+                            <?php if ($shippingBrl !== null && $shippingBrl > 0): ?>
+                                <span>• Frete R$ <?= number_format($shippingBrl, 2, ',', '.') ?></span>
+                            <?php elseif ($freeShipping === true): ?>
+                                <span>• Frete Grátis</span>
+                            <?php endif; ?>
+                            <?php if ($deliveryEstimate !== null): ?>
+                                <span>• <?= htmlspecialchars($deliveryEstimate, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        <?php elseif ($origin === 'CN'): ?>
+                            <span>Envio Internacional Rastreado</span>
+                            <?php if ($shippingBrl !== null && $shippingBrl > 0): ?>
+                                <span>• Frete R$ <?= number_format($shippingBrl, 2, ',', '.') ?></span>
+                            <?php elseif ($freeShipping === true): ?>
+                                <span>• Frete Grátis</span>
+                            <?php endif; ?>
+                            <?php if ($deliveryEstimate !== null): ?>
+                                <span>• <?= htmlspecialchars($deliveryEstimate, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <span>Origem e frete informados no checkout</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="home-card-actions">
+                <a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>" class="home-btn-details">
+                    <span>🔍</span>
+                    <span>Ver Detalhes</span>
+                </a>
+                <a href="<?= htmlspecialchars($checkoutUrl, ENT_QUOTES, 'UTF-8') ?>" class="home-btn-buy">
+                    Comprar ➔
+                </a>
+            </div>
+        </div>
+    </article>
+    <?php
+    return (string)ob_get_clean();
+};
 ?>
 
 <!-- HERO SECTION: As Mil e Uma Noites ✨ Lâmpada de Aladim -->
@@ -121,32 +253,31 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
     </div>
 </section>
 
-<!-- SEÇÃO: ✨ Desejos do Dia (Daily Flash Deals estilo Choice AliExpress) -->
-<section id="desejos" style="padding: 70px 0 40px; background: #0b0f17;">
+<!-- SEÇÃO 1: ⚡ Ofertas Relâmpago do Dia (24 Horas — Seleção Manual com Cronômetro) -->
+<?php
+$homeRemSeconds = max(0, (int)($homeCycleInfo['seconds_remaining'] ?? 0));
+$homeTimerInitial = (string)($homeCycleInfo['formatted_remaining'] ?? '00:00:00');
+if ($homeTimerInitial === '') {
+    $homeTimerInitial = '00:00:00';
+}
+$hasFlashSection = !empty($homeFlashCards) || $homeRemSeconds > 0;
+?>
+<?php if ($hasFlashSection): ?>
+<section id="desejos" style="padding: 64px 0 36px; background: #0b0f17; border-bottom: 1px solid rgba(212,175,55,0.14);">
     <div class="container">
-        
-        <!-- Header da Seção com Timer Regressivo -->
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 35px; flex-wrap: wrap; gap: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 30px; flex-wrap: wrap; gap: 16px;">
             <div>
-                <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(212, 175, 55, 0.12); color: #F0D060; border: 1px solid rgba(212, 175, 55, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 8px;">
-                    <span>⚡ OFERTAS RELÂMPAGO DO DIA</span>
+                <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(212, 175, 55, 0.14); color: #F0D060; border: 1px solid rgba(212, 175, 55, 0.35); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 8px;">
+                    <span>⚡ OFERTAS RELÂMPAGO • 24 HORAS</span>
                 </div>
-                <h2 style="font-size: clamp(24px, 3.5vw, 36px); font-weight: 800; color: #fff; margin: 0;">
-                    ✨ Desejos do Dia: <span class="text-gold">Seleção do Gênio</span>
+                <h2 style="font-size: clamp(24px, 3.5vw, 34px); font-weight: 800; color: #fff; margin: 0;">
+                    ⚡ Ofertas Relâmpago: <span class="text-gold">Seleção do Dia</span>
                 </h2>
                 <p style="color: #94a3b8; font-size: 14px; margin: 6px 0 0 0;">
-                    Produtos recentes e atualizados diariamente no catálogo da loja.
+                    Destaques por tempo limitado (24 horas) com condições especiais selecionadas pela nossa curadoria.
                 </p>
             </div>
 
-            <!-- Countdown Real das Ofertas Relâmpago (24h) decaindo em horas (desacoplado da mineração) -->
-            <?php
-            $homeRemSeconds = max(0, (int)($homeCycleInfo['seconds_remaining'] ?? 0));
-            $homeTimerInitial = (string)($homeCycleInfo['formatted_remaining'] ?? '00:00:00');
-            if ($homeTimerInitial === '') {
-                $homeTimerInitial = '00:00:00';
-            }
-            ?>
             <?php if ($homeRemSeconds > 0): ?>
                 <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.35); padding: 8px 16px; border-radius: 10px; display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap;">
                     <span style="color: #cbd5e1; font-weight: 600;">⏱️ Acaba em:</span>
@@ -160,7 +291,32 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
             <?php endif; ?>
         </div>
 
-        <!-- Product Grid -->
+        <div class="home-products-grid">
+            <?php foreach ($homeFlashCards as $card): ?>
+                <?= $renderHomeCard($card) ?>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- SEÇÃO 2: ✨ Produtos Disponíveis na Loja (Catálogo Regular — Sem Cronômetro 24h) -->
+<section <?= !$hasFlashSection ? 'id="desejos"' : 'id="catalogo-home"' ?> style="padding: 64px 0 40px; background: #0b0f17;">
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; flex-wrap: wrap; gap: 16px;">
+            <div>
+                <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 8px;">
+                    <span>✨ CATÁLOGO SELECIONADO</span>
+                </div>
+                <h2 style="font-size: clamp(24px, 3.5vw, 34px); font-weight: 800; color: #fff; margin: 0;">
+                    ✨ Desejos do Dia: <span class="text-gold">Produtos Disponíveis</span>
+                </h2>
+                <p style="color: #94a3b8; font-size: 14px; margin: 6px 0 0 0;">
+                    Produtos selecionados e disponíveis no catálogo oficial da loja.
+                </p>
+            </div>
+        </div>
+
         <div class="home-products-grid">
             <?php if ($storefrontState === 'error'): ?>
                 <div role="alert" style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; background: rgba(239,68,68,0.06); border: 1px dashed rgba(239,68,68,0.35); border-radius: 14px;">
@@ -169,142 +325,11 @@ $storefrontState = (string)($storefront['state'] ?? ($homeCards === [] ? 'empty'
                     <p style="color: #cbd5e1; font-size: 13px; margin: 0 0 16px 0;">Não foi possível carregar os produtos agora. Tente atualizar a página em instantes.</p>
                     <a href="<?= $baseUrl ?>/loja" class="gold-button" style="padding: 10px 22px; font-size: 13px;">Acessar Catálogo ➔</a>
                 </div>
-            <?php elseif (!empty($homeCards)): ?>
-                <?php foreach ($homeCards as $card): ?>
-                    <?php
-                    $productUrl = (string)($card['url'] ?? ($baseUrl . '/produto/' . (int)($card['id'] ?? 0)));
-                    $checkoutUrl = (string)($card['checkout_url'] ?? ($baseUrl . '/checkout/produto/' . (int)($card['id'] ?? 0)));
-                    $cardTitle = (string)($card['title'] ?? '');
-                    $cardImage = (string)($card['image'] ?? '');
-                    $cardCategory = isset($card['category']) && is_string($card['category']) ? $card['category'] : null;
-                    $priceBrl = (float)($card['price_brl'] ?? 0.0);
-                    $wasPriceBrl = isset($card['was_price_brl']) ? (float)$card['was_price_brl'] : null;
-                    $discountPct = isset($card['discount_pct']) ? (int)$card['discount_pct'] : null;
-                    $cardRating = isset($card['rating']) ? (float)$card['rating'] : null;
-                    $starsCount = isset($card['stars']) ? (int)$card['stars'] : 0;
-                    $starsEmoji = $starsCount > 0 ? str_repeat('⭐', $starsCount) : '';
-                    $ordersCount = isset($card['orders']) ? (int)$card['orders'] : null;
-                    $reviewsCount = isset($card['reviews']) ? (int)$card['reviews'] : null;
-                    $origin = (string)($card['origin'] ?? 'UNKNOWN');
-                    $freeShipping = array_key_exists('free_shipping', $card) ? (bool)$card['free_shipping'] : null;
-                    $shippingBrl = isset($card['shipping_brl']) ? (float)$card['shipping_brl'] : null;
-                    $deliveryEstimate = isset($card['delivery_estimate']) && is_string($card['delivery_estimate']) ? $card['delivery_estimate'] : null;
-                    $isNational = $origin === 'BR';
-                    ?>
-                    <article class="store-card">
-                        <div style="position: relative; width: 100%; height: 230px; background: #070a0e; overflow: hidden;">
-                            <a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>">
-                                <?php if ($cardImage !== ''): ?>
-                                    <img src="<?= htmlspecialchars($cardImage, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($cardTitle, ENT_QUOTES, 'UTF-8') ?>" width="400" height="230" loading="lazy" decoding="async" class="home-card-img" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;">
-                                <?php else: ?>
-                                    <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 13px;">Imagem indisponível</div>
-                                <?php endif; ?>
-                            </a>
-                            <?php if ($discountPct !== null && $discountPct > 0): ?>
-                                <span class="badge-discount" style="position: absolute; top: 10px; right: 10px; background: linear-gradient(135deg, #F0D060 0%, #D4AF37 100%); color: #0b0f17; font-weight: 800; font-size: 11px; padding: 3px 7px; border-radius: 4px;">
-                                    -<?= $discountPct ?>%
-                                </span>
-                            <?php endif; ?>
-                            <?php if ($cardCategory !== null && $cardCategory !== ''): ?>
-                                <span style="position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.75); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 5px;">
-                                    <?= htmlspecialchars($cardCategory, ENT_QUOTES, 'UTF-8') ?>
-                                </span>
-                            <?php endif; ?>
-
-                            <?php if ($cardRating !== null && $cardRating > 0): ?>
-                                <span aria-label="Nota <?= number_format($cardRating, 1, ',', '.') ?> de 5" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.85); border: 1px solid rgba(251,191,36,0.3); color: #fbbf24; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; backdrop-filter: blur(4px);">
-                                    <span aria-hidden="true"><?= $starsEmoji ?></span>
-                                    <span style="color: #fff; font-family: monospace;"><?= number_format($cardRating, 1) ?></span>
-                                </span>
-                            <?php endif; ?>
-                            <?php
-                            $cardFlashRem = max(0, (int)($card['flash_deal_remaining_seconds'] ?? 0));
-                            if ($cardFlashRem > 0):
-                                $cfH = str_pad((string)intdiv($cardFlashRem, 3600), 2, '0', STR_PAD_LEFT);
-                                $cfM = str_pad((string)intdiv($cardFlashRem % 3600, 60), 2, '0', STR_PAD_LEFT);
-                                $cfS = str_pad((string)($cardFlashRem % 60), 2, '0', STR_PAD_LEFT);
-                            ?>
-                                <span
-                                    class="badge-flash-timer"
-                                    data-countdown-seconds="<?= $cardFlashRem ?>"
-                                    data-no-cron="1"
-                                    style="position: absolute; bottom: 10px; right: 10px; background: rgba(11,15,23,0.9); border: 1px solid rgba(240,208,96,0.55); color: #F0D060; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px;"
-                                    title="Tempo restante desta Oferta Relâmpago"
-                                >⚡ <?= $cfH . ':' . $cfM . ':' . $cfS ?></span>
-                            <?php endif; ?>
-                        </div>
-                        <div class="home-card-body">
-                            <div>
-                                <h3 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600; line-height: 1.4; height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
-                                    <a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>" style="color: #fff; text-decoration: none;">
-                                        <?= htmlspecialchars($cardTitle, ENT_QUOTES, 'UTF-8') ?>
-                                    </a>
-                                </h3>
-
-                                <?php if ($cardRating !== null || $ordersCount !== null || $reviewsCount !== null): ?>
-                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px;">
-                                        <?php if ($cardRating !== null): ?>
-                                            <span aria-hidden="true" style="letter-spacing: 1px; font-size: 12px;"><?= $starsEmoji ?></span>
-                                            <strong style="color: #fbbf24; font-family: monospace; font-size: 12px;"><?= number_format($cardRating, 1) ?></strong>
-                                        <?php endif; ?>
-                                        <?php if ($ordersCount !== null && $ordersCount > 0): ?>
-                                            <span style="color: #94a3b8; font-size: 12px;"><?= $cardRating !== null ? '• ' : '' ?><strong style="color: #e2e8f0;"><?= number_format($ordersCount, 0, ',', '.') ?></strong> vendidos</span>
-                                        <?php elseif ($reviewsCount !== null && $reviewsCount > 0): ?>
-                                            <span style="color: #94a3b8; font-size: 12px;"><?= $cardRating !== null ? '• ' : '' ?><strong style="color: #e2e8f0;"><?= $reviewsCount ?></strong> avaliações</span>
-                                        <?php endif; ?>
-                                    </div>
-                                <?php endif; ?>
-
-                                <div style="margin-bottom: 14px;">
-                                    <?php if ($wasPriceBrl !== null && $wasPriceBrl > $priceBrl): ?>
-                                        <div style="font-size: 12px; color: #94a3b8;">
-                                            <s class="price-was">R$ <?= number_format($wasPriceBrl, 2, ',', '.') ?></s>
-                                        </div>
-                                    <?php endif; ?>
-                                    <div style="font-size: 20px; font-weight: 700; color: #5cd67d; font-family: monospace;">
-                                        R$ <?= number_format($priceBrl, 2, ',', '.') ?>
-                                    </div>
-                                    <div class="ship ship--<?= strtolower($origin) ?>" style="font-size: 12px; color: <?= $isNational ? '#4ade80' : ($origin === 'CN' ? '#F0D060' : '#94a3b8') ?>; margin-top: 4px; font-weight: <?= $isNational ? '600' : 'normal' ?>; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;">
-                                        <?php if ($origin === 'BR'): ?>
-                                            <?= $renderBrFlag(15, 10) ?>
-                                            <span>Estoque no Brasil</span>
-                                            <?php if ($shippingBrl !== null && $shippingBrl > 0): ?>
-                                                <span>• Frete R$ <?= number_format($shippingBrl, 2, ',', '.') ?></span>
-                                            <?php elseif ($freeShipping === true): ?>
-                                                <span>• Frete Grátis</span>
-                                            <?php endif; ?>
-                                            <?php if ($deliveryEstimate !== null): ?>
-                                                <span>• <?= htmlspecialchars($deliveryEstimate, ENT_QUOTES, 'UTF-8') ?></span>
-                                            <?php endif; ?>
-                                        <?php elseif ($origin === 'CN'): ?>
-                                            <span>Envio Internacional Rastreado</span>
-                                            <?php if ($shippingBrl !== null && $shippingBrl > 0): ?>
-                                                <span>• Frete R$ <?= number_format($shippingBrl, 2, ',', '.') ?></span>
-                                            <?php elseif ($freeShipping === true): ?>
-                                                <span>• Frete Grátis</span>
-                                            <?php endif; ?>
-                                            <?php if ($deliveryEstimate !== null): ?>
-                                                <span>• <?= htmlspecialchars($deliveryEstimate, ENT_QUOTES, 'UTF-8') ?></span>
-                                            <?php endif; ?>
-                                        <?php else: ?>
-                                            <span>Origem e frete informados no checkout</span>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="home-card-actions">
-                                <a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>" class="home-btn-details">
-                                    <span>🔍</span>
-                                    <span>Ver Detalhes</span>
-                                </a>
-                                <a href="<?= htmlspecialchars($checkoutUrl, ENT_QUOTES, 'UTF-8') ?>" class="home-btn-buy">
-                                    Comprar ➔
-                                </a>
-                            </div>
-                        </div>
-                    </article>
+            <?php elseif (!empty($homeCatalogCards)): ?>
+                <?php foreach ($homeCatalogCards as $card): ?>
+                    <?= $renderHomeCard($card) ?>
                 <?php endforeach; ?>
-            <?php else: ?>
+            <?php elseif (!$hasFlashSection): ?>
                 <div style="grid-column: 1 / -1; text-align: center; padding: 40px 20px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(212,175,55,0.25); border-radius: 14px;">
                     <span style="font-size: 32px; display: block; margin-bottom: 10px;">✨</span>
                     <h3 style="color: #fff; margin: 0 0 6px 0; font-size: 18px;">Catálogo em Atualização</h3>
