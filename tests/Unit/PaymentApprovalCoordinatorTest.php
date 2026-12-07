@@ -222,4 +222,205 @@ final class PaymentApprovalCoordinatorTest extends TestCase
         $this->assertTrue($body['out_of_stock']);
         $this->assertCount(1, $body['similar_products']);
     }
+
+    public function testMigrationMarksHistoricalPaidOrdersAsDoneSoReconcilerNeverRedeliversThem(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+        // Tabela legada sem colunas de fulfillment (simulando produção antes da migração)
+        $pdo->exec("
+            CREATE TABLE commerce_orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                item_type VARCHAR(32) NOT NULL DEFAULT 'course',
+                item_id INTEGER NOT NULL,
+                total DECIMAL(10,2) NOT NULL,
+                status VARCHAR(32) NOT NULL DEFAULT 'pending',
+                gateway VARCHAR(32) NOT NULL,
+                payment_method VARCHAR(32) NOT NULL,
+                order_ref VARCHAR(64) NOT NULL,
+                transaction_id VARCHAR(128) NULL,
+                metadata_json TEXT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+
+        $ins = $pdo->prepare("
+            INSERT INTO commerce_orders (user_id, item_type, item_id, total, status, gateway, payment_method, order_ref, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'mercadopago', 'pix', ?, '2026-01-01 10:00:00', '2026-01-01 10:00:00')
+        ");
+        $ins->execute([1, 'course', 10, 199.00, 'paid', 'ORD_LEGACY_1']);
+        $ins->execute([2, 'course', 11, 299.00, 'paid', 'ORD_LEGACY_2']);
+        $ins->execute([3, 'dropship_product', 20, 149.90, 'paid', 'ORD_LEGACY_3']);
+
+        $migration = require dirname(__DIR__, 2) . '/src/Plugins/commerce/migrations/2026_12_07_000001_add_fulfillment_columns_to_commerce_orders.php';
+        $migration['up']($pdo);
+
+        $repo = new PdoOrderRepository($pdo, false);
+        $neverDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $neverDispatcher->expects($this->never())->method('dispatch');
+
+        $reconciler = new FulfillmentReconciler($repo, $neverDispatcher);
+        $summary = $reconciler->run(50, 10, 0, false);
+
+        $this->assertSame(['processed' => 0, 'fixed' => 0, 'failed' => 0], $summary);
+
+        foreach (['ORD_LEGACY_1', 'ORD_LEGACY_2', 'ORD_LEGACY_3'] as $ref) {
+            $row = $repo->findByOrderRef($ref);
+            $this->assertSame('done', $row['fulfillment_status']);
+        }
+    }
+
+    public function testOrdersAdminControllerFailsLoudlyWhenEventDispatcherIsMissing(): void
+    {
+        $repo = $this->makeRepo();
+        $session = $this->createMock(SessionManagerInterface::class);
+        $session->method('getCsrfToken')->willReturn('csrf_n2_test');
+
+        $registry = $this->createMock(PaymentGatewayRegistryInterface::class);
+        $controller = new OrdersAdminController($session, $repo, $registry, null, null, null, null);
+
+        $req = new Request([], ['csrf_token' => 'csrf_n2_test'], ['REQUEST_METHOD' => 'POST', 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        $resp = $controller->reconcileFulfillment($req);
+
+        $this->assertSame(500, $resp->getStatusCode());
+        $data = json_decode($resp->getContent(), true);
+        $this->assertFalse($data['success']);
+        $this->assertStringContainsString('eventos indisponível', (string)$data['message']);
+    }
+
+    public function testConcurrentReconcilersOnTwoPdoConnectionsDispatchOrderOnlyOnce(): void
+    {
+        $tmpFile = sys_get_temp_dir() . '/commerce_n3_lease_' . bin2hex(random_bytes(6)) . '.sqlite';
+        try {
+            $pdoA = new PDO('sqlite:' . $tmpFile);
+            $pdoA->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdoA->exec('PRAGMA busy_timeout = 5000');
+
+            $pdoB = new PDO('sqlite:' . $tmpFile);
+            $pdoB->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdoB->exec('PRAGMA busy_timeout = 5000');
+
+            $repoA = new PdoOrderRepository($pdoA, true);
+            $repoB = new PdoOrderRepository($pdoB, false);
+
+            $orderId = $repoA->createOrder([
+                'user_id'        => 11,
+                'item_type'      => 'dropship_product',
+                'item_id'        => 55,
+                'total'          => 89.90,
+                'status'         => 'paid',
+                'gateway'        => 'mercadopago',
+                'payment_method' => 'pix',
+                'order_ref'      => 'ORD_N3_CONCURRENT_1',
+            ]);
+            // Simula pedido que falhou anteriormente e está elegível para reconciliação
+            $repoA->incrementFulfillmentAttempt($orderId, 'Transient timeout', 10, 0);
+
+            $dispatchCount = 0;
+            $dispatcherB = $this->createMock(EventDispatcherInterface::class);
+            $dispatcherB->method('dispatch')->willReturnCallback(static function () use (&$dispatchCount): void {
+                $dispatchCount++;
+            });
+            $reconcilerB = new FulfillmentReconciler($repoB, $dispatcherB, 120);
+
+            $summaryB = null;
+            $dispatcherA = $this->createMock(EventDispatcherInterface::class);
+            $dispatcherA->method('dispatch')->willReturnCallback(static function () use (&$dispatchCount, $reconcilerB, &$summaryB): void {
+                $dispatchCount++;
+                // Enquanto A ainda está despachando (com lease ativo), B roda simultaneamente em outra conexão PDO
+                $summaryB = $reconcilerB->run(50, 10, 0, false);
+            });
+
+            $reconcilerA = new FulfillmentReconciler($repoA, $dispatcherA, 120);
+            $summaryA = $reconcilerA->run(50, 10, 0, false);
+
+            $this->assertSame(1, $dispatchCount, 'Dois reconciliadores simultâneos devem despachar o pedido exatamente 1 vez.');
+            $this->assertSame(['processed' => 1, 'fixed' => 1, 'failed' => 0], $summaryA);
+            $this->assertSame(['processed' => 0, 'fixed' => 0, 'failed' => 0], $summaryB);
+
+            $final = $repoA->findById($orderId);
+            $this->assertSame('done', $final['fulfillment_status']);
+            $this->assertNull($final['fulfillment_locked_until']);
+        } finally {
+            $pdoA = null;
+            $pdoB = null;
+            $repoA = null;
+            $repoB = null;
+            if (is_file($tmpFile)) {
+                @unlink($tmpFile);
+            }
+        }
+    }
+
+    public function testReconcilerSkipsFreshPendingOrdersAndTriggersDeadLetterAlertAtMaxAttempts(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $repo = new PdoOrderRepository($pdo, true);
+
+        // Pedido pago recém-criado (< 2 min) com status pending: não deve competir com aprovação em andamento
+        $freshId = $repo->createOrder([
+            'user_id'        => 12,
+            'item_type'      => 'course',
+            'item_id'        => 3,
+            'total'          => 50.00,
+            'status'         => 'paid',
+            'gateway'        => 'mercadopago',
+            'payment_method' => 'pix',
+            'order_ref'      => 'ORD_N3_FRESH_PENDING',
+        ]);
+
+        // Pedido pago antigo (> 2 min) que vai falhar até atingir dead-letter (maxAttempts = 2)
+        $oldId = $repo->createOrder([
+            'user_id'        => 13,
+            'item_type'      => 'dropship_product',
+            'item_id'        => 99,
+            'total'          => 150.00,
+            'status'         => 'paid',
+            'gateway'        => 'mercadopago',
+            'payment_method' => 'credit_card',
+            'order_ref'      => 'ORD_N3_DEAD_LETTER',
+        ]);
+        $oldTs = date('Y-m-d H:i:s', time() - 300);
+        $pdo->prepare('UPDATE commerce_orders SET updated_at = ? WHERE id = ?')->execute([$oldTs, $oldId]);
+
+        $deadLetters = [];
+        $failingDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $failingDispatcher->method('dispatch')->willThrowException(new RuntimeException('Downstream permanently down'));
+
+        $reconciler = new FulfillmentReconciler(
+            $repo,
+            $failingDispatcher,
+            120,
+            static function (array $order, string $error, int $attempts) use (&$deadLetters): void {
+                $deadLetters[] = ['order_ref' => $order['order_ref'], 'attempts' => $attempts, 'error' => $error];
+            }
+        );
+
+        // Tentativa 1: fresh pending é ignorado (carência de 120s); old falha e entra em backoff
+        $run1 = $reconciler->run(50, 2, 120, true);
+        $this->assertSame(['processed' => 1, 'fixed' => 0, 'failed' => 1], $run1);
+        $this->assertCount(0, $deadLetters);
+
+        // Respeitando backoff, execução imediata não tenta novamente o pedido em espera
+        $runBackoff = $reconciler->run(50, 2, 120, true);
+        $this->assertSame(['processed' => 0, 'fixed' => 0, 'failed' => 0], $runBackoff);
+
+        // Tentativa 2 (ignorando backoff, ex.: painel manual): atinge maxAttempts=2 -> vira `dead` e dispara alerta
+        $run2 = $reconciler->run(50, 2, 120, false);
+        $this->assertSame(['processed' => 1, 'fixed' => 0, 'failed' => 1], $run2);
+        $this->assertCount(1, $deadLetters);
+        $this->assertSame('ORD_N3_DEAD_LETTER', $deadLetters[0]['order_ref']);
+        $this->assertSame(2, $deadLetters[0]['attempts']);
+
+        $deadRow = $repo->findById($oldId);
+        $this->assertSame('dead', $deadRow['fulfillment_status']);
+        $this->assertNull($deadRow['fulfillment_locked_until']);
+
+        $freshRow = $repo->findById($freshId);
+        $this->assertSame('pending', $freshRow['fulfillment_status']);
+    }
 }

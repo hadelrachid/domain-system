@@ -264,6 +264,10 @@ class DomainDropCustomerAddressTest extends TestCase
 
         $orderRepo = $this->createMock(OrderRepositoryInterface::class);
         $orderRepo->method('createOrder')->willReturn(101);
+        $orderRepo->method('markPaidIfPending')->willReturn(true);
+        $orderRepo->method('claimFulfillment')->willReturn(true);
+
+        $dispatcher = $this->createMock(\DomainSystem\Core\Contracts\EventDispatcherInterface::class);
 
         $gateway = $this->createMock(PaymentGatewayInterface::class);
         $gateway->method('getId')->willReturn('mercadopago');
@@ -316,6 +320,7 @@ class DomainDropCustomerAddressTest extends TestCase
             session: $session,
             orderRepo: $orderRepo,
             gatewayRegistry: $gatewayRegistry,
+            dispatcher: $dispatcher,
             itemResolver: $itemResolver,
             settings: $settings,
             dropshipCustomerFinder: $customerFinder,

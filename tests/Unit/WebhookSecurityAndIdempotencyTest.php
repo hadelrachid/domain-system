@@ -366,7 +366,8 @@ final class WebhookSecurityAndIdempotencyTest extends TestCase
         $registry = $this->createMock(PaymentGatewayRegistryInterface::class);
         $registry->method('get')->with('eduzz')->willReturn($gateway);
 
-        $controller = new WebhookController($this->orderRepo, $registry, null, $this->pdo);
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $controller = new WebhookController($this->orderRepo, $registry, $dispatcher, $this->pdo);
 
         $r1 = $controller->handle(new Request([], []), 'eduzz');
         $r2 = $controller->handle(new Request([], []), 'eduzz');
@@ -424,20 +425,22 @@ final class WebhookSecurityAndIdempotencyTest extends TestCase
 
         $controller = new WebhookController($this->orderRepo, $registry, $dispatcher, $this->pdo);
 
-        // 1ª tentativa falha no dispatch -> retorna 500 e pedido permanece pending para permitir retry
+        // 1ª tentativa falha no dispatch -> pedido permanece financeiramente paid com fulfillment_status=failed e retorna 500 para retry/reconciliação
         $res1 = $controller->handle(new Request([], ['id' => 'MP_RETRY_TX_1']), 'mercadopago');
         $this->assertSame(500, $res1->getStatusCode());
         $body1 = json_decode((string)$res1->getContent(), true);
         $this->assertSame('fulfillment_dispatch_failed', $body1['error'] ?? null);
         $orderAfterFail = $this->orderRepo->findById($orderId);
-        $this->assertSame('pending', $orderAfterFail['status'] ?? null);
+        $this->assertSame('paid', $orderAfterFail['status'] ?? null);
+        $this->assertSame('failed', $orderAfterFail['fulfillment_status'] ?? null);
         $this->assertSame(0, $dispatched);
 
-        // 2ª tentativa (retry) conclui dispatch e promove pedido a paid
+        // 2ª tentativa (retry) conclui dispatch e marca fulfillment_status=done
         $res2 = $controller->handle(new Request([], ['id' => 'MP_RETRY_TX_1']), 'mercadopago');
         $this->assertSame(200, $res2->getStatusCode());
         $orderAfterOk = $this->orderRepo->findById($orderId);
         $this->assertSame('paid', $orderAfterOk['status'] ?? null);
+        $this->assertSame('done', $orderAfterOk['fulfillment_status'] ?? null);
         $this->assertSame(1, $dispatched);
 
         // 3ª tentativa é idempotente sem reenviar matrícula
@@ -488,16 +491,24 @@ final class WebhookSecurityAndIdempotencyTest extends TestCase
         $this->assertSame(500, $res1->getStatusCode());
         $body1 = json_decode((string)$res1->getContent(), true);
         $this->assertSame('fulfillment_dispatch_failed', $body1['error'] ?? null);
-        $orderPending = $this->orderRepo->findByOrderRef('HOT_DISPATCH_FAIL_1');
-        $this->assertNotNull($orderPending);
-        $this->assertSame('pending', $orderPending['status'] ?? null);
+        $orderAfterFail = $this->orderRepo->findByOrderRef('HOT_DISPATCH_FAIL_1');
+        $this->assertNotNull($orderAfterFail);
+        $this->assertSame('paid', $orderAfterFail['status'] ?? null);
+        $this->assertSame('failed', $orderAfterFail['fulfillment_status'] ?? null);
         $this->assertSame(0, $dispatched);
 
         $res2 = $controller->handle(new Request([], ['transaction' => 'HP_DF_1']), 'hotmart');
         $this->assertSame(200, $res2->getStatusCode());
         $orderPaid = $this->orderRepo->findByOrderRef('HOT_DISPATCH_FAIL_1');
         $this->assertSame('paid', $orderPaid['status'] ?? null);
+        $this->assertSame('done', $orderPaid['fulfillment_status'] ?? null);
         $this->assertSame(1, $dispatched);
+
+        // P0: reconciliador/cron NÃO pode reenviar pedido de afiliado já marcado como done
+        $neverDispatcher = $this->createMock(EventDispatcherInterface::class);
+        $neverDispatcher->expects($this->never())->method('dispatch');
+        $reconciler = new \DomainSystem\Plugins\commerce\Services\FulfillmentReconciler($this->orderRepo, $neverDispatcher);
+        $this->assertSame(['processed' => 0, 'fixed' => 0, 'failed' => 0], $reconciler->run(50, 10, 0, false));
     }
 
     private function createAffiliateSupportTables(): void

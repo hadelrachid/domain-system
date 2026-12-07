@@ -260,6 +260,7 @@ final class CheckoutSecurityTest extends TestCase
             'item_type' => 'dropship_product',
         ]);
         $orderRepo->expects($this->once())->method('markPaidIfPending')->with(51, 'tx_stripe_valid')->willReturn(true);
+        $orderRepo->expects($this->once())->method('claimFulfillment')->with(51, 120)->willReturn(true);
 
         $stripeGateway = $this->createMock(\DomainSystem\Plugins\commerce\Services\Gateways\StripeGateway::class);
         $stripeGateway->method('getId')->willReturn('stripe');
