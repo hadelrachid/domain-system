@@ -126,6 +126,25 @@ class HttpKernel
                 $wrappedContent = $workspace->wrap($response->getContent());
                 $response->setContent($wrappedContent);
             }
+        } else {
+            // FALLBACK VISUAL DO NÚCLEO (somente quando plugin SEO está desabilitado/desarmado):
+            // Se o SeoMiddleware rodou normalmente, o HTML já contém <html> e este guarda não lê nenhum arquivo (0 impacto no PageSpeed).
+            try {
+                $baseRoot = defined('BASE_PATH') ? rtrim((string)BASE_PATH, '/\\') : dirname(__DIR__, 3);
+                $session = $this->container->has(\DomainSystem\Core\Contracts\SessionManagerInterface::class)
+                    ? $this->container->make(\DomainSystem\Core\Contracts\SessionManagerInterface::class)
+                    : null;
+                $events = $this->container->has(\DomainSystem\Core\Contracts\EventDispatcherInterface::class)
+                    ? $this->container->make(\DomainSystem\Core\Contracts\EventDispatcherInterface::class)
+                    : null;
+                $notif = $this->container->has(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)
+                    ? $this->container->make(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)
+                    : null;
+                $fallbackGuard = new \DomainSystem\Core\Theme\SeoFallbackLayoutGuard($baseRoot, $session, $events, $notif);
+                $response = $fallbackGuard->wrapIfUnwrapped($request, $response);
+            } catch (Throwable $e) {
+                // Nunca derruba a resposta por falha no guarda de fallback
+            }
         }
 
         $response = $this->cachePolicy->apply($request, $response);

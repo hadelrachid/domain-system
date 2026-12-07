@@ -76,10 +76,14 @@ class CoreServiceProvider
         });
 
         $container->singleton(\DomainSystem\Core\Error\CircuitBreaker::class, function($c) use ($basePath) {
+            $notif = $c->has(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)
+                ? $c->make(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)
+                : null;
             return new \DomainSystem\Core\Error\CircuitBreaker(
                 $basePath . '/config/plugins.json',
                 $basePath . '/config/disarmed.json',
-                $c->make(\DomainSystem\Core\Contracts\JsonStoreInterface::class)
+                $c->make(\DomainSystem\Core\Contracts\JsonStoreInterface::class),
+                $notif
             );
         });
 

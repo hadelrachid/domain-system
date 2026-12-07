@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DomainSystem\Core\Error;
 
 use DomainSystem\Core\Contracts\JsonStoreInterface;
+use DomainSystem\Core\Contracts\NotificationManagerInterface;
 use DomainSystem\Core\Storage\AtomicJsonStore;
 use Throwable;
 
@@ -15,6 +16,7 @@ class CircuitBreaker
     private string $configPath;
     private string $disarmedPath;
     private JsonStoreInterface $jsonStore;
+    private ?NotificationManagerInterface $notifications;
 
     /** @var array<string, int> */
     private array $routeFailureCounts = [];
@@ -22,11 +24,13 @@ class CircuitBreaker
     public function __construct(
         string $configPath,
         string $disarmedPath,
-        JsonStoreInterface $jsonStore = new AtomicJsonStore()
+        JsonStoreInterface $jsonStore = new AtomicJsonStore(),
+        ?NotificationManagerInterface $notifications = null
     ) {
         $this->configPath = $configPath;
         $this->disarmedPath = $disarmedPath;
         $this->jsonStore = $jsonStore;
+        $this->notifications = $notifications;
     }
 
     public function detectCulpritPlugin(Throwable $e): ?string
@@ -108,6 +112,26 @@ class CircuitBreaker
             $altData = file_exists($altDisarmedPath) ? (json_decode((string)file_get_contents($altDisarmedPath), true) ?: []) : [];
             $altData[$pluginName] = date('Y-m-d H:i:s');
             @file_put_contents($altDisarmedPath, json_encode($altData));
+        }
+
+        if ($this->notifications !== null) {
+            try {
+                $isSeo = strcasecmp($pluginName, 'seo') === 0;
+                $msg = $isSeo
+                    ? '⚡ DISJUNTOR: O plugin SEO foi desarmado por falha! O fallback visual temporário (CSS/JS) assumiu automaticamente para manter o site no ar.'
+                    : "⚡ DISJUNTOR: O plugin '{$pluginName}' foi desarmado automaticamente para proteger o núcleo. Confira o Painel de Supervisão.";
+                $this->notifications->push(
+                    message: $msg,
+                    type: 'error',
+                    source: 'CircuitBreaker',
+                    context: [
+                        'code'   => $isSeo ? 'seo_fallback_active' : 'plugin_disarmed',
+                        'plugin' => $pluginName,
+                        'url'    => '/admin/monitor/errors',
+                    ]
+                );
+            } catch (Throwable $ignored) {
+            }
         }
 
         return $pluginName;
