@@ -216,7 +216,13 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
                 @rename($extractedPath, $targetPath);
             }
 
-            // 4. Limpa caches
+            // 3.1. Sincroniza cópia secundária em src/Plugins/flextheme/themes/{folder} se também existir
+            $flexCopyPath = $this->basePath . '/src/Plugins/flextheme/themes/' . $folder;
+            if (is_dir($targetPath) && is_dir($flexCopyPath)) {
+                $this->syncDirectoryCopy($targetPath, $flexCopyPath);
+            }
+
+            // 4. Limpa caches (Painel de Temas + Loja Marketplace)
             $this->clearCache();
 
             return [
@@ -321,9 +327,37 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
 
     public function clearCache(): void
     {
-        $cacheFile = $this->basePath . '/temp/cache/marketplace_themes.json';
-        if (file_exists($cacheFile)) {
-            @unlink($cacheFile);
+        foreach ([
+            $this->basePath . '/temp/cache/marketplace_themes.json',
+            $this->basePath . '/temp/cache/marketplace_themes_catalog.json',
+        ] as $cacheFile) {
+            if (file_exists($cacheFile)) {
+                @unlink($cacheFile);
+            }
+        }
+    }
+
+    private function syncDirectoryCopy(string $srcDir, string $dstDir): void
+    {
+        if (!is_dir($srcDir)) {
+            return;
+        }
+        $this->deleteDirectory($dstDir);
+        @mkdir($dstDir, 0775, true);
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($srcDir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($iterator as $item) {
+            $relPath = substr($item->getPathname(), strlen($srcDir) + 1);
+            $dest = $dstDir . DIRECTORY_SEPARATOR . $relPath;
+            if ($item->isDir()) {
+                if (!is_dir($dest)) {
+                    @mkdir($dest, 0775, true);
+                }
+            } else {
+                @copy($item->getPathname(), $dest);
+            }
         }
     }
 
