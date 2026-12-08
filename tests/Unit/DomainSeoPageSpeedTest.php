@@ -191,4 +191,57 @@ class DomainSeoPageSpeedTest extends TestCase
         $this->assertSame('active', $feedData['status']);
         $this->assertNotNull($feedData['latest_audits']['mobile']);
     }
+
+    public function testParseGoogleLighthouseReportCapturesFailedSeoClsAuditsAndMetadata(): void
+    {
+        $service = new PageSpeedAuditService();
+        $report = [
+            'lighthouseResult' => [
+                'lighthouseVersion' => '13.7.0',
+                'finalDisplayedUrl' => 'https://rachidd.com/',
+                'fetchTime'         => '2026-12-08T02:49:52.000Z',
+                'categories'        => [
+                    'performance'    => ['score' => 0.87],
+                    'seo'            => [
+                        'score'     => 0.73,
+                        'auditRefs' => [['id' => 'robots-txt'], ['id' => 'document-title']],
+                    ],
+                    'accessibility'  => ['score' => 1.0, 'auditRefs' => []],
+                    'best-practices' => ['score' => 1.0, 'auditRefs' => []],
+                ],
+                'audits' => [
+                    'largest-contentful-paint' => ['displayValue' => '1,1 s', 'score' => 0.99],
+                    'cumulative-layout-shift'  => [
+                        'displayValue' => '0.254',
+                        'score'        => 0.45,
+                        'description'  => 'CLS alto',
+                    ],
+                    'first-contentful-paint'   => ['displayValue' => '1,1 s', 'score' => 0.99],
+                    'server-response-time'     => ['displayValue' => 'Root document took 20 ms', 'score' => 1.0],
+                    'robots-txt'               => [
+                        'title'        => 'robots.txt is not valid',
+                        'description'  => 'Erro no robots.txt',
+                        'displayValue' => '1 error found',
+                        'score'        => 0.0,
+                    ],
+                    'document-title'           => [
+                        'title' => 'Document has a title',
+                        'score' => 1.0,
+                    ],
+                ],
+            ],
+        ];
+
+        $parsed = $service->parseGoogleLighthouseReport('https://rachidd.com', 'mobile', $report, '2026-12-08 00:00:00');
+
+        $this->assertSame('13.7.0', $parsed['metrics']['lighthouse_version']);
+        $this->assertSame('https://rachidd.com/', $parsed['metrics']['final_url']);
+        $this->assertSame(87, $parsed['score']);
+        $this->assertSame(73, $parsed['seo_score']);
+
+        $keys = array_column($parsed['opportunities'], 'key');
+        $this->assertContains('cumulative-layout-shift', $keys);
+        $this->assertContains('robots-txt', $keys);
+        $this->assertNotContains('document-title', $keys);
+    }
 }
