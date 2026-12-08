@@ -17,16 +17,17 @@ No bloated vendor folders. No fragile house of cards made of 50 conflicting libr
 To keep this main repository lightweight and fast to clone, we separated the platform into three clean, decoupled pillars:
 
 1. **The Operating Core (Domain-System Cockpit OS — This Repository):**  
-   The solid foundation. It houses the system kernel, the administration cockpit, the user authentication engine, failure isolation (Circuit Breaker), the **Official Built-in Marketplace ([DomainMarketplace `v1.0.1`](https://github.com/hadelrachid/marketplace)) pre-installed and active out of the box**, and starter extensions (`clock_widget`, `radio_online`, and the `flextheme v2.8.11` layout engine with `rachidd_store v1.0.5`).
+   The solid foundation. It houses the system kernel, the administration cockpit, the user authentication engine, failure isolation (Circuit Breaker), the **Official Built-in Marketplace ([DomainMarketplace `v1.0.1`](https://github.com/hadelrachid/marketplace)) pre-installed and active out of the box**, and starter extensions (`clock_widget`, `radio_online`, `seo v2.9.14`, and the `flextheme v2.8.11` layout engine with `rachidd_store v1.0.18`).
 2. **The Extensions Hub ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
    The central directory and catalog router powering **DomainMarketplace** and pointing to individual repositories for each business module (**all stable & production-certified**):
    * **[DomainMarketplace (`v1.0.1`)](https://github.com/hadelrachid/marketplace):** Official Plugins & Themes Store built into the CockPit (bundled in `v2.9.4`) with search, 1-click installation, strict SHA-256 verification, and automatic dependency resolution.
-   * **[DomainDrop (`v2.10.31`)](https://github.com/hadelrachid/domain_drop):** Autonomous AliExpress dropshipping engine (OAuth2 + controlled Auto Pay dispatch), SOLID architecture (`ProductAssemblyLine` + SRP controllers), monthly `.json.gz` demand ledger archiving, electrical voltage variants (127V/220V/Bivolt), interactive Markdown tabs, SEO-editable titles/subtitles, `MessageToast`, and AJAX pricing.
-   * **[DomainCommerce (`v2.8.18`)](https://github.com/hadelrachid/commerce):** Decoupled multi-gateway checkout with instant Pix, up to 12x cards via Mercado Pago (Payments/Orders + HMAC Webhook Secret), PayPal Orders v2 & Stripe (restricted keys `rk_live_` + strict SSL), real-time merchant email alerts with live SMTP test, plus idempotent affiliate webhooks (Hotmart, Eduzz, Monetizze, ClickBank).
+   * **[DomainDrop (`v2.11.11`)](https://github.com/hadelrachid/domain_drop):** Autonomous AliExpress dropshipping engine (OAuth2 + official-API 24h price sync with zero scraping + 1-click admin queue), controllable "Was / Now" promotional discounts (`-X% OFF` + `Save R$`), 2-leg disputes + full RMA reverse logistics, 1-click Mercado Pago refunds, SOLID architecture (`ProductAssemblyLine` + SRP controllers), voltage/size/color variants, and `MessageToast`.
+   * **[DomainCommerce (`v2.10.7`)](https://github.com/hadelrachid/commerce):** Decoupled multi-gateway checkout with instant Pix, up to 12x cards via Mercado Pago (automatic absolute webhooks + 1-click Refunds API + transactional `commerce_refunds` ledger with `FOR UPDATE` and idempotency), InfinitePay, PayPal Orders v2 & Stripe (`rk_live_` + strict SSL), real-time merchant email alerts with live SMTP test, and atomic Outbox/Reconciler.
+   * **[Dropship Sandbox (`v1.1.1`)](https://github.com/hadelrachid/dropship_sandbox):** Isolated staging & Circuit Breaker plugin for `DomainDrop` + `DomainCommerce` with explicit `SANDBOX_FULL` (zero real charges) and `LIVE_PAYMENT_TEST` (R$ 5.00 cap) modes, atomic `flock` persistence, and strict `SANDBOX_*` public catalog exclusion.
    * **[Academy LMS (`v2.8.6`)](https://github.com/hadelrachid/academy):** Online school management with a distraction-free student portal and automatic completion certificates.
-   * **Other standalone modules:** [SEO & Engine (`v2.9.7`)](https://github.com/hadelrachid/seo), [Native Analytics (`v2.8.6`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.11`)](https://github.com/hadelrachid/flextheme), etc.
+   * **Other standalone modules:** [SEO & Engine (`v2.9.14`)](https://github.com/hadelrachid/seo), [Native Analytics (`v2.8.6`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.11`)](https://github.com/hadelrachid/flextheme), etc.
 3. **The Themes Hub ([domain-system-themes](https://github.com/hadelrachid/domain-system-themes)):**  
-   The open themes marketplace and directory, allowing community creators to host themes in their own GitHub repositories, such as the official dropshipping storefront **[RachidD Store (`v1.0.5`)](https://github.com/hadelrachid/rachidd_store)**.
+   The open themes marketplace and directory, allowing community creators to host themes in their own GitHub repositories, such as the official dropshipping storefront **[RachidD Store (`v1.0.18`)](https://github.com/hadelrachid/rachidd_store)**.
 
 You pick what your project needs and install or update it with a single click inside the admin panel.
 
@@ -34,7 +35,7 @@ You pick what your project needs and install or update it with a single click in
 
 ## 🤝 I need your help: Join the project!
 
-Because I work on this by myself most days, I use AI tools as assistant auditors to comb through lines of code looking for things human eyes might miss after midnight. Today, the project has a suite of **876 automated tests in PHPUnit** and live production performance scored at **97% Mobile and 94% Desktop** on Google PageSpeed Insights.
+Because I work on this by myself most days, I use AI tools as assistant auditors to comb through lines of code looking for things human eyes might miss after midnight. Today, the project has a suite of **988 automated tests in PHPUnit (6,252+ assertions)** and live production performance scored at **100/100/100/100 + 2/2 Mobile and 100 Desktop** on Google PageSpeed Insights.
 
 Still, let's face facts: **nothing beats the intuition, street smarts, and hands-on experience of real human developers.**
 
