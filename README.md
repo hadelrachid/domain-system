@@ -73,8 +73,8 @@ Se você gosta de software enxuto e quer construir algo bacana em conjunto, seu 
 
 * **Linguagem:** PHP 8.2 ou superior.
 * **Banco de Dados:** Funciona perfeitamente com **SQLite** (já vem pronto de fábrica, sem precisar instalar nada) ou **MySQL/MariaDB**.
-* **Testes Automatizados:** **876 testes** no PHPUnit cobrindo segurança, roteamento, pagamentos, SOLID e lifecycle.
-* **Performance em Produção (PageSpeed Insights):** **97% Mobile** / **94% Desktop**.
+* **Testes Automatizados:** **988 testes (6.252+ asserções)** no PHPUnit cobrindo segurança, roteamento, pagamentos, reembolsos, SOLID e lifecycle.
+* **Performance em Produção (PageSpeed Insights — 08/12/2026):** **100% Mobile** (100/100/100/100 + 2/2) / **100% Desktop**.
 * **Zero Frameworks Pesados:** Apenas PHP puro e extensões padrão (`pdo`, `mbstring`, `zip`, `curl`, `openssl`).
 
 ---

@@ -73,8 +73,8 @@ If you appreciate lean software that respects server resources, your Pull Reques
 
 * **Language:** PHP 8.2 or higher.
 * **Database:** Runs out of the box with **SQLite** (zero installation needed) or connect to **MySQL/MariaDB**.
-* **Test Coverage:** **876 automated tests** covering authentication, routing, SOLID contracts, and payment lifecycles.
-* **Production Performance (PageSpeed Insights):** **97% Mobile** / **94% Desktop**.
+* **Test Coverage:** **988 automated tests (6,252+ assertions)** covering authentication, routing, SOLID contracts, refunds, and payment lifecycles.
+* **Production Performance (PageSpeed Insights — 2026-12-08):** **100% Mobile** (100/100/100/100 + 2/2) / **100% Desktop**.
 * **Zero Heavy Framework Dependencies:** Standard PHP extensions only (`pdo`, `mbstring`, `zip`, `curl`, `openssl`).
 
 ---
