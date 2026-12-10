@@ -43,6 +43,12 @@ config/plugins/
 /src/Plugins/academy/
 /src/Plugins/commerce/
 /src/Plugins/domain_drop/
+/src/Plugins/dropship_sandbox/
+/src/Plugins/store_customizer/
+/src/Plugins/domain_blog/
+
+# Temas Agregados Externos (mantidos e versionados no repositório domain-system-themes)
+/src/Plugins/flextheme/themes/dropstore_theme/
 
 public/assets/cache/*
 !public/assets/cache/.gitkeep
