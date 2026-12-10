@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   phpunit-core:
     name: "Pilar 1: Core OS Isolado"
@@ -16,12 +20,33 @@ jobs:
           php-version: '8.2'
           extensions: pdo, pdo_sqlite, mbstring, zip, curl, openssl, dom, json
           coverage: none
+
+      - name: "Validar Consistência de Versão Core OS"
+        run: php tools/bump-version.php --check
+
+      - name: "Cache Composer"
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-core-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-core-
+
       - run: composer install --no-interaction --prefer-dist
       - run: composer test
 
   phpunit-3-pilares:
-    name: "3 Pilares Integrados (Core + Plugins + Temas)"
+    name: "3 Pilares (${{ matrix.label }})"
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: "Unit"
+            suite: "Unit"
+          - label: "Plugins Ring 3"
+            suite: "Plugins"
+          - label: "Integration & Architecture"
+            suite: "Integration,Architecture,Regression"
     steps:
       - name: "Checkout Pilar 1: Core OS (domain-system)"
         uses: actions/checkout@v5
@@ -48,14 +73,12 @@ jobs:
           for plugin_dir in _ci_pillars/plugins_hub/plugins/*; do
             slug=$(basename "$plugin_dir")
             if [ ! -d "src/Plugins/$slug" ]; then
-              echo "Montando plugin desacoplado: $slug"
               cp -r "$plugin_dir" "src/Plugins/$slug"
             fi
           done
           for theme_dir in _ci_pillars/themes_hub/themes/*; do
             slug=$(basename "$theme_dir")
             if [ ! -d "themes/$slug" ]; then
-              echo "Montando tema desacoplado: $slug"
               cp -r "$theme_dir" "themes/$slug"
             fi
           done
@@ -67,6 +90,14 @@ jobs:
           extensions: pdo, pdo_sqlite, mbstring, zip, curl, openssl, dom, json
           coverage: none
 
+      - name: "Cache Composer"
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-3pilares-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-3pilares-
+
       - run: composer install --no-interaction --prefer-dist
-      - name: "Executar Suíte Integrada PHPUnit (3 Pilares)"
-        run: composer test
+
+      - name: "Executar Suíte PHPUnit (${{ matrix.label }})"
+        run: vendor/bin/phpunit --testsuite ${{ matrix.suite }}
