@@ -344,7 +344,7 @@ require_once __DIR__ . '/src/Core/helpers.php';
  */
 $errorLogPath = DOMAIN_SYSTEM_ROOT . '/temp/error_logs.json';
 $configPath = DOMAIN_SYSTEM_ROOT . '/config/plugins.json';
-$disarmedPath = DOMAIN_SYSTEM_ROOT . '/temp/disarmed.json';
+$disarmedPath = DOMAIN_SYSTEM_ROOT . '/config/disarmed.json';
 
 /**
  * Inicializa o ErrorLogger — o "Diário de Bordo" do sistema.

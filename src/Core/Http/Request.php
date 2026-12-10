@@ -34,26 +34,25 @@ class Request implements RequestInterface
         $this->rawBody = $rawBody;
     }
 
+    /** Limite de leitura de corpo bruto (10 MB) para evitar exaustão de memória (DoS). */
+    public const MAX_RAW_BODY_BYTES = 10485760;
+
     public static function capture(): self
     {
         $post = $_POST;
         $jsonBody = [];
 
-        // Se o corpo for JSON (enviado pelo fetch do front-end), parsear aqui
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? ($_SERVER['HTTP_CONTENT_TYPE'] ?? '');
-        $rawBody = file_get_contents('php://input');
+        // Só decodifica JSON quando Content-Type for explicitamente JSON (evita bypass CORS preflight via text/plain)
+        $contentType = strtolower(trim((string)($_SERVER['CONTENT_TYPE'] ?? ($_SERVER['HTTP_CONTENT_TYPE'] ?? ''))));
+        $rawBody = @file_get_contents('php://input', false, null, 0, self::MAX_RAW_BODY_BYTES);
         $rawString = is_string($rawBody) ? $rawBody : '';
-        if (trim($rawString) !== '') {
-            if (
-                str_contains(strtolower((string)$contentType), 'application/json') ||
-                str_starts_with(ltrim($rawString), '{') ||
-                str_starts_with(ltrim($rawString), '[')
-            ) {
-                $jsonData = json_decode($rawString, true);
-                if (is_array($jsonData)) {
-                    $jsonBody = $jsonData;
-                    $post = array_merge($post, $jsonData);
-                }
+        $isJsonContentType = str_contains($contentType, 'application/json') || str_contains($contentType, '+json');
+
+        if ($isJsonContentType && trim($rawString) !== '') {
+            $jsonData = json_decode($rawString, true);
+            if (is_array($jsonData)) {
+                $jsonBody = $jsonData;
+                $post = array_merge($post, $jsonData);
             }
         }
 

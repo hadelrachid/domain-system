@@ -511,7 +511,7 @@ class AcademyBlockEditorTest extends TestCase
             $store->write($disarmedPath, []);
 
             $breaker = new \DomainSystem\Core\Error\CircuitBreaker($configPath, $disarmedPath, $store);
-            $ex = new \RuntimeException('Falha simulada em src/Plugins/rogue_plugin/Controller.php');
+            $ex = new \ErrorException('Falha simulada no controller', 0, E_ERROR, '/app/src/Plugins/rogue_plugin/Controller.php', 15);
 
             $this->assertNull($breaker->recordRouteException($ex, 3));
             $this->assertSame(1, $breaker->getRouteFailureCount('rogue_plugin'));

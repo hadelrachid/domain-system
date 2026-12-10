@@ -37,15 +37,12 @@ class CircuitBreaker
     {
         $file = $e->getFile();
         $trace = $e->getTraceAsString();
-        $message = $e->getMessage();
 
+        // Inspeciona exclusivamente arquivo e stack frames (nunca $e->getMessage(), prevenindo desarme remoto via input)
         if (preg_match("/src[\/\\\\]Plugins[\/\\\\]([a-zA-Z0-9_-]+)/i", $file, $matches)) {
             return $matches[1];
         }
         if (preg_match("/src[\/\\\\]Plugins[\/\\\\]([a-zA-Z0-9_-]+)/i", $trace, $matches)) {
-            return $matches[1];
-        }
-        if (preg_match("/src[\/\\\\]Plugins[\/\\\\]([a-zA-Z0-9_-]+)/i", $message, $matches)) {
             return $matches[1];
         }
 
@@ -108,10 +105,11 @@ class CircuitBreaker
         });
 
         $altDisarmedPath = dirname($this->disarmedPath, 2) . '/temp/disarmed.json';
-        if (is_dir(dirname($altDisarmedPath))) {
-            $altData = file_exists($altDisarmedPath) ? (json_decode((string)file_get_contents($altDisarmedPath), true) ?: []) : [];
-            $altData[$pluginName] = date('Y-m-d H:i:s');
-            @file_put_contents($altDisarmedPath, json_encode($altData));
+        if ($altDisarmedPath !== $this->disarmedPath && is_dir(dirname($altDisarmedPath))) {
+            $this->jsonStore->update($altDisarmedPath, static function (array $altData) use ($pluginName): array {
+                $altData[$pluginName] = date('Y-m-d H:i:s');
+                return $altData;
+            });
         }
 
         if ($this->notifications !== null) {

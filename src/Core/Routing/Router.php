@@ -4,20 +4,29 @@ declare(strict_types=1);
 
 namespace DomainSystem\Core\Routing;
 
-use DomainSystem\Core\Container\Container;
-use Exception;
-
-use DomainSystem\Core\Contracts\RouterInterface;
-
 use DomainSystem\Core\Contracts\ContainerInterface;
+use DomainSystem\Core\Contracts\EventDispatcherInterface;
+use DomainSystem\Core\Contracts\RequestInterface;
+use DomainSystem\Core\Contracts\RouterInterface;
+use DomainSystem\Core\Exceptions\HttpResponseException;
+use DomainSystem\Core\Exceptions\RouteAlreadyRegisteredException;
+use DomainSystem\Core\Http\Request;
+use Exception;
+use ReflectionFunction;
+use ReflectionFunctionAbstract;
+use ReflectionMethod;
+use ReflectionNamedType;
+use ReflectionType;
+use ReflectionUnionType;
 
 class Router implements RouterInterface
 {
     private ContainerInterface $container;
     private array $routes = [];
-    private ?\DomainSystem\Core\Contracts\EventDispatcherInterface $dispatcher;
+    private ?EventDispatcherInterface $dispatcher;
+    private array $globalMiddlewares = [];
 
-    public function __construct(ContainerInterface $container, ?\DomainSystem\Core\Contracts\EventDispatcherInterface $dispatcher = null)
+    public function __construct(ContainerInterface $container, ?EventDispatcherInterface $dispatcher = null)
     {
         $this->container = $container;
         $this->dispatcher = $dispatcher;
@@ -26,37 +35,32 @@ class Router implements RouterInterface
     public function addRoute(string $method, string $path, callable|array $handler, string $plugin = '', array $capabilities = []): void
     {
         $method = strtoupper($method);
-        
+
         if (isset($this->routes[$method][$path])) {
-            throw new \DomainSystem\Core\Exceptions\RouteAlreadyRegisteredException($method, $path);
+            throw new RouteAlreadyRegisteredException($method, $path);
         }
 
         $this->routes[$method][$path] = [
-            'handler' => $handler,
-            'plugin' => $plugin,
-            'capabilities' => $capabilities
+            'handler'      => $handler,
+            'plugin'       => $plugin,
+            'capabilities' => $capabilities,
         ];
     }
 
-    private array $globalMiddlewares = [];
-    
     public function addGlobalMiddleware(string $middlewareClass): void
     {
         $this->globalMiddlewares[] = $middlewareClass;
     }
 
-    public function dispatch(\DomainSystem\Core\Http\Request $request): mixed
+    public function dispatch(Request $request): mixed
     {
         $method = strtoupper($request->method());
-        // Remove query string
-        // Remove query string e barra final redundante (ex: /admin/ -> /admin)
         $uri = strtok($request->uri(), '?') ?: '/';
         if ($uri !== '/' && str_ends_with($uri, '/')) {
             $uri = rtrim($uri, '/') ?: '/';
         }
 
         try {
-            // Dispara o listener
             if ($this->dispatcher !== null) {
                 $this->dispatcher->dispatch('router.before_dispatch', $uri);
             }
@@ -65,18 +69,13 @@ class Router implements RouterInterface
                 throw new Exception("Rota não encontrada: $uri", 404);
             }
 
-            // Busca rota exata
             if (isset($this->routes[$method][$uri])) {
                 return $this->runPipeline($request, $this->routes[$method][$uri], []);
             }
 
-            // Busca rota com parâmetros (ex: /pacientes/{id} ou /docs/{*path})
             foreach ($this->routes[$method] as $route => $config) {
-                // Suporte a catch-all (ex: {*path}) que captura inclusive barras
-                $pattern = preg_replace('/\{\*[a-zA-Z_]+\}/', '(.*)', $route);
-                // Suporte a variáveis normais (ex: {id}) que param na barra
-                $pattern = preg_replace('/\{[a-zA-Z_]+\}/', '([^/]+)', $pattern);
-                
+                $pattern = $this->compileRoutePattern((string)$route);
+
                 if (preg_match('#^' . $pattern . '$#', $uri, $matches)) {
                     array_shift($matches);
                     return $this->runPipeline($request, $config, $matches);
@@ -84,24 +83,49 @@ class Router implements RouterInterface
             }
 
             throw new Exception("Rota não encontrada: $uri", 404);
-        } catch (\DomainSystem\Core\Exceptions\HttpResponseException $e) {
+        } catch (HttpResponseException $e) {
             return $e->getResponse();
         }
     }
 
-    /**
-     * Executa a "Cebola" (Pipeline de Middlewares)
-     */
-    private function runPipeline(\DomainSystem\Core\Http\Request $request, array $routeConfig, array $matches): mixed
+    private function compileRoutePattern(string $route): string
+    {
+        $parts = preg_split('/(\{\*?[a-zA-Z_][a-zA-Z0-9_]*\})/', $route, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (!is_array($parts)) {
+            return preg_quote($route, '#');
+        }
+
+        $pattern = '';
+        $catchAllUsed = false;
+        foreach ($parts as $part) {
+            if ($part === '') {
+                continue;
+            }
+            if (preg_match('/^\{\*[a-zA-Z_][a-zA-Z0-9_]*\}$/', $part)) {
+                if ($catchAllUsed) {
+                    $pattern .= '([^/]+)';
+                } else {
+                    $pattern .= '(.*)';
+                    $catchAllUsed = true;
+                }
+            } elseif (preg_match('/^\{[a-zA-Z_][a-zA-Z0-9_]*\}$/', $part)) {
+                $pattern .= '([^/]+)';
+            } else {
+                $pattern .= preg_quote($part, '#');
+            }
+        }
+
+        return $pattern;
+    }
+
+    private function runPipeline(Request $request, array $routeConfig, array $matches): mixed
     {
         $pipeline = array_reverse($this->globalMiddlewares);
-        
-        // O miolo da cebola (o destino final) é executar o handler do Controller
+
         $next = function ($req) use ($routeConfig, $matches) {
             return $this->executeHandler($routeConfig['handler'], $matches, $req);
         };
 
-        // Envolve o miolo nas camadas de middleware
         foreach ($pipeline as $middlewareClass) {
             $middleware = $this->container->make($middlewareClass);
             $next = function ($req) use ($middleware, $next, $routeConfig) {
@@ -109,49 +133,85 @@ class Router implements RouterInterface
             };
         }
 
-        // Dá a mordida na cebola (inicia a cadeia)
         return $next($request);
     }
 
-    private function executeHandler(callable|array $handler, array $params = [], \DomainSystem\Core\Http\Request $request = null): mixed
+    private function executeHandler(callable|array $handler, array $params = [], ?Request $request = null): mixed
     {
         if (is_callable($handler)) {
-            // Check if closure expects Request
-            $reflection = new \ReflectionFunction($handler);
+            $reflection = new ReflectionFunction($handler);
             return $this->invokeReflection($reflection, $handler, null, $params, $request);
         }
 
         if (is_array($handler) && count($handler) === 2) {
             [$class, $method] = $handler;
             $instance = $this->container->make($class);
-            $reflection = new \ReflectionMethod($class, $method);
+            $reflection = new ReflectionMethod($class, $method);
             return $this->invokeReflection($reflection, $method, $instance, $params, $request);
         }
 
-        throw new Exception("Handler inválido.");
+        throw new Exception('Handler inválido.');
     }
-    
-    private function invokeReflection(\ReflectionFunctionAbstract $reflection, string|callable $methodOrClosure, ?object $instance, array $params, ?\DomainSystem\Core\Http\Request $request)
+
+    private function invokeReflection(ReflectionFunctionAbstract $reflection, string|callable $methodOrClosure, ?object $instance, array $params, ?Request $request)
     {
         $dependencies = [];
         $paramIndex = 0;
         foreach ($reflection->getParameters() as $param) {
             $type = $param->getType();
-            if ($type && $type->getName() === \DomainSystem\Core\Http\Request::class) {
+
+            if ($this->expectsRequestType($type)) {
                 $dependencies[] = $request;
+                continue;
+            }
+
+            if (array_key_exists($paramIndex, $params)) {
+                $rawValue = $params[$paramIndex];
+                $paramIndex++;
+                $dependencies[] = $this->coerceRouteParameter($rawValue, $type);
+            } elseif ($param->isDefaultValueAvailable()) {
+                $dependencies[] = $param->getDefaultValue();
             } else {
-                if (isset($params[$paramIndex])) {
-                    $dependencies[] = $params[$paramIndex];
-                    $paramIndex++;
-                } else {
-                    $dependencies[] = null;
-                }
+                $dependencies[] = null;
             }
         }
-        
+
         if ($instance !== null) {
             return $reflection->invokeArgs($instance, $dependencies);
         }
         return $reflection->invokeArgs($dependencies);
+    }
+
+    private function expectsRequestType(?ReflectionType $type): bool
+    {
+        if ($type instanceof ReflectionNamedType) {
+            return in_array($type->getName(), [Request::class, RequestInterface::class], true);
+        }
+        if ($type instanceof ReflectionUnionType) {
+            foreach ($type->getTypes() as $subType) {
+                if ($subType instanceof ReflectionNamedType && in_array($subType->getName(), [Request::class, RequestInterface::class], true)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private function coerceRouteParameter(mixed $rawValue, ?ReflectionType $type): mixed
+    {
+        if (!$type instanceof ReflectionNamedType || !$type->isBuiltin() || !is_string($rawValue)) {
+            return $rawValue;
+        }
+
+        return match ($type->getName()) {
+            'int'   => ctype_digit(ltrim($rawValue, '-')) && $rawValue !== '-'
+                ? (int)$rawValue
+                : throw new Exception('Parâmetro de rota inválido (inteiro esperado).', 404),
+            'float' => is_numeric($rawValue)
+                ? (float)$rawValue
+                : throw new Exception('Parâmetro de rota inválido (numérico esperado).', 404),
+            'bool'  => in_array(strtolower($rawValue), ['1', 'true', 'yes', 'on'], true),
+            default => $rawValue,
+        };
     }
 }

@@ -116,7 +116,7 @@ final class SeoFallbackAssetContainerTest extends TestCase
             $notif
         );
 
-        $ex = new \RuntimeException('Fatal error in src/Plugins/seo/Services/SeoManager.php');
+        $ex = new \ErrorException('Fatal error in SeoManager', 0, E_ERROR, '/app/src/Plugins/seo/Services/SeoManager.php', 42);
         $disarmed = $breaker->recordRouteException($ex, 1);
 
         $this->assertSame('seo', $disarmed);

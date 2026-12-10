@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace DomainSystem\Core\Routing\Middlewares;
 
+use Closure;
 use DomainSystem\Core\Contracts\MiddlewareInterface;
 use DomainSystem\Core\Contracts\SessionManagerInterface;
-use DomainSystem\Core\Contracts\ResponseInterface;
 use DomainSystem\Core\Http\Request;
 use DomainSystem\Core\Http\Response;
 use DomainSystem\Core\Http\Responses\JsonResponse;
-use DomainSystem\Core\Security\SessionManager;
-use Closure;
 
 /**
  * ────────────────────────────────────────────────────────────────────────────
@@ -31,55 +29,73 @@ class CsrfMiddleware implements MiddlewareInterface
     public function handle(Request $request, Closure $next, array $routeConfig = []): mixed
     {
         // Apenas aplica validação CSRF para requisições de mutação
-        if (!in_array(strtoupper($request->method()), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
+        if (!in_array(strtoupper($request->method()), ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             return $next($request); // Deixa passar GET, HEAD, OPTIONS
         }
 
+        // Isenção explícita configurada na rota (ex.: webhooks assinados por HMAC)
+        if (!empty($routeConfig['csrf_exempt'])) {
+            return $next($request);
+        }
+
         // API Routing e CSRF: O Escudo Anti-CSRF
-        $uri = strtok($request->uri(), '?');
+        $uri = (string)strtok($request->uri(), '?');
         if (str_starts_with($uri, '/api/') || str_starts_with($uri, '/webhook/')) {
-            // Bloqueia o bypass cego de API! 
-            // Só libera sem token se for uma rota PÚBLICA (webhook, analytics)
             $authRequirements = $routeConfig['capabilities'] ?? $routeConfig['roles'] ?? [];
-            if (empty($authRequirements)) {
+            if (empty($authRequirements) && empty($routeConfig['csrf_required'])) {
                 return $next($request);
             }
         }
 
-        // Tenta recuperar do corpo da requisição ou do Cabeçalho (Ajax/Fetch)
-        $token = $request->input('csrf_token');
-        if (empty($token) && isset($_SERVER['HTTP_X_CSRF_TOKEN'])) {
-            $token = $_SERVER['HTTP_X_CSRF_TOKEN'];
+        // Recupera token EXCLUSIVAMENTE do corpo POST/JSON ou cabeçalho X-CSRF-Token (nunca de $_GET / query string)
+        $rawToken = $request->request['csrf_token'] ?? ($request->request['_csrf'] ?? null);
+        if (!is_string($rawToken) || trim($rawToken) === '') {
+            $headerToken = $request->header('X-CSRF-Token');
+            if (is_string($headerToken) && trim($headerToken) !== '') {
+                $rawToken = $headerToken;
+            } elseif (isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+                $rawToken = $_SERVER['HTTP_X_CSRF_TOKEN'];
+            }
         }
-        
-        $token = $token ?? '';
+
+        $token = is_string($rawToken) ? $rawToken : '';
 
         if (!$this->session->validateCsrfToken($token)) {
-            // Log failed CSRF
-            $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-            $uri = $request->uri();
-            $method = $request->method();
-            $tokenPresent = empty($token) ? 'no' : 'yes';
-            
-            $logDir = DOMAIN_SYSTEM_ROOT . '/temp';
-            if (!is_dir($logDir)) {
-                @mkdir($logDir, 0755, true);
+            $sanitizeLog = static fn (string $v): string => preg_replace('/[\r\n\t\0]+/', ' ', $v) ?: '';
+            $ip = $sanitizeLog((string)($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+            $safeUri = $sanitizeLog($request->uri());
+            $safeMethod = $sanitizeLog($request->method());
+            $tokenPresent = $token === '' ? 'no' : 'yes';
+
+            if (defined('DOMAIN_SYSTEM_ROOT')) {
+                $logDir = DOMAIN_SYSTEM_ROOT . '/temp';
+                if (!is_dir($logDir)) {
+                    @mkdir($logDir, 0755, true);
+                }
+                $logFile = $logDir . '/csrf_debug.log';
+                if (is_file($logFile) && (@filesize($logFile) ?: 0) > 2 * 1024 * 1024) {
+                    @rename($logFile, $logFile . '.old');
+                }
+                @file_put_contents(
+                    $logFile,
+                    date('Y-m-d H:i:s') . " - CSRF Failed. route={$safeUri} method={$safeMethod} IP={$ip} token_present={$tokenPresent}\n",
+                    FILE_APPEND | LOCK_EX
+                );
             }
-            file_put_contents($logDir . '/csrf_debug.log', date('Y-m-d H:i:s') . " - CSRF Failed. route=$uri method=$method IP=$ip token_present=$tokenPresent\n", FILE_APPEND);
-            
+
             $accept = strtolower((string)($request->header('Accept') ?? ($_SERVER['HTTP_ACCEPT'] ?? '')));
             $contentType = strtolower((string)($request->header('Content-Type') ?? ($_SERVER['CONTENT_TYPE'] ?? '')));
-            $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+            $isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
                 || str_starts_with($uri, '/api/')
                 || str_starts_with($uri, '/checkout/')
                 || str_contains($accept, 'application/json')
                 || str_contains($contentType, 'application/json');
-            
+
             if ($isAjax) {
                 return new JsonResponse([
                     'success' => false,
-                    'error' => 'csrf',
-                    'message' => 'Sessão de segurança expirada. Recarregue a tela.'
+                    'error'   => 'csrf',
+                    'message' => 'Sessão de segurança expirada. Recarregue a tela.',
                 ], 403);
             }
 
@@ -96,7 +112,6 @@ class CsrfMiddleware implements MiddlewareInterface
             return new Response($html, 403);
         }
 
-        // Se chegou até aqui, o token é válido! Passa a bola para o próximo.
         return $next($request);
     }
 }

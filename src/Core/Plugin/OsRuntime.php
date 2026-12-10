@@ -109,28 +109,56 @@ class OsRuntime implements OsRuntimeInterface
 
     public function bind(string $abstract, callable|string $concrete): void
     {
-        $this->container->bind($abstract, $concrete);
+        $normalized = $this->assertPluginNamespaceBoundary($abstract, 'bind', false);
+        $this->container->bind($normalized, $concrete);
     }
 
     public function singleton(string $abstract, callable|string $concrete): void
     {
-        $this->container->singleton($abstract, $concrete);
+        $normalized = $this->assertPluginNamespaceBoundary($abstract, 'singleton', false);
+        $this->container->singleton($normalized, $concrete);
     }
 
     public function make(string $class)
     {
+        $normalized = $this->assertPluginNamespaceBoundary($class, 'make', true);
+        return $this->container->make($normalized);
+    }
+
+    /**
+     * Barreira de isolamento Ring 3 case-insensitive: impede sobrescrita ou acesso direto
+     * ao núcleo (`DomainSystem\Core\*`), SystemApps ou namespaces de outros plugins.
+     * SystemApps Ring 1 (`DomainSystem\SystemApps\*`) preservam permissão de registrar contratos do Core.
+     */
+    private function assertPluginNamespaceBoundary(string $class, string $operation, bool $enforceWhenEmptyNamespace): string
+    {
         $normalized = ltrim($class, '\\');
-        if (str_starts_with($normalized, 'DomainSystem\\Core\\')) {
-            throw new \Exception("Auditoria de Seguranca: Um Plugin Ring 3 nao pode instanciar Core classes diretamente. Use getLink().");
+        $lower = strtolower($normalized);
+        $ownPrefix = strtolower(ltrim($this->pluginNamespace, '\\'));
+        if ($ownPrefix !== '' && !str_contains($ownPrefix, '\\')) {
+            $ownPrefix = 'domainsystem\\plugins\\' . $ownPrefix . '\\';
         }
-        $ringZeroAppsPrefix = 'DomainSystem\\' . 'SystemApps\\';
-        if (str_starts_with($normalized, $ringZeroAppsPrefix) || str_starts_with($normalized, 'DomainSystem\\Plugins\\')) {
-            $ownPrefix = ltrim($this->pluginNamespace, '\\');
-            if (empty($ownPrefix) || !str_starts_with($normalized, $ownPrefix)) {
-                throw new \Exception("Auditoria de Seguranca: Isolamento quebrado. Nao e permitido instanciar classes de outros plugins ou SystemApps diretamente ($class). Use getLink().");
+
+        $isRingOneSystemApp = $ownPrefix !== '' && str_starts_with($ownPrefix, 'domainsystem\\systemapps\\');
+        if ($isRingOneSystemApp && !$enforceWhenEmptyNamespace) {
+            return $normalized;
+        }
+        if ($ownPrefix === '' && !$enforceWhenEmptyNamespace) {
+            return $normalized;
+        }
+
+        if (str_starts_with($lower, 'domainsystem\\core\\')) {
+            throw new \Exception("Auditoria de Seguranca: Um Plugin Ring 3 nao pode executar {$operation}() em Core classes diretamente. Use getLink().");
+        }
+
+        $ringZeroAppsPrefix = 'domainsystem\\systemapps\\';
+        if (str_starts_with($lower, $ringZeroAppsPrefix) || str_starts_with($lower, 'domainsystem\\plugins\\')) {
+            if ($ownPrefix === '' || !str_starts_with($lower, $ownPrefix)) {
+                throw new \Exception("Auditoria de Seguranca: Isolamento quebrado. Nao e permitido executar {$operation}() em classes de outros plugins ou SystemApps diretamente ($class). Use getLink().");
             }
         }
-        return $this->container->make($normalized);
+
+        return $normalized;
     }
 
     public function has(string $abstract): bool
