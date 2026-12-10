@@ -62,7 +62,13 @@ class Router implements RouterInterface
 
         try {
             if ($this->dispatcher !== null) {
-                $this->dispatcher->dispatch('router.before_dispatch', $uri);
+                try {
+                    $this->dispatcher->dispatch('router.before_dispatch', $uri);
+                } catch (HttpResponseException $redirectEx) {
+                    throw $redirectEx;
+                } catch (\Throwable $e) {
+                    error_log("[Router] Falha isolada em listener 'router.before_dispatch': " . $e->getMessage());
+                }
             }
 
             if (!isset($this->routes[$method])) {

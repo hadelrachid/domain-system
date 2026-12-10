@@ -437,7 +437,11 @@ class PluginBootstrapper
 
         // Ring 3 → Desativa para quarentena. Ring 0 → Mantém ativo.
         if (!$isCore) {
-            $this->stateManager->disable($pluginName);
+            try {
+                $this->stateManager->disable($pluginName);
+            } catch (\Throwable $e) {
+                error_log("[QTA] Falha ao desativar plugin '{$pluginName}' no shutdown: " . $e->getMessage());
+            }
         }
 
         // Salva na sessão para exibição no painel admin
@@ -452,8 +456,13 @@ class PluginBootstrapper
                         . ($isCore ? ' [RING 0 — NÃO DESATIVADO]' : ' [RING 3 — PLUGIN EJETADO]'),
                 ];
                 $this->sessionManager->set('plugin_crashes', $crashes);
-                $this->sessionManager->set("plugin_crashes", $crashes);
-                if ($this->container->has(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)) { $this->container->make(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)->push("FATAL: " . $error["message"], "error", $pluginName, ["file" => $error["file"], "line" => $error["line"], "severity" => $severity]); }
+                try {
+                    if ($this->container->has(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)) {
+                        $this->container->make(\DomainSystem\Core\Contracts\NotificationManagerInterface::class)->push("FATAL: " . $error["message"], "error", $pluginName, ["file" => $error["file"], "line" => $error["line"], "severity" => $severity]);
+                    }
+                } catch (\Throwable $e) {
+                    error_log("[QTA] Falha isolada ao notificar crash: " . $e->getMessage());
+                }
             // Dentro de um shutdown function, não podemos falhar
         }
 

@@ -135,8 +135,12 @@ class OsRuntime implements OsRuntimeInterface
         $normalized = ltrim($class, '\\');
         $lower = strtolower($normalized);
         $ownPrefix = strtolower(ltrim($this->pluginNamespace, '\\'));
-        if ($ownPrefix !== '' && !str_contains($ownPrefix, '\\')) {
-            $ownPrefix = 'domainsystem\\plugins\\' . $ownPrefix . '\\';
+        if ($ownPrefix !== '') {
+            if (!str_contains($ownPrefix, '\\')) {
+                $ownPrefix = 'domainsystem\\plugins\\' . $ownPrefix . '\\';
+            } else {
+                $ownPrefix = rtrim($ownPrefix, '\\') . '\\';
+            }
         }
 
         $isRingOneSystemApp = $ownPrefix !== '' && str_starts_with($ownPrefix, 'domainsystem\\systemapps\\');

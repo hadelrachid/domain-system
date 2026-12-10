@@ -84,7 +84,11 @@ class SessionManager implements SessionManagerInterface
         if (empty($token) || !$this->has('csrf_token')) {
             return false;
         }
-        return hash_equals($this->get('csrf_token'), $token);
+        $stored = $this->get('csrf_token');
+        if (!is_string($stored) || $stored === '') {
+            return false;
+        }
+        return hash_equals($stored, $token);
     }
 
     /**
@@ -226,6 +230,8 @@ class SessionManager implements SessionManagerInterface
      */
     public function regenerate(): void
     {
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+            session_regenerate_id(true);
+        }
     }
 }

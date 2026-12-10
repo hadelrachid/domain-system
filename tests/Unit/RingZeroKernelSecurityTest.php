@@ -172,5 +172,62 @@ final class RingZeroKernelSecurityTest extends TestCase
             $blockedMake = str_contains($e->getMessage(), 'Auditoria de Seguranca');
         }
         $this->assertTrue($blockedMake);
+
+        // 4. Prefixo colidente sem barra final (ex.: 'seo' tentando acessar 'seo_pro') bloqueado
+        $seoRuntime = new OsRuntime(
+            $container,
+            new OsConnector('seo'),
+            new LinkRegistry($container),
+            $events,
+            'DomainSystem\\Plugins\\seo'
+        );
+        $blockedCollision = false;
+        try {
+            $seoRuntime->singleton('DomainSystem\\Plugins\\seo_pro\\Service', static fn () => null);
+        } catch (Exception $e) {
+            $blockedCollision = str_contains($e->getMessage(), 'Auditoria de Seguranca');
+        }
+        $this->assertTrue($blockedCollision);
+    }
+
+    public function testContainerDetectsCircularDependenciesAndClearsSingletonCacheOnRebind(): void
+    {
+        $container = new Container();
+        $container->singleton('svc_a', static fn (Container $c) => $c->make('svc_b'));
+        $container->singleton('svc_b', static fn (Container $c) => $c->make('svc_a'));
+
+        $cycleDetected = false;
+        try {
+            $container->make('svc_a');
+        } catch (Exception $e) {
+            $cycleDetected = str_contains($e->getMessage(), 'Circular dependency');
+        }
+        $this->assertTrue($cycleDetected);
+
+        // Re-bind limpa cache anterior de singleton
+        $container->singleton('counter', static fn () => 'v1');
+        $this->assertSame('v1', $container->make('counter'));
+        $container->singleton('counter', static fn () => 'v2');
+        $this->assertSame('v2', $container->make('counter'));
+    }
+
+    public function testEventDispatcherGuardsInfiniteRecursionAndRouterIsolatesBeforeDispatchCrash(): void
+    {
+        $dispatcher = new \DomainSystem\Core\Events\EventDispatcher();
+        $calls = 0;
+        $dispatcher->addListener('loop.event', static function () use ($dispatcher, &$calls): void {
+            $calls++;
+            $dispatcher->dispatch('loop.event');
+        });
+        $dispatcher->dispatch('loop.event');
+        $this->assertSame(16, $calls);
+
+        // Router isola falha em router.before_dispatch sem derrubar a rota
+        $dispatcher->addListener('router.before_dispatch', static function (): void {
+            throw new RuntimeException('Broken Ring 3 before_dispatch listener');
+        });
+        $router = new Router(new Container(), $dispatcher);
+        $router->addRoute('GET', '/admin/health', static fn (): string => 'ALIVE');
+        $this->assertSame('ALIVE', $router->dispatch(new Request(server: ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin/health'])));
     }
 }

@@ -122,9 +122,13 @@ class HttpKernel
             }
 
             if ($workspaceManager !== null) {
-                $workspace = $workspaceManager->getWorkspace($userRole);
-                $wrappedContent = $workspace->wrap($response->getContent());
-                $response->setContent($wrappedContent);
+                try {
+                    $workspace = $workspaceManager->getWorkspace($userRole);
+                    $wrappedContent = $workspace->wrap($response->getContent());
+                    $response->setContent($wrappedContent);
+                } catch (Throwable $e) {
+                    error_log('[HttpKernel] Falha isolada ao envolver workspace admin (anti-lockout): ' . $e->getMessage());
+                }
             }
         } else {
             // FALLBACK VISUAL DO NÚCLEO (somente quando plugin SEO está desabilitado/desarmado):
