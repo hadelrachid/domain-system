@@ -210,10 +210,20 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
             $targetPath = $themesPath . '/' . $folder;
 
             if ($extractedFolder !== $folder && is_dir($extractedPath)) {
-                if (is_dir($targetPath)) {
-                    $this->deleteDirectory($targetPath);
+                $backupPath = $targetPath . '.bak.' . getmypid();
+                $hadTarget = is_dir($targetPath);
+                if ($hadTarget && !@rename($targetPath, $backupPath)) {
+                    throw new \RuntimeException("Não foi possível preparar backup seguro de {$targetPath}.");
                 }
-                @rename($extractedPath, $targetPath);
+                if (!@rename($extractedPath, $targetPath)) {
+                    if ($hadTarget && is_dir($backupPath)) {
+                        @rename($backupPath, $targetPath);
+                    }
+                    throw new \RuntimeException("Falha ao mover tema extraído para {$targetPath}; versão anterior preservada.");
+                }
+                if (is_dir($backupPath)) {
+                    $this->deleteDirectory($backupPath);
+                }
             }
 
             // 3.1. Sincroniza cópia secundária em src/Plugins/flextheme/themes/{folder} se também existir
@@ -439,6 +449,10 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
 
     private function downloadFile(string $url, string $destPath): void
     {
+        if (!preg_match('#^https://#i', trim($url))) {
+            throw new \RuntimeException('Segurança: apenas URLs HTTPS são permitidas para download de temas.');
+        }
+
         if (function_exists('curl_init')) {
             $fp = fopen($destPath, 'wb');
             if ($fp === false) {
@@ -472,7 +486,11 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
             'http' => [
                 'timeout'         => 90,
                 'follow_location' => 1,
-                'user_agent'      => 'DomainSystem-ThemeUpdater/2.8',
+                'user_agent'      => 'DomainSystem-ThemeUpdater/2.9',
+            ],
+            'ssl' => [
+                'verify_peer'      => true,
+                'verify_peer_name' => true,
             ],
         ]);
 

@@ -63,7 +63,7 @@ class Router implements RouterInterface
         try {
             if ($this->dispatcher !== null) {
                 try {
-                    $this->dispatcher->dispatch('router.before_dispatch', $uri);
+                    $this->dispatcher->dispatch('router.before_dispatch', $uri, $request);
                 } catch (HttpResponseException $redirectEx) {
                     throw $redirectEx;
                 } catch (\Throwable $e) {

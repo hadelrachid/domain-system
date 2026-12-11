@@ -15,20 +15,29 @@ use DomainSystem\Core\Contracts\OsConnectorInterface;
 class OsConnector implements OsConnectorInterface
 {
     private array $requiredLinks = [];
+    private array $optionalLinks = [];
     private array $providedLinks = [];
     private array $requestedSlots = [];
-    
-    // Novo: Gatilhos/Eventos
+
     private array $listenedHooks = [];
     private array $providedHooks = [];
 
     /**
      * O Plugin avisa: "Eu PRECISO deste serviço de outro plugin/core para funcionar."
-     * Ex: $os->requireLink('core.db'); // Banco de dados oficial do sistema
      */
     public function requireLink(string $linkName): self
     {
         $this->requiredLinks[] = $linkName;
+        return $this;
+    }
+
+    /**
+     * O Plugin avisa: "Eu POSSO consumir este serviço se o plugin provedor estiver ativo,
+     * degradando graciosamente para null caso contrário."
+     */
+    public function optionalLink(string $linkName): self
+    {
+        $this->optionalLinks[] = $linkName;
         return $this;
     }
 
@@ -51,8 +60,7 @@ class OsConnector implements OsConnectorInterface
     }
 
     /**
-     * NOVO: O Plugin avisa: "Eu QUERO ser notificado quando X acontecer."
-     * Ex: $os->listenHook('user.created');
+     * O Plugin avisa: "Eu QUERO ser notificado quando X acontecer."
      */
     public function listenHook(string $hookName): self
     {
@@ -61,8 +69,7 @@ class OsConnector implements OsConnectorInterface
     }
 
     /**
-     * NOVO: O Plugin avisa: "Eu VOU DISPARAR este evento para os outros ouvirem."
-     * Ex: $os->provideHook('order.canceled');
+     * O Plugin avisa: "Eu VOU DISPARAR este evento para os outros ouvirem."
      */
     public function provideHook(string $hookName): self
     {
@@ -70,13 +77,14 @@ class OsConnector implements OsConnectorInterface
         return $this;
     }
 
-    // -------------------------------------------------------------
-    // Métodos internos que o KERNEL usará para ler o manifesto
-    // -------------------------------------------------------------
-
     public function getRequiredLinks(): array
     {
         return $this->requiredLinks;
+    }
+
+    public function getOptionalLinks(): array
+    {
+        return $this->optionalLinks;
     }
 
     public function getProvidedLinks(): array

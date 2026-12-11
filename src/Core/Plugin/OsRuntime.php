@@ -42,9 +42,16 @@ class OsRuntime implements OsRuntimeInterface
      */
     public function getLink(string $linkName)
     {
+        $isRequired = in_array($linkName, $this->connectorManifest->getRequiredLinks(), true);
+        $isOptional = in_array($linkName, $this->connectorManifest->getOptionalLinks(), true);
+
         // 🚨 O GUARDIÃO DE PERMISSÕES 🚨
-        if (!in_array($linkName, $this->connectorManifest->getRequiredLinks(), true)) {
+        if (!$isRequired && !$isOptional) {
             throw new Exception("Auditoria de Segurança (Bloqueio): O plugin tentou acessar o Link '{$linkName}', mas não o requisitou durante a Fase de Registro.");
+        }
+
+        if ($isOptional && !$this->linkRegistry->hasLink($linkName)) {
+            return null;
         }
 
         return $this->linkRegistry->resolve($linkName);
