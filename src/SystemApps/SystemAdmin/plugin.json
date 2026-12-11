@@ -1,6 +1,6 @@
 {
     "name": "system-admin",
-    "version": "2.9.9",
+    "version": "2.9.10",
     "description": "Painel de controle central para gerenciar plugins e configurações do Kernel.",
     "author": "Kernel",
     "core": true,

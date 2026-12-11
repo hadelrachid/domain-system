@@ -1,6 +1,6 @@
 {
     "name": "installer",
-    "version": "2.9.9",
+    "version": "2.9.10",
     "description": "System Setup Wizard for initial Hostinger/VPS configuration.",
     "namespace": "DomainSystem\\Plugins\\installer\\",
     "entrypoint": "Plugin",

@@ -460,14 +460,19 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
             }
 
             $ch = curl_init($url);
-            curl_setopt_array($ch, [
+            $curlOpts = [
                 CURLOPT_FILE           => $fp,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_TIMEOUT        => 90,
                 CURLOPT_CONNECTTIMEOUT => 10,
-                CURLOPT_USERAGENT      => 'DomainSystem-ThemeUpdater/2.8',
+                CURLOPT_USERAGENT      => 'DomainSystem-ThemeUpdater/2.9',
                 CURLOPT_SSL_VERIFYPEER => true,
-            ]);
+            ];
+            if (defined('CURLPROTO_HTTPS')) {
+                $curlOpts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
+                $curlOpts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTPS;
+            }
+            curl_setopt_array($ch, $curlOpts);
 
             $success = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);

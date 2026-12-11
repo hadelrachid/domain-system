@@ -50,8 +50,15 @@ class OsRuntime implements OsRuntimeInterface
             throw new Exception("Auditoria de Segurança (Bloqueio): O plugin tentou acessar o Link '{$linkName}', mas não o requisitou durante a Fase de Registro.");
         }
 
-        if ($isOptional && !$this->linkRegistry->hasLink($linkName)) {
-            return null;
+        if ($isOptional) {
+            if (!$this->linkRegistry->hasLink($linkName)) {
+                return null;
+            }
+            try {
+                return $this->linkRegistry->resolve($linkName);
+            } catch (\Throwable) {
+                return null;
+            }
         }
 
         return $this->linkRegistry->resolve($linkName);
