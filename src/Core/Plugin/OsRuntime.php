@@ -125,20 +125,37 @@ class OsRuntime implements OsRuntimeInterface
         return $this->container->make($normalized);
     }
 
-    /** Plugins oficiais Core Ring 2 autorizados a implementar contratos em DomainSystem\Core\Contracts\* */
-    private const CORE_RING2_PLUGINS = [
+    /** Plugins oficiais de plataforma (Ring 2) autorizados a implementar contratos de extensão do Core */
+    private const PLATFORM_RING2_PLUGINS = [
         'domainsystem\\plugins\\pages\\',
         'domainsystem\\plugins\\settings\\',
         'domainsystem\\plugins\\cookie_consent\\',
         'domainsystem\\plugins\\nobreak_shield\\',
         'domainsystem\\plugins\\visual_themes\\',
+        'domainsystem\\plugins\\flextheme\\',
+        'domainsystem\\plugins\\seo\\',
+        'domainsystem\\plugins\\marketplace\\',
+    ];
+
+    /** Contratos críticos do Kernel que NENHUM plugin (Ring 2 ou Ring 3) pode sobrescrever via bind/singleton */
+    private const PROTECTED_CORE_CONTRACTS = [
+        'domainsystem\\core\\contracts\\containerinterface',
+        'domainsystem\\core\\contracts\\sessionmanagerinterface',
+        'domainsystem\\core\\contracts\\authserviceinterface',
+        'domainsystem\\core\\contracts\\accesscontrolinterface',
+        'domainsystem\\core\\contracts\\eventdispatcherinterface',
+        'domainsystem\\core\\contracts\\databaseconnectioninterface',
+        'domainsystem\\core\\contracts\\jsonstoreinterface',
+        'domainsystem\\core\\contracts\\osruntimeinterface',
+        'domainsystem\\core\\contracts\\osconnectorinterface',
     ];
 
     /**
      * Barreira de isolamento Ring 3 case-insensitive: impede sobrescrita ou acesso direto
      * ao núcleo (`DomainSystem\Core\*`), SystemApps ou namespaces de outros plugins.
      * SystemApps Ring 1 (`DomainSystem\SystemApps\*`) preservam permissão de registrar contratos do Core,
-     * e plugins Core Ring 2 (`pages`, `settings`, etc.) podem registrar interfaces em `DomainSystem\Core\Contracts\*`.
+     * e plugins oficiais de plataforma (Ring 2) podem registrar contratos de extensão não-críticos
+     * em `DomainSystem\Core\Contracts\*` e `DomainSystem\Core\Theme\Parts\Contracts\*`.
      */
     private function assertPluginNamespaceBoundary(string $class, string $operation, bool $enforceWhenEmptyNamespace): string
     {
@@ -161,8 +178,15 @@ class OsRuntime implements OsRuntimeInterface
             return $normalized;
         }
 
-        $isCoreRingTwoPlugin = $ownPrefix !== '' && in_array($ownPrefix, self::CORE_RING2_PLUGINS, true);
-        if ($isCoreRingTwoPlugin && !$enforceWhenEmptyNamespace && str_starts_with($lower, 'domainsystem\\core\\contracts\\')) {
+        $isPlatformRingTwo = $ownPrefix !== '' && in_array($ownPrefix, self::PLATFORM_RING2_PLUGINS, true);
+        $isExtensibleCoreContract = str_starts_with($lower, 'domainsystem\\core\\contracts\\')
+            || str_starts_with($lower, 'domainsystem\\core\\theme\\parts\\contracts\\');
+        if (
+            $isPlatformRingTwo
+            && !$enforceWhenEmptyNamespace
+            && $isExtensibleCoreContract
+            && !in_array($lower, self::PROTECTED_CORE_CONTRACTS, true)
+        ) {
             return $normalized;
         }
 

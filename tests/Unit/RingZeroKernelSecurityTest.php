@@ -175,6 +175,25 @@ final class RingZeroKernelSecurityTest extends TestCase
         }
         $this->assertTrue($blockedCoreConcrete);
 
+        // 1d. Plugin de plataforma ('flextheme') PODE registrar contratos de Tema/Parts, mas NÃO SessionManagerInterface
+        $flexRuntime = new OsRuntime(
+            $container,
+            new OsConnector('flextheme'),
+            new LinkRegistry($container),
+            $events,
+            'DomainSystem\\Plugins\\flextheme\\'
+        );
+        $flexRuntime->singleton(\DomainSystem\Core\Theme\Parts\Contracts\PublicUrlResolverInterface::class, static fn () => new \stdClass());
+        $this->assertTrue($container->has(\DomainSystem\Core\Theme\Parts\Contracts\PublicUrlResolverInterface::class));
+
+        $blockedProtectedContract = false;
+        try {
+            $flexRuntime->singleton(\DomainSystem\Core\Contracts\SessionManagerInterface::class, static fn () => new \stdClass());
+        } catch (Exception $e) {
+            $blockedProtectedContract = str_contains($e->getMessage(), 'Auditoria de Seguranca');
+        }
+        $this->assertTrue($blockedProtectedContract);
+
         // 2. singleton() em outro plugin bloqueado
         $blockedSingleton = false;
         try {
