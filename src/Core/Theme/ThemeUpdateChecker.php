@@ -244,25 +244,27 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
     }
 
     /**
-     * Resolve a URL de download priorizando o repositório dedicado do tema
-     * (ex: hadelrachid/rachidd_store) em vez do intermediário.
+     * Resolve a URL de download respeitando primeiro o `download_url` assinado no catálogo
+     * (`marketplace.json`), para garantir paridade exata com o `sha256` informado no mesmo manifesto.
+     * Usa o repositório dedicado apenas como fallback quando não houver `download_url`.
      */
     public function resolveDownloadUrl(string $folder, array $remoteInfo, ?array $localMeta = null): string
     {
-        $rawUrl = (string)($remoteInfo['download_url'] ?? '');
-        $repoUrl = (string)($remoteInfo['repository'] ?? ($localMeta['repository'] ?? ''));
+        $rawUrl = trim((string)($remoteInfo['download_url'] ?? ''));
+        if ($rawUrl !== '') {
+            return $rawUrl;
+        }
 
-        // Se o tema declarar repositório próprio (ex: https://github.com/hadelrachid/rachidd_store)
-        if (!empty($repoUrl)) {
+        $repoUrl = trim((string)($remoteInfo['repository'] ?? ($localMeta['repository'] ?? '')));
+        if ($repoUrl !== '') {
             return rtrim($repoUrl, '/') . "/releases/latest/download/{$folder}.zip";
         }
 
-        // Se o tema for rachidd_store e a URL apontar para o antigo agregador, normaliza
         if ($folder === 'rachidd_store') {
             return "https://github.com/hadelrachid/rachidd_store/releases/latest/download/rachidd_store.zip";
         }
 
-        return $rawUrl;
+        return '';
     }
 
     /**

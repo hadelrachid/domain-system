@@ -83,17 +83,22 @@ class ThemeUpdateCheckerTest extends TestCase
     {
         $checker = new ThemeUpdateChecker($this->tempDir);
 
-        // Caso 1: repositório dedicado explícito em remoteInfo
+        // Caso 1: sem download_url explícito, usa repositório dedicado em remoteInfo
         $url1 = $checker->resolveDownloadUrl('custom_theme', [
             'repository' => 'https://github.com/outro_autor/custom_theme'
         ]);
         $this->assertSame('https://github.com/outro_autor/custom_theme/releases/latest/download/custom_theme.zip', $url1);
 
-        // Caso 2: tema rachidd_store mesmo sem repositório explícito deve apontar para seu próprio repo
+        // Caso 2: quando o catálogo (marketplace.json) fornece download_url assinado junto ao sha256,
+        // respeita exatamente essa URL para não quebrar a validação de integridade SHA-256
         $url2 = $checker->resolveDownloadUrl('rachidd_store', [
             'download_url' => 'https://github.com/hadelrachid/domain-system-themes/releases/latest/download/rachidd_store.zip'
         ]);
-        $this->assertSame('https://github.com/hadelrachid/rachidd_store/releases/latest/download/rachidd_store.zip', $url2);
+        $this->assertSame('https://github.com/hadelrachid/domain-system-themes/releases/latest/download/rachidd_store.zip', $url2);
+
+        // Caso 3: rachidd_store sem download_url no catálogo cai no fallback do repositório dedicado
+        $url3 = $checker->resolveDownloadUrl('rachidd_store', []);
+        $this->assertSame('https://github.com/hadelrachid/rachidd_store/releases/latest/download/rachidd_store.zip', $url3);
     }
 
     public function testCheckForUpdatesReportsNoUpdateWhenVersionsMatch(): void
