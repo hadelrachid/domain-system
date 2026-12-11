@@ -1,4 +1,4 @@
-# Roteiro de Desenvolvimento — Domain System (v2.9.3)
+# Roteiro de Desenvolvimento — Domain System (v2.9.5)
 
 Este documento acompanha passo a passo o crescimento do **Domain System**. Nosso objetivo é simples: manter o sistema leve, modular, fácil de entender e coberto por testes automatizados em PHP 8.2+.
 
@@ -84,12 +84,22 @@ Este documento acompanha passo a passo o crescimento do **Domain System**. Nosso
 
 ---
 
-## 🔵 Etapa 8: Próximos Passos (Planejamento Futuro)
+## 🟢 Etapa 8: Blindagem Ring 0, Loja Híbrida (`OWN_*`), White-Label & Portal Editorial (Concluída na v2.9.5)
+
+- [x] **Blindagem do Núcleo Ring 0 (`v2.9.5`):** Auditoria em 2 ciclos cobrindo `ErrorRenderer`, `CsrfMiddleware`, `Request` (10 MB cap), `Router`, `CircuitBreaker` (anti-DoS), `Container` (anti-ciclo), `EventDispatcher` (limite de recursão) e `OsRuntime` (isolamento Ring 3).
+- [x] **Estoque Próprio Físico Híbrido (`DomainDrop v2.12.3`):** Cadastro de produtos próprios (`OWN_*`) convivendo com Dropshipping AliExpress, baixa automática de estoque no `payment.approved`, bloqueio de despacho AliExpress para `OWN_*` e controle de categorias visíveis na vitrine.
+- [x] **Google Merchant Listings & PageSpeed 100 (`SEO v2.9.16` + `RachidD Store v1.0.24`):** Schema.org com política de devolução CDC 7 dias, `OfferShippingDetails`, reviews reais e nota **100% Mobile / 100% Desktop** em produção.
+- [x] **White-Label & Portal Editorial (`Store Customizer v1.0.2`, `DropStore Theme v1.0.2`, `DomainBlog v1.1.1`):** Loja 100% personalizável e motor de blog/landing pages em blocos (OCP) com categorias, UTM automático e sitemap.
+- [x] **CI Paralela & Bumper Atômico (`tools/bump-version.php`):** **1.021 testes (6.493 asserções)** no PHPUnit rodando em 3 matrices paralelas no GitHub Actions.
+
+---
+
+## 🔵 Etapa 9: Próximos Passos (Planejamento Futuro)
 
 - [ ] **Integração Auto-Pay PayPal PJ no AliExpress:** Finalização da liquidação automática de ordens internacionais após aprovação cadastral da conta PJ.
-- [ ] **Estoque Próprio Nacional:** Possibilidade de mesclar produtos de estoque físico próprio com cálculo de frete dos Correios e Melhor Envio.
-- [ ] **Espaço de Dúvidas nas Aulas:** Fórum leve por aula para alunos tirarem dúvidas entre si e com o professor.
-- [ ] **Caderno de Anotações do Aluno:** Espaço para o estudante fazer anotações pessoais durante os vídeos.
+- [ ] **Cálculo de Frete Correios / Melhor Envio para Estoque Próprio (`OWN_*`):** Cotação dinâmica de PAC/SEDEX por CEP para itens físicos próprios.
+- [ ] **Hardening P1 de Cabeçalhos & Rate Limit:** `SecurityHeadersMiddleware`, `RateLimitMiddleware` nativo e validador estrito de host em `SafeRedirectValidator`.
+- [ ] **Espaço de Dúvidas & Caderno de Anotações no Academy LMS:** Fórum leve por aula e anotações pessoais durante os vídeos.
 
 ---
 

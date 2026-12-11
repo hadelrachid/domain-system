@@ -41,18 +41,24 @@ if ($currentQ !== '' || $currentSort !== '') {
 }
 
 // Fallback automático de OpenGraph / Twitter Cards para páginas que não definiram um card específico
-$defaultLogoAbs = rtrim($originUrl !== '' ? $originUrl : $baseUrl, '/') . '/assets/img/site-home/logo-lampada.svg';
+$assetOrigin = rtrim($originUrl !== '' ? $originUrl : $baseUrl, '/');
+$defaultLogoAbs = $assetOrigin . '/assets/img/site-home/logo-lampada.svg';
+$defaultOgImageAbs = $assetOrigin . '/assets/img/og-default.jpg';
 $hasSocialCard = method_exists($seo, 'hasSocialCard') ? (bool)$seo->hasSocialCard() : false;
 if (!$hasSocialCard) {
     $currentDesc = method_exists($seo, 'getDescription') ? (string)$seo->getDescription() : '';
     $seo->setSocialCard([
-        'type'        => 'website',
-        'locale'      => 'pt_BR',
-        'site_name'   => 'RachidD.com',
-        'title'       => $seo->getTitle(),
-        'description' => $currentDesc !== '' ? $currentDesc : 'Produtos selecionados com curadoria especializada na RachidD.com. Envio rastreado Brasil e Global e pagamento protegido.',
-        'url'         => $canonicalUrl,
-        'image'       => $defaultLogoAbs,
+        'type'         => 'website',
+        'locale'       => 'pt_BR',
+        'site_name'    => 'RachidD.com',
+        'title'        => $seo->getTitle(),
+        'description'  => $currentDesc !== '' ? $currentDesc : 'Produtos selecionados com curadoria especializada na RachidD.com. Envio rastreado Brasil e Global e pagamento protegido.',
+        'url'          => $canonicalUrl,
+        'image'        => $defaultOgImageAbs,
+        'image_type'   => 'image/jpeg',
+        'image_width'  => 1200,
+        'image_height' => 630,
+        'image_alt'    => 'RachidD.com — Curadoria Especializada & Ofertas Selecionadas',
     ]);
 }
 
@@ -91,11 +97,18 @@ $seo->enqueueCss($themeDir . '/assets/css/hero-stars.css')
     ->enqueueCss($themeDir . '/assets/css/theme-rachidd.css')
     ->enqueueJs($themeDir . '/assets/js/theme-rachidd.js');
 
-$googleFontsHref = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@600;700&display=swap';
+$googleFontsHref = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@600;700&display=optional';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+    <!-- Google Tag (GTM-M7G6LHQM) -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M7G6LHQM"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?= $seo->generateTags() ?>

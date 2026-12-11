@@ -1,3 +1,27 @@
+## 🚀 Domain-System OS v2.9.5 — Blindagem Ring 0 Kernel, CI Paralela, DomainDrop Híbrido (`OWN_*`), White-Label & DomainBlog Editorial
+
+A versão **v2.9.5** eleva a resiliência do núcleo (**Ring 0**) ao padrão corporativo após 2 ciclos completos de auditoria de segurança e expande o ecossistema com loja híbrida, white-label e portal editorial:
+
+---
+
+### 🛡️ 1. Blindagem do Núcleo Ring 0 (Segurança & Anti-Queda)
+- **`ErrorRenderer` & `ErrorHandler`:** Ocultação rigorosa de stack traces, arquivo e linha em produção (`APP_DEBUG=false`), escape XSS no nome de plugins desarmados, respostas `application/json` corretas em AJAX e `terminate=false` no shutdown.
+- **`CsrfMiddleware` & `Request`:** Rejeição de `$_GET['csrf_token']`, guarda `is_string()` contra array `csrf_token[]`, cap de 10 MB (`MAX_RAW_BODY_BYTES`) e decodificação JSON restrita a `Content-Type` JSON.
+- **`Router`, `Container`, `EventDispatcher` & `OsRuntime`:** Coerção segura de parâmetros escalares (`int`/`float`/`bool`), isolamento `try/catch` em `router.before_dispatch` (preservando `HttpResponseException` 301/302), proteção contra dependência circular no Container, limite de recursão (`MAX_RECURSION_DEPTH = 16`) no `EventDispatcher` e bloqueio de namespace case-insensitive no `OsRuntime` para plugins Ring 3.
+- **`CircuitBreaker` & `HttpKernel`:** Remoção de regex sobre `$e->getMessage()` (fim de DoS por desarme remoto), persistência atômica em `config/disarmed.json` e proteção anti-lockout no `HttpKernel`.
+
+### ⚡ 2. Otimização de CI & Ferramenta Atômica de Versão
+- **CI Paralela em 3 Matrices (`.github/workflows/tests.yml`):** Execução paralela de `Unit`, `Plugins` e `Integration/Architecture/Regression` com cache de Composer (`actions/cache@v4`) e cancelamento automático de execuções obsoletas.
+- **Bumper Atômico (`tools/bump-version.php`):** Valida (`--check`) e sincroniza atomicamente `DS_VERSION` (`bootstrap.php`), `composer.json` e todos os 12 manifestos Core `plugin.json`.
+
+### 🧩 3. Evolução do Ecossistema (3 Pilares)
+- **DomainDrop (`v2.12.3`):** Suporte híbrido a **Produtos Físicos de Estoque Próprio (`OWN_*`)** com baixa automática no `payment.approved`, controle de categorias visíveis na vitrine e Schema.org Google Merchant Listings completo (`seo v2.9.16`).
+- **Store Customizer (`v1.0.2`) + DropStore Theme (`v1.0.2`):** Arquitetura White-Label desacoplada com Light/Dark, PageSpeed 100 e zero marca fixa.
+- **DomainBlog (`v1.1.1`):** Portal Editorial Magazine com Categorias (`/blog/categoria/{slug}`), Editor em Blocos (OCP + hook `domain_blog.blocks.register`), UTM com preservação de `#fragment`, Schema.org (`Article`/`FAQPage`) e blindagem completa contra XSS/HY093.
+- **Suíte PHPUnit:** **1.021 testes (6.493 asserções)** com **0 falhas e 0 erros**; PageSpeed em produção **100% Mobile / 100% Desktop**.
+
+---
+
 ## 🚀 Domain-System OS v2.9.4 — DomainMarketplace v1.0.1 Embutido + Tema RachidD Store v1.0.5 Desacoplado
 
 A versão **v2.9.4** aprimora radicalmente a experiência de primeira instalação (*Out-of-the-Box*) do Domain-System OS:

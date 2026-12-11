@@ -1,6 +1,6 @@
-# 📚 Documentação do Domain System (v2.9.3)
+# 📚 Documentação do Domain System (v2.9.5)
 
-Bem-vindo à documentação do **Domain System**. Aqui você encontra explicações práticas sobre a arquitetura do sistema, guias de criação de plugins e temas, histórico de versões e funcionamento dos módulos principais (como o **DomainDrop `v2.10.21`**, o **DomainCommerce `v2.8.8`** e o **Academy LMS `v2.8.6`**).
+Bem-vindo à documentação do **Domain System**. Aqui você encontra explicações práticas sobre a arquitetura do sistema, guias de criação de plugins e temas, histórico de versões e funcionamento dos módulos principais (como o **DomainDrop `v2.12.3`**, o **DomainCommerce `v2.10.7`**, o **DomainBlog `v1.1.1`**, o **Store Customizer `v1.0.2`** e o **Academy LMS `v2.8.6`**).
 
 ---
 

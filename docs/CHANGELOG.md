@@ -8,6 +8,27 @@ e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 ---
 [ 🇺🇸 Read in English ](CHANGELOG-en.md)
 
+## [2.9.5] - 2026-12-10
+### Security & Core Ring 0
+- **Auditoria Ring 0 (2 Ciclos completos):**
+  - `ErrorRenderer` / `ErrorHandler`: ocultação de stack trace/arquivo/linha em produção (`APP_DEBUG=false`), escape XSS de nomes de plugins e respostas JSON em AJAX.
+  - `CsrfMiddleware` / `Request`: rejeição de `$_GET['csrf_token']`, proteção `is_string()` contra array `csrf_token[]`, cap de 10 MB (`MAX_RAW_BODY_BYTES`) e decodificação JSON restrita a `Content-Type` JSON.
+  - `Router`, `Container`, `EventDispatcher`, `OsRuntime`, `CircuitBreaker` e `HttpKernel`: coerção tipada de parâmetros de rota, isolamento de `router.before_dispatch`, proteção contra dependência circular no Container, limite de recursão (`MAX_RECURSION_DEPTH = 16`), isolamento case-insensitive de plugins Ring 3 e remoção de regex sobre `$e->getMessage()` (anti-DoS).
+- **Ferramenta Atômica de Versão & CI Paralela:**
+  - Adicionado `tools/bump-version.php` (`--check` / `X.Y.Z`) sincronizando `bootstrap.php`, `composer.json` e todos os 12 manifestos Core `plugin.json`.
+  - GitHub Actions otimizado com 3 matrices paralelas (`Unit`, `Plugins`, `Integration,Architecture,Regression`) + cache Composer.
+
+### Added (Ecossistema 3 Pilares)
+- **DomainDrop (`v2.12.3`):** Estoque Próprio Físico Híbrido (`OWN_*`), baixa automática de estoque no `payment.approved`, controle de categorias visíveis na vitrine e conformidade total Google Merchant Listings (`seo v2.9.16`).
+- **DomainBlog (`v1.1.1`):** Portal Editorial Magazine com Categorias (`/blog/categoria/{slug}`), Editor em Blocos OCP + hook `domain_blog.blocks.register`, UTM preservando `#fragment`, Schema.org (`Article`/`FAQPage`) e blindagem completa contra XSS/HY093.
+- **Store Customizer (`v1.0.2`) & DropStore Theme (`v1.0.2`):** Arquitetura White-Label desacoplada com Light/Dark e integração nativa com `FlexTheme` e `DomainDrop`.
+- **Qualidade & Performance:** **1.021 testes (6.493 asserções)** no PHPUnit e **100% Mobile / 100% Desktop** no Google PageSpeed Insights (`rachidd_store v1.0.24`).
+
+## [2.9.4] - 2026-12-06
+### Added
+- **DomainMarketplace (`v1.0.1`) embutido e ativo por padrão** na instalação limpa do Core OS com verificação criptográfica SHA-256.
+- Desacoplamento de `rachidd_store` para boot limpo sem `domain_drop` instalado.
+
 ## [2.9.3] - 2026-11-30
 ### Added
 - **DomainDrop (`v2.10.21`) — Variações Elétricas, SEO, Abas Markdown & UX Moderna:**

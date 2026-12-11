@@ -372,10 +372,64 @@
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initDeclarativeCountdowns);
-    } else {
+    function initHeaderChipsCarousel() {
+        var track = document.getElementById('headerQuickChipsTrack');
+        var leftBtn = document.getElementById('btnChipsScrollLeft');
+        var rightBtn = document.getElementById('btnChipsScrollRight');
+        if (!track || !leftBtn || !rightBtn) return;
+
+        function updateArrowState() {
+            var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+            leftBtn.disabled = track.scrollLeft <= 2;
+            rightBtn.disabled = track.scrollLeft >= (maxScroll - 2);
+            var hasOverflow = maxScroll > 4;
+            leftBtn.style.visibility = hasOverflow ? 'visible' : 'hidden';
+            rightBtn.style.visibility = hasOverflow ? 'visible' : 'hidden';
+        }
+
+        leftBtn.addEventListener('click', function() {
+            track.scrollBy({ left: -240, behavior: 'smooth' });
+        });
+        rightBtn.addEventListener('click', function() {
+            track.scrollBy({ left: 240, behavior: 'smooth' });
+        });
+        track.addEventListener('scroll', updateArrowState, { passive: true });
+        window.addEventListener('resize', updateArrowState);
+        updateArrowState();
+    }
+
+    window.refreshHeaderCartBadge = function() {
+        var b1 = document.getElementById('headerCartBadge');
+        var b2 = document.getElementById('drawerCartBadge');
+        if (!b1 && !b2) return;
+        var base = ((document.body && document.body.dataset && document.body.dataset.baseUrl) || window.RACHIDD_BASE_URL || '').replace(/\/+$/, '');
+        fetch(base + '/api/cart', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var count = (data && data.cart && data.cart.total_quantity) ? parseInt(data.cart.total_quantity, 10) : 0;
+                [b1, b2].forEach(function(el) {
+                    if (!el) return;
+                    if (count > 0) {
+                        el.textContent = String(count);
+                        el.style.display = 'inline-flex';
+                    } else {
+                        el.style.display = 'none';
+                    }
+                });
+            })
+            .catch(function() {});
+    };
+
+    function bootThemeEnhancements() {
         initDeclarativeCountdowns();
+        initHeaderChipsCarousel();
+        window.refreshHeaderCartBadge();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootThemeEnhancements);
+    } else {
+        bootThemeEnhancements();
     }
 
 })();

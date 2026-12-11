@@ -1,4 +1,4 @@
-# Domain System (v2.9.4)
+# Domain System (v2.9.5)
 
 > **Um sistema web completo, ultraleve (~30 MB) e muito rápido feito em PHP 8.2 puro — sem frameworks pesados e sem dependências desnecessárias.**
 
@@ -17,17 +17,19 @@ Aqui não tem inchaço. Nada de instalar dezenas de bibliotecas pesadas de terce
 Para manter o sistema leve, modular e rápido de clonar no GitHub, organizamos o projeto em três pilares independentes e complementares:
 
 1. **O Núcleo (Domain-System Cockpit OS — Este Repositório):**  
-   É o alicerce do sistema. Contém o motor central (Kernel), o painel administrativo (CockPit), o sistema de usuários, segurança contra falhas (Disjuntor / Circuit Breaker), a **Loja Oficial Integrada ([DomainMarketplace `v1.0.1`](https://github.com/hadelrachid/marketplace)) já embutida e ativa por padrão** e extensões de amostragem (`clock_widget`, `radio_online`, `seo v2.9.14` e o motor visual `flextheme v2.8.11` com o tema `rachidd_store v1.0.18`). É enxuto, rápido de clonar e resiliente.
+   É o alicerce do sistema (`v2.9.5` com Kernel Ring 0 blindado contra XSS, DoS, circular DI, recursão infinita de eventos e vazamento de stack em produção). Contém o motor central (Kernel), o painel administrativo (CockPit), o sistema de usuários, segurança contra falhas (Disjuntor / Circuit Breaker), a **Loja Oficial Integrada ([DomainMarketplace `v1.0.2`](https://github.com/hadelrachid/marketplace)) já embutida e ativa por padrão** e extensões de amostragem (`clock_widget`, `radio_online`, `seo v2.9.16` e o motor visual `flextheme v2.8.14` com o tema `rachidd_store v1.0.24`). É enxuto, rápido de clonar e resiliente.
 2. **O Hub de Plugins ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
    O diretório central e intermediário de catálogo que alimenta o **DomainMarketplace** e direciona para os repositórios dedicados de cada módulo de negócio (**todos estáveis e homologados**):
-   * **[DomainMarketplace (`v1.0.1`)](https://github.com/hadelrachid/marketplace):** Loja oficial de Plugins e Temas integrada ao CockPit (já embutida na `v2.9.4`) com busca, instalação em 1 clique, verificação criptográfica estrita SHA-256 e resolução automática de dependências.
-   * **[DomainDrop (`v2.11.11`)](https://github.com/hadelrachid/domain_drop):** Motor autônomo de dropshipping com API oficial do AliExpress (OAuth2 + sincronização oficial de preços 24h sem scraping + fila de atualização em 1 clique), descontos promocionais "De / Por" (`-X% OFF` + `Poupe R$`), disputas em 2 pernas + logística reversa (RMA), reembolso 1-clique via Mercado Pago, arquitetura SOLID (`ProductAssemblyLine` + controladores SRP), variações elétricas/tamanhos/cores e `MessageToast`.
+   * **[DomainMarketplace (`v1.0.2`)](https://github.com/hadelrachid/marketplace):** Loja oficial de Plugins e Temas integrada ao CockPit com busca, instalação em 1 clique, verificação criptográfica estrita SHA-256 e resolução automática de dependências.
+   * **[DomainDrop (`v2.12.3`)](https://github.com/hadelrachid/domain_drop):** Motor híbrido de **Dropshipping AliExpress + Estoque Próprio Físico (`OWN_*`)** com OAuth2 + sincronização oficial de preços 24h, controle de categorias visíveis na vitrine, baixa automática de estoque próprio no `payment.approved`, Schema.org Google Merchant Listings (política de devolução CDC 7 dias + frete + reviews reais), descontos "De / Por", disputas/RMA e arquitetura SOLID.
    * **[DomainCommerce (`v2.10.7`)](https://github.com/hadelrachid/commerce):** Checkout desacoplado multigateway com Pix instantâneo, cartão até 12x via Mercado Pago (webhook absoluto + Refunds API 1-clique + ledger transacional `commerce_refunds` com `FOR UPDATE` e idempotência), InfinitePay, PayPal Orders v2 e Stripe (`rk_live_` + SSL estrito), alertas por e-mail com teste SMTP ao vivo e Outbox/Reconciler atômico.
+   * **[DomainBlog (`v1.1.1`)](https://github.com/hadelrachid/domain_blog):** Portal Editorial Magazine, Reviews e Landing Pages em Blocos (OCP) com Categorias dedicadas (`/blog/categoria/{slug}`), Cards de Oferta com UTM automático (preservando `#fragment`), Schema.org (`Article`/`WebPage` + `FAQPage`), tempo de leitura, artigos relacionados, sitemap automático e hook `domain_blog.blocks.register`.
+   * **[Store Customizer (`v1.0.2`)](https://github.com/hadelrachid/store_customizer):** Customizador White-Label SOLID para lojas desacopladas (logo, cores Light/Dark, header, menus, footer e redes sociais) integrado ao `FlexTheme` e `DropStore Theme`.
    * **[Dropship Sandbox (`v1.1.1`)](https://github.com/hadelrachid/dropship_sandbox):** Disjuntor paralelo de homologação para `DomainDrop` + `DomainCommerce` com modos explícitos `SANDBOX_FULL` (zero cobrança real) e `LIVE_PAYMENT_TEST` (teto R$ 5,00), trava `flock` e isolamento total de itens `SANDBOX_*`.
    * **[Academy LMS (`v2.8.6`)](https://github.com/hadelrachid/academy):** Escola online completa com área de membros, progresso do aluno e emissão de certificados.
-   * **Outros módulos dedicados:** [SEO & Engine (`v2.9.14`)](https://github.com/hadelrachid/seo), [Analytics Privado (`v2.8.6`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.11`)](https://github.com/hadelrachid/flextheme), etc.
+   * **Outros módulos dedicados:** [SEO & Engine (`v2.9.16`)](https://github.com/hadelrachid/seo), [Analytics Privado (`v2.8.6`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.14`)](https://github.com/hadelrachid/flextheme), etc.
 3. **O Hub de Temas ([domain-system-themes](https://github.com/hadelrachid/domain-system-themes)):**  
-   O marketplace e catálogo aberto de vitrines visuais, permitindo que a comunidade e desenvolvedores terceiros hospedem temas em seus próprios repositórios no GitHub, como o tema oficial de dropshipping **[RachidD Store (`v1.0.18`)](https://github.com/hadelrachid/rachidd_store)**.
+   O marketplace e catálogo aberto de vitrines visuais, permitindo que a comunidade e desenvolvedores terceiros hospedem temas em seus próprios repositórios no GitHub, como os temas oficiais **[RachidD Store (`v1.0.24`)](https://github.com/hadelrachid/rachidd_store)** e **[DropStore Theme (`v1.0.2`)](https://github.com/hadelrachid/dropstore_theme)** (White-Label 100% configurável via `Store Customizer`).
 
 Você escolhe o que precisa e instala ou atualiza com 1 clique direto pelo painel de controle. Sem mexer em linha de comando se não quiser.
 
@@ -35,7 +37,7 @@ Você escolhe o que precisa e instala ou atualiza com 1 clique direto pelo paine
 
 ## 🤝 Preciso da sua ajuda: Junte-se ao projeto!
 
-Como programo sozinho a maior parte do tempo, uso inteligências artificiais como assistentes de bancada para varrer o código atrás de detalhes que os olhos cansam de ver. Hoje o projeto já conta com uma suíte sólida de **988 testes automatizados no PHPUnit (6.252+ asserções)** e desempenho medido em produção de **100/100/100/100 + 2/2 no Mobile e 100 no Desktop** no Google PageSpeed Insights.
+Como programo sozinho a maior parte do tempo, uso inteligências artificiais como assistentes de bancada para varrer o código atrás de detalhes que os olhos cansam de ver. Hoje o projeto já conta com uma suíte sólida de **1.021 testes automatizados no PHPUnit (6.493+ asserções)** rodando em CI paralela (3 matrices no GitHub Actions) e desempenho medido em produção de **100/100/100/100 + 2/2 no Mobile e 100 no Desktop** no Google PageSpeed Insights.
 
 Mas convenhamos: **código bom de verdade precisa de gente de verdade.** Nada substitui o olhar crítico, a malícia de segurança e a experiência de desenvolvedores humanos.
 
@@ -54,8 +56,8 @@ Se você gosta de software enxuto e quer construir algo bacana em conjunto, seu 
 
 ## 💡 O que o Cockpit já entrega pronto
 
-* **Marketplace Integrado (`DomainMarketplace v1.0.1`):**  
-  Já vem embutido e ativo desde a primeira instalação! Pesquise e instale plugins (`DomainCommerce`, `DomainDrop`, `SEO`, `Academy`) e temas em 1 clique direto no CockPit, com verificação criptográfica SHA-256 e resolução automática de dependências.
+* **Marketplace Integrado (`DomainMarketplace v1.0.2`):**  
+  Já vem embutido e ativo desde a primeira instalação! Pesquise e instale plugins (`DomainCommerce`, `DomainDrop`, `DomainBlog`, `Store Customizer`, `SEO`, `Academy`) e temas (`RachidD Store`, `DropStore Theme`) em 1 clique direto no CockPit, com verificação criptográfica SHA-256 e resolução automática de dependências.
 * **Painel Administrativo com Notificações:**  
   O sininho no canto superior avisa sempre que houver novidades ou novas versões de plugins e temas no GitHub.
 * **Atualizador de Plugins e Temas em 1 Clique (Estilo WordPress):**  
@@ -73,7 +75,7 @@ Se você gosta de software enxuto e quer construir algo bacana em conjunto, seu 
 
 * **Linguagem:** PHP 8.2 ou superior.
 * **Banco de Dados:** Funciona perfeitamente com **SQLite** (já vem pronto de fábrica, sem precisar instalar nada) ou **MySQL/MariaDB**.
-* **Testes Automatizados:** **988 testes (6.252+ asserções)** no PHPUnit cobrindo segurança, roteamento, pagamentos, reembolsos, SOLID e lifecycle.
+* **Testes Automatizados:** **1.021 testes (6.493+ asserções)** no PHPUnit cobrindo Ring 0 Kernel, segurança, roteamento, pagamentos, reembolsos, blog, SOLID e lifecycle.
 * **Performance em Produção (PageSpeed Insights — 08/12/2026):** **100% Mobile** (100/100/100/100 + 2/2) / **100% Desktop**.
 * **Zero Frameworks Pesados:** Apenas PHP puro e extensões padrão (`pdo`, `mbstring`, `zip`, `curl`, `openssl`).
 

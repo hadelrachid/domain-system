@@ -1,4 +1,4 @@
-# 📚 Wiki Oficial do Domain System (v2.9.3)
+# 📚 Wiki Oficial do Domain System (v2.9.5)
 
 > 🇧🇷 [Ler em Português](#-visão-geral-e-boas-vindas) | 🇺🇸 [Read in English](#-english-overview--welcome)  
 > 🌐 **Documentação Online:** [https://hadelrachid.github.io/domain-system/](https://hadelrachid.github.io/domain-system/)  
@@ -23,15 +23,15 @@ Para manter tudo rápido, fácil de atualizar e sem misturar as coisas, dividimo
 1. **O Núcleo (Domain-System Cockpit OS):**  
    O alicerce da casa. Contém o motor central (rotas, injeção de dependências, segurança e painel administrativo).
 2. **Plugins Agregados ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
-   Onde moram os módulos de aplicação (**todos estáveis e homologados**), como o **DomainDrop (`v2.10.21`)** (dropshipping AliExpress com arquitetura SOLID), o **DomainCommerce (`v2.8.8`)** (pagamentos Mercado Pago Pix/Cartão, PayPal e Stripe) e o **Academy LMS (`v2.8.6`)** (cursos e aulas). Você instala e atualiza com 1 clique direto pelo painel de controle.
+   Onde moram os módulos de aplicação (**todos estáveis e homologados**), como o **DomainDrop (`v2.12.3`)** (dropshipping AliExpress + estoque próprio físico `OWN_*`), **DomainCommerce (`v2.10.7`)** (Pix, Mercado Pago, PayPal e Stripe), **DomainBlog (`v1.1.1`)** (portal editorial em blocos OCP com categorias e UTM), **Store Customizer (`v1.0.2`)** (white-label), **SEO (`v2.9.16`)**, **DomainMarketplace (`v1.0.2`)** e **Academy LMS (`v2.8.6`)**. Você instala e atualiza com 1 clique direto pelo painel de controle.
 3. **Temas ([domain-system-themes](https://github.com/hadelrachid/domain-system-themes)):**  
-   Onde ficam os visuais prontos, como o tema oficial **RachidD Store** v1.0.0.
+   Onde ficam os visuais prontos, como o tema oficial **RachidD Store (`v1.0.24`)** e o tema White-Label **DropStore Theme (`v1.0.2`)**.
 
 ---
 
 ## 🤝 O Papel da I.A. e o Chamado à Comunidade
 
-Como programo sozinho na maior parte do tempo, uso inteligências artificiais como assistentes de bancada para caçar falhas de lógica, riscos de concorrência e brechas de segurança. Hoje o sistema conta com **827 testes automatizados no PHPUnit** e desempenho medido em produção de **97% no Mobile e 94% no Desktop** no Google PageSpeed Insights.
+Como programo sozinho na maior parte do tempo, uso inteligências artificiais como assistentes de bancada para caçar falhas de lógica, riscos de concorrência e brechas de segurança. Hoje o sistema conta com **1.021 testes automatizados no PHPUnit (6.493+ asserções)** e desempenho medido em produção de **100% no Mobile e 100% no Desktop** no Google PageSpeed Insights.
 
 Ainda assim, **nada substitui o olhar atento, o bom senso e a bagagem de programadores humanos reais**.
 

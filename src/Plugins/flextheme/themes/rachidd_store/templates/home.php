@@ -201,8 +201,8 @@ $renderHomeCard = static function (array $card) use ($baseUrl, $renderBrFlag): s
 
     <div class="container" style="position: relative; z-index: 2;">
         <!-- Lâmpada Mágica Flutuante com Fumaça Mística -->
-        <div class="hero-lamp-wrap" style="margin-bottom: 20px; display: inline-block; filter: drop-shadow(0 0 24px rgba(212,175,55,0.6)); animation: floatLamp 3s ease-in-out infinite;">
-            <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="Lâmpada Mágica de Aladim RachidD" width="120" height="100" fetchpriority="high" style="height: 100px; width: auto; display: block;">
+        <div class="hero-lamp-wrap" style="width: 100px; height: 100px; margin: 0 auto 20px auto; display: inline-block; filter: drop-shadow(0 0 24px rgba(212,175,55,0.6)); animation: floatLamp 3s ease-in-out infinite;">
+            <img src="<?= $baseUrl ?>/assets/img/site-home/logo-lampada.svg" alt="Lâmpada Mágica de Aladim RachidD" width="100" height="100" fetchpriority="high" decoding="async" style="width: 100px; height: 100px; aspect-ratio: 1 / 1; display: block;">
         </div>
 
         <div style="display: inline-block; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.35); padding: 6px 18px; border-radius: 50px; margin-bottom: 18px;">
@@ -231,23 +231,34 @@ $renderHomeCard = static function (array $card) use ($baseUrl, $renderBrFlag): s
             </a>
         </div>
 
-        <!-- Trust Stats (Mil e Uma Noites) -->
-        <div style="display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; padding-top: 25px; border-top: 1px solid rgba(255,255,255,0.08); max-width: 840px; margin: 0 auto;">
-            <div>
-                <div style="font-size: 24px; font-weight: 800; color: #F0D060;">Curadoria</div>
-                <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase;">Fornecedores Parceiros</div>
-            </div>
-            <div style="opacity: 0.3; align-self: center;">|</div>
-            <div>
-                <div style="font-size: 24px; font-weight: 800; color: #F0D060;">Compra Protegida</div>
-                <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase;">Pix, Cartão, Stripe &amp; PayPal</div>
-            </div>
-            <div style="opacity: 0.3; align-self: center;">|</div>
-            <div>
-                <div style="font-size: 24px; font-weight: 800; color: #F0D060; display: inline-flex; align-items: center; gap: 8px;">
-                    <?= $renderBrFlag(26, 18) ?> Brasil &amp; Global
+        <!-- Trust Stats (Cards Compactos Luxury Dark — 100% CSS, Zero CLS) -->
+        <div class="hero-trust-grid" aria-label="Diferenciais da loja RachidD.com">
+            <div class="hero-trust-card">
+                <div class="hero-trust-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#F0D060" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg>
                 </div>
-                <div style="font-size: 12px; color: #94a3b8; text-transform: uppercase;">Envio Direto Rastreado</div>
+                <div class="hero-trust-text">
+                    <div class="hero-trust-title">Curadoria</div>
+                    <div class="hero-trust-sub">Fornecedores Parceiros</div>
+                </div>
+            </div>
+            <div class="hero-trust-card">
+                <div class="hero-trust-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#F0D060" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <div class="hero-trust-text">
+                    <div class="hero-trust-title">Compra Protegida</div>
+                    <div class="hero-trust-sub">Pix, Cartão, Stripe &amp; PayPal</div>
+                </div>
+            </div>
+            <div class="hero-trust-card">
+                <div class="hero-trust-icon" aria-hidden="true">
+                    <?= $renderBrFlag(24, 16) ?>
+                </div>
+                <div class="hero-trust-text">
+                    <div class="hero-trust-title">Brasil &amp; Global</div>
+                    <div class="hero-trust-sub">Envio Direto Rastreado</div>
+                </div>
             </div>
         </div>
     </div>

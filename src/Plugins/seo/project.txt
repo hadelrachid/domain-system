@@ -1,0 +1,4376 @@
+/* ============================================================================ */
+/* PROJETO: seo
+/* DATA DE GERAÇÃO: 2026-12-02 21:51:24
+/* PERFIL DE EXPORTAÇÃO: AUDIT
+/* TOTAL DE ARQUIVOS CONSOLIDADOS: 36
+/* FERRAMENTA: Update-Project v1.2.0 (Codebase Context Packer & Auditor)
+/* FINALIDADE: Auditoria de código, revisão estática e contexto integral para IAs
+/* ---------------------------------------------------------------------------- */
+/* DIRETRIZES DE AUDITORIA PARA MODELOS DE IA (LLMs):
+/* 1. Analise exclusivamente as evidências presentes neste contexto consolidado.
+/* 2. Diferencie fatos comprovados no código de inferências ou suposições.
+/* 3. Se faltar contexto para confirmar uma tese, declare explicitamente a limitação.
+/* 4. Cite sempre os caminhos de arquivos e símbolos ao sustentar cada apontamento.
+/* ============================================================================ */
+
+/* ---------------------------------------------------------------------------- */
+/* ESTRUTURA DO PROJETO (ÁRVORE HIERÁRQUICA DE ARQUIVOS)
+/* ---------------------------------------------------------------------------- */
+
+📦 seo/
+├── 📁 Contracts/
+│   ├── 🐘 AssetCacheManagerInterface.php
+│   ├── 🐘 AssetMinifierInterface.php
+│   ├── 🐘 HtmlOptimizerInterface.php
+│   ├── 🐘 MerchantFeedGeneratorInterface.php
+│   ├── 🐘 PageSpeedAuditInterface.php
+│   ├── 🐘 PageSpeedAuditRepositoryInterface.php
+│   ├── 🐘 RedirectRepositoryInterface.php
+│   ├── 🐘 RedirectResolverInterface.php
+│   ├── 🐘 RobotsTxtGeneratorInterface.php
+│   ├── 🐘 SeoManagerInterface.php
+│   ├── 🐘 SitemapGeneratorInterface.php
+│   ├── 🐘 SocialCardMetaBuilderInterface.php
+│   └── 🐘 StructuredDataBuilderInterface.php
+├── 📁 Controllers/
+│   ├── 🐘 SeoAdminController.php
+│   ├── 🐘 SeoPublicFeedController.php
+│   └── 🐘 SeoRedirectAdminController.php
+├── 📁 manual/
+│   └── 🐘 module.php
+├── 📁 Middlewares/
+│   ├── 🐘 RedirectMiddleware.php
+│   └── 🐘 SeoMiddleware.php
+├── 📁 Repositories/
+│   ├── 🐘 PdoPageSpeedAuditRepository.php
+│   └── 🐘 PdoRedirectRepository.php
+├── 📁 Services/
+│   ├── 🐘 AssetCacheManager.php
+│   ├── 🐘 AssetPipeline.php
+│   ├── 🐘 GoogleMerchantFeedGenerator.php
+│   ├── 🐘 HtmlOptimizer.php
+│   ├── 🐘 NativeAssetMinifier.php
+│   ├── 🐘 PageSpeedAuditService.php
+│   ├── 🐘 RedirectResolver.php
+│   ├── 🐘 RobotsTxtGenerator.php
+│   ├── 🐘 SchemaOrgBuilder.php
+│   ├── 🐘 SeoManager.php
+│   ├── 🐘 SocialCardMetaBuilder.php
+│   └── 🐘 XmlSitemapGenerator.php
+├── 📁 views/
+│   └── 📁 admin/
+│       └── 🐘 performance.php
+├── 📋 plugin.json
+└── 🐘 Plugin.php
+
+/* ============================================================================ */
+/* CONTEÚDO DOS ARQUIVOS CONSOLIDADOS DO PROJETO
+/* ============================================================================ */
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/AssetCacheManagerInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato para gerenciamento seguro do cache de assets minificados (CSS/JS).
+ */
+interface AssetCacheManagerInterface
+{
+    /**
+     * Retorna métricas atuais do diretório de cache de assets.
+     *
+     * @return array{
+     *   directory: string,
+     *   exists: bool,
+     *   file_count: int,
+     *   total_bytes: int,
+     *   formatted_size: string
+     * }
+     */
+    public function getStats(): array;
+
+    /**
+     * Remove com segurança os arquivos de cache de assets (CSS/JS/map/gz/br)
+     * dentro do diretório autorizado, sem risco de Path Traversal.
+     *
+     * @return int Quantidade de arquivos removidos.
+     */
+    public function clearAll(): int;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/AssetMinifierInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+interface AssetMinifierInterface
+{
+    /**
+     * Minifica código CSS bruto.
+     */
+    public function minifyCss(string $css): string;
+
+    /**
+     * Minifica código JavaScript bruto.
+     */
+    public function minifyJs(string $js): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/HtmlOptimizerInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+interface HtmlOptimizerInterface
+{
+    /**
+     * Otimiza/Minifica um buffer HTML removendo espaços brancos desnecessários
+     * e comentários, reduzindo o tempo de download da página.
+     */
+    public function compressHtml(string $html): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/MerchantFeedGeneratorInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato para geração de XML RSS 2.0 compatível com Google Merchant Center (SRP).
+ */
+interface MerchantFeedGeneratorInterface
+{
+    /**
+     * Gera XML RSS 2.0 com namespace `g:` (http://base.google.com/ns/1.0).
+     *
+     * @param array<int, array<string, mixed>> $items
+     * @param array{title?: string, link?: string, description?: string} $channel
+     */
+    public function generateGoogleShoppingXml(array $items, array $channel = []): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/PageSpeedAuditInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato oficial para auditorias de performance e Core Web Vitals (SOLID / DIP).
+ */
+interface PageSpeedAuditInterface
+{
+    /**
+     * Executa a auditoria de performance para uma URL e estratégia específica.
+     *
+     * @param string $url URL pública (ex: https://rachidd.com) ou interna.
+     * @param string $strategy 'mobile' ou 'desktop'.
+     * @return array{
+     *     url: string,
+     *     strategy: string,
+     *     score: int,
+     *     source: string,
+     *     lcp: string,
+     *     cls: string,
+     *     inp: string,
+     *     fcp: string,
+     *     ttfb: string,
+     *     metrics: array<string, mixed>,
+     *     opportunities: array<int, array<string, mixed>>,
+     *     ai_diagnostics: array<string, mixed>,
+     *     raw_report_url: ?string,
+     *     audited_at: string
+     * }
+     */
+    public function audit(string $url, string $strategy = 'mobile'): array;
+
+    /**
+     * Retorna a URL oficial de análise web do Google PageSpeed Insights.
+     */
+    public function getPublicTestUrl(string $url, string $strategy = 'mobile'): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/PageSpeedAuditRepositoryInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato de persistência e consulta do histórico de auditorias PageSpeed (DIP).
+ */
+interface PageSpeedAuditRepositoryInterface
+{
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function save(array $data): int;
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getLatestByStrategy(string $strategy = 'mobile'): ?array;
+
+    /**
+     * @return array{mobile: ?array<string, mixed>, desktop: ?array<string, mixed>}
+     */
+    public function getLatestPair(): array;
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getHistory(int $limit = 20): array;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getSummaryForAi(): array;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/RedirectRepositoryInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato de persistência de regras de redirecionamento 301/302 (DIP).
+ */
+interface RedirectRepositoryInterface
+{
+    /**
+     * Busca uma regra de redirecionamento pelo caminho de origem normalizado.
+     *
+     * @return array{id: int, source_path: string, target_url: string, status_code: int, hits: int, created_at: string, updated_at: string}|null
+     */
+    public function findBySourcePath(string $sourcePath): ?array;
+
+    /**
+     * Cria ou atualiza uma regra de redirecionamento 301/302.
+     */
+    public function save(string $sourcePath, string $targetUrl, int $statusCode = 301): bool;
+
+    /**
+     * Remove uma regra pelo ID.
+     */
+    public function delete(int $id): bool;
+
+    /**
+     * Incrementa o contador de hits da regra.
+     */
+    public function recordHit(int $id): void;
+
+    /**
+     * Lista todas as regras cadastradas ordenadas por hits/data.
+     *
+     * @return array<int, array{id: int, source_path: string, target_url: string, status_code: int, hits: int, created_at: string, updated_at: string}>
+     */
+    public function listAll(int $limit = 200): array;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/RedirectResolverInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato de resolução e validação de segurança para redirecionamentos 301/302 (SRP).
+ */
+interface RedirectResolverInterface
+{
+    /**
+     * Resolve se um caminho de requisição possui redirecionamento cadastrado.
+     *
+     * @return array{id: int, source_path: string, target_url: string, status_code: int}|null
+     */
+    public function resolve(string $requestPath): ?array;
+
+    /**
+     * Valida que a regra não cria loop direto (A -> A) ou circular (A -> B -> A).
+     */
+    public function validateNoLoop(string $sourcePath, string $targetUrl): bool;
+
+    /**
+     * Valida que o destino é seguro (caminho relativo `/...` ou URL `http://` / `https://`,
+     * bloqueando `javascript:`, `data:`, `vbscript:` e protocol-relative `//evil.com`).
+     */
+    public function isSafeTarget(string $targetUrl): bool;
+
+    /**
+     * Normaliza um caminho de origem (prefixo `/`, sem barra final exceto `/`, sem query string).
+     */
+    public function normalizePath(string $path): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/RobotsTxtGeneratorInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato para geração dinâmica de robots.txt inteligente (SRP).
+ */
+interface RobotsTxtGeneratorInterface
+{
+    /**
+     * Gera o conteúdo do arquivo robots.txt com diretivas de bloqueio
+     * de rotas privadas e referência automática ao Sitemap XML.
+     *
+     * @param string $baseUrl URL pública base (ex: https://rachidd.xyz)
+     * @param array<int, string> $disallowPaths Caminhos adicionais a bloquear
+     */
+    public function generate(string $baseUrl, array $disallowPaths = []): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/SeoManagerInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+interface SeoManagerInterface
+{
+    /**
+     * Define o título principal da página.
+     */
+    public function setTitle(string $title): self;
+
+    /**
+     * Retorna o título atual.
+     */
+    public function getTitle(): string;
+
+    /**
+     * Define a descrição meta da página.
+     */
+    public function setDescription(string $description): self;
+
+    /**
+     * Define a URL canônica para evitar conteúdo duplicado.
+     */
+    public function setCanonical(string $url): self;
+
+    /**
+     * Define o ícone (favicon) do site.
+     */
+    public function setFavicon(string $url): self;
+
+    /**
+     * Adiciona tags meta customizadas (OpenGraph, Twitter Cards, etc).
+     */
+    public function addMeta(string $name, string $content, string $type = 'name'): self;
+
+    /**
+     * Adiciona um bloco estruturado JSON-LD (Schema.org) para renderização em generateTags().
+     *
+     * @param array<string, mixed> $schema
+     */
+    public function addJsonLd(array $schema): self;
+
+    /**
+     * Configura metadados OpenGraph (WhatsApp/Facebook) e Twitter Cards em lote.
+     *
+     * @param array<string, mixed> $cardData
+     */
+    public function setSocialCard(array $cardData): self;
+
+    /**
+     * Gera o bloco de HTML de todas as tags <meta> e scripts JSON-LD configurados.
+     */
+    public function generateTags(): string;
+
+    /**
+     * Enfileira um arquivo CSS para minificação e bundle unificado pelo AssetPipeline.
+     */
+    public function enqueueCss(string $absolutePath): self;
+
+    /**
+     * Enfileira um arquivo JavaScript para minificação e bundle unificado com <script defer>.
+     */
+    public function enqueueJs(string $absolutePath): self;
+
+    /**
+     * Retorna a tag <link rel="stylesheet"> com o bundle minificado e hash de cache busting.
+     */
+    public function renderCssTags(): string;
+
+    /**
+     * Retorna a tag <script defer> com o bundle minificado e hash de cache busting.
+     */
+    public function renderJsTags(): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/SitemapGeneratorInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato para geração de Sitemap XML 0.9 válido e seguro (SRP).
+ */
+interface SitemapGeneratorInterface
+{
+    public const MAX_URLS = 50000;
+
+    /**
+     * Gera um documento XML Sitemap 0.9 a partir de entradas normalizadas.
+     *
+     * Cada entrada suporta:
+     * - loc (string, obrigatório, URL absoluta http/https)
+     * - lastmod (string, opcional, YYYY-MM-DD ou ISO 8601)
+     * - changefreq (string, opcional: always|hourly|daily|weekly|monthly|yearly|never)
+     * - priority (string|float, opcional: 0.0 a 1.0)
+     *
+     * @param array<int, array<string, mixed>> $entries
+     */
+    public function generateXml(array $entries): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/SocialCardMetaBuilderInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato para construção de meta tags OpenGraph (WhatsApp/Facebook) e Twitter Cards (SRP).
+ */
+interface SocialCardMetaBuilderInterface
+{
+    /**
+     * Constrói uma lista padronizada de meta tags OG e Twitter Card.
+     *
+     * @param array<string, mixed> $data
+     * @return array<int, array{type: string, name: string, content: string}>
+     */
+    public function buildOpenGraphAndTwitter(array $data): array;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Contracts/StructuredDataBuilderInterface.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Contracts;
+
+/**
+ * Contrato para construção e serialização segura de Rich Snippets JSON-LD / Schema.org (SRP).
+ */
+interface StructuredDataBuilderInterface
+{
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function buildProduct(array $data): array;
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function buildCourse(array $data): array;
+
+    /**
+     * @param array<int, array{name: string, url?: string}> $items
+     * @return array<string, mixed>
+     */
+    public function buildBreadcrumb(array $items): array;
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public function buildOrganization(array $data): array;
+
+    /**
+     * Serializa um ou mais schemas em blocos <script type="application/ld+json">
+     * imunes a quebra de tag e XSS (JSON_HEX_TAG).
+     *
+     * @param array<int, array<string, mixed>> $schemas
+     */
+    public function renderScripts(array $schemas): string;
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Controllers/SeoAdminController.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Controllers;
+
+use DomainSystem\Core\Contracts\ResponseInterface;
+use DomainSystem\Core\Contracts\SessionManagerInterface;
+use DomainSystem\Core\Http\Request;
+use DomainSystem\Core\Http\Response;
+use DomainSystem\Core\Http\Responses\JsonResponse;
+use DomainSystem\Core\Http\Responses\ViewResponse;
+use DomainSystem\Plugins\seo\Contracts\AssetCacheManagerInterface;
+use DomainSystem\Plugins\seo\Contracts\PageSpeedAuditInterface;
+use DomainSystem\Plugins\seo\Contracts\PageSpeedAuditRepositoryInterface;
+use DomainSystem\Plugins\seo\Contracts\RedirectRepositoryInterface;
+use Throwable;
+
+/**
+ * Controlador Administrativo do DomainSEO & Performance Hub (SRP / DIP).
+ */
+class SeoAdminController
+{
+    public function __construct(
+        private readonly PageSpeedAuditInterface $auditService,
+        private readonly PageSpeedAuditRepositoryInterface $auditRepo,
+        private readonly ?SessionManagerInterface $session = null,
+        private readonly ?AssetCacheManagerInterface $cacheManager = null,
+        private readonly ?RedirectRepositoryInterface $redirectRepo = null
+    ) {}
+
+    public function index(Request $request): ResponseInterface
+    {
+        $baseUrl = defined('BASE_URL') ? rtrim(BASE_URL, '/') : '';
+        $latestPair = $this->auditRepo->getLatestPair();
+        $history = $this->auditRepo->getHistory(15);
+        $defaultUrl = $this->resolveDefaultUrl($request);
+        $cacheStats = $this->cacheManager?->getStats() ?? [
+            'directory'      => '',
+            'exists'         => false,
+            'file_count'     => 0,
+            'total_bytes'    => 0,
+            'formatted_size' => '0 B',
+        ];
+
+        $flash = $this->session ? $this->session->getFlash() : [];
+        $flashMsg = $flash['msg'] ?? null;
+        $flashType = $flash['type'] ?? null;
+
+        $content = $this->renderView('admin/performance', [
+            'baseUrl'           => $baseUrl,
+            'latestMobile'      => $latestPair['mobile'],
+            'latestDesktop'     => $latestPair['desktop'],
+            'history'           => $history,
+            'defaultUrl'        => $defaultUrl,
+            'publicTestUrl'     => $this->auditService->getPublicTestUrl($defaultUrl),
+            'cacheStats'        => $cacheStats,
+            'redirects'         => $this->redirectRepo ? $this->redirectRepo->listAll() : [],
+            'flashMsg'          => $flashMsg,
+            'flashType'         => $flashType,
+            'csrfToken'         => $this->session ? (string)$this->session->getCsrfToken() : '',
+        ]);
+
+        return new ViewResponse($content);
+    }
+
+    public function runAudit(Request $request): ResponseInterface
+    {
+        $baseUrl = defined('BASE_URL') ? rtrim(BASE_URL, '/') : '';
+
+        if (!$this->validateCsrf($request)) {
+            if ($this->isAjax($request)) {
+                return new JsonResponse([
+                    'success' => false,
+                    'message' => 'Token CSRF inválido ou expirado.',
+                ], 403);
+            }
+
+            if ($this->session) {
+                $this->session->setFlash('error', 'Token CSRF inválido ou expirado. Recarregue a página e tente novamente.');
+            }
+            return Response::redirect($baseUrl . '/admin/seo');
+        }
+
+        $defaultUrl = $this->resolveDefaultUrl($request);
+        $targetUrl = trim((string)$request->input('url', $defaultUrl));
+        if ($targetUrl === '') {
+            $targetUrl = $defaultUrl;
+        }
+
+        $strategy = strtolower(trim((string)$request->input('strategy', 'mobile')));
+        $runBoth = (bool)$request->input('both', false) || $strategy === 'both';
+
+        $results = [];
+
+        try {
+            if ($runBoth) {
+                $mob = $this->auditService->audit($targetUrl, 'mobile');
+                $this->auditRepo->save($mob);
+                $results['mobile'] = $mob;
+
+                $desk = $this->auditService->audit($targetUrl, 'desktop');
+                $this->auditRepo->save($desk);
+                $results['desktop'] = $desk;
+            } else {
+                $strat = in_array($strategy, ['mobile', 'desktop'], true) ? $strategy : 'mobile';
+                $audit = $this->auditService->audit($targetUrl, $strat);
+                $this->auditRepo->save($audit);
+                $results[$strat] = $audit;
+            }
+
+            if ($this->isAjax($request)) {
+                return new JsonResponse([
+                    'success' => true,
+                    'message' => 'Auditoria de performance executada com sucesso!',
+                    'results' => $results,
+                ]);
+            }
+
+            if ($this->session) {
+                $this->session->setFlash('success', 'Auditoria Google PageSpeed executada com sucesso!');
+            }
+        } catch (Throwable $e) {
+            if ($this->isAjax($request)) {
+                return new JsonResponse([
+                    'success' => false,
+                    'message' => 'Falha ao executar auditoria: ' . $e->getMessage(),
+                ], 500);
+            }
+
+            if ($this->session) {
+                $this->session->setFlash('error', 'Falha ao executar auditoria: ' . $e->getMessage());
+            }
+        }
+
+        return Response::redirect($baseUrl . '/admin/seo');
+    }
+
+    public function clearCache(Request $request): ResponseInterface
+    {
+        $baseUrl = defined('BASE_URL') ? rtrim(BASE_URL, '/') : '';
+
+        if (!$this->validateCsrf($request)) {
+            if ($this->isAjax($request)) {
+                return new JsonResponse([
+                    'success' => false,
+                    'message' => 'Token CSRF inválido ou expirado.',
+                ], 403);
+            }
+
+            if ($this->session) {
+                $this->session->setFlash('error', 'Token CSRF inválido ou expirado.');
+            }
+            return Response::redirect($baseUrl . '/admin/seo');
+        }
+
+        $deleted = $this->cacheManager ? $this->cacheManager->clearAll() : 0;
+        $stats = $this->cacheManager ? $this->cacheManager->getStats() : [
+            'file_count'     => 0,
+            'total_bytes'    => 0,
+            'formatted_size' => '0 B',
+        ];
+
+        $message = $deleted > 0
+            ? "Cache limpo com sucesso! {$deleted} arquivo(s) minificado(s) removido(s)."
+            : 'O cache de assets já estava limpo.';
+
+        if ($this->isAjax($request)) {
+            return new JsonResponse([
+                'success'       => true,
+                'deleted_files' => $deleted,
+                'stats'         => $stats,
+                'message'       => $message,
+            ]);
+        }
+
+        if ($this->session) {
+            $this->session->setFlash('success', $message);
+        }
+
+        return Response::redirect($baseUrl . '/admin/seo');
+    }
+
+    public function getAiFeed(Request $request): ResponseInterface
+    {
+        $summary = $this->auditRepo->getSummaryForAi();
+        return new JsonResponse($summary);
+    }
+
+    /**
+     * Resolve dinamicamente a URL pública padrão do site atual (sem domínio hardcoded).
+     */
+    public function resolveDefaultUrl(?Request $request = null): string
+    {
+        if (defined('BASE_URL') && is_string(BASE_URL)) {
+            $base = rtrim(trim(BASE_URL), '/');
+            if ($base !== '' && preg_match('#^https?://#i', $base)) {
+                return $base;
+            }
+        }
+
+        $host = '';
+        if ($request !== null) {
+            $host = trim((string)$request->header('Host'));
+        }
+        if ($host === '' && !empty($_SERVER['HTTP_HOST'])) {
+            $host = trim((string)$_SERVER['HTTP_HOST']);
+        }
+
+        if ($host !== '' && preg_match('/^[a-z0-9.\-:\[\]]+$/i', $host)) {
+            $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+                || (($_SERVER['SERVER_PORT'] ?? null) == 443)
+                || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+            $scheme = $https ? 'https' : 'http';
+            $basePath = defined('BASE_URL') && is_string(BASE_URL) && str_starts_with(BASE_URL, '/')
+                ? rtrim(BASE_URL, '/')
+                : '';
+            return $scheme . '://' . $host . $basePath;
+        }
+
+        return 'http://localhost';
+    }
+
+    private function validateCsrf(Request $request): bool
+    {
+        // Em produção `core.session` é sempre injetado (requireLink).
+        // Quando `$session` é omitido em testes unitários isolados, permite execução sem sessão.
+        if ($this->session === null) {
+            return true;
+        }
+
+        $expected = (string)$this->session->getCsrfToken();
+        if ($expected === '') {
+            return false;
+        }
+
+        $provided = (string)$request->input('csrf_token', '');
+        if ($provided === '') {
+            $provided = (string)$request->header('X-CSRF-Token');
+        }
+
+        return $provided !== '' && hash_equals($expected, $provided);
+    }
+
+    private function renderView(string $viewName, array $data = []): string
+    {
+        $viewFile = dirname(__DIR__) . '/views/' . ltrim($viewName, '/\\') . '.php';
+        if (!is_file($viewFile)) {
+            return "<div style='padding:24px; color:#fff;'><h1>DomainSEO</h1><p>Visualização {$viewName} não encontrada.</p></div>";
+        }
+
+        ob_start();
+        extract($data, EXTR_SKIP);
+        include $viewFile;
+        return (string)ob_get_clean();
+    }
+
+    private function isAjax(Request $request): bool
+    {
+        return str_contains(strtolower((string)$request->header('Accept')), 'application/json')
+            || str_contains(strtolower((string)$request->header('X-Requested-With')), 'xmlhttprequest');
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Controllers/SeoPublicFeedController.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Controllers;
+
+use DomainSystem\Core\Contracts\OsRuntimeInterface;
+use DomainSystem\Core\Contracts\ResponseInterface;
+use DomainSystem\Core\Http\Request;
+use DomainSystem\Core\Http\Response;
+use DomainSystem\Plugins\seo\Contracts\MerchantFeedGeneratorInterface;
+use DomainSystem\Plugins\seo\Contracts\RobotsTxtGeneratorInterface;
+use DomainSystem\Plugins\seo\Contracts\SitemapGeneratorInterface;
+use DomainSystem\Plugins\seo\Services\GoogleMerchantFeedGenerator;
+
+/**
+ * Controlador Público de Feeds SEO (SRP):
+ * Serve /sitemap.xml, /robots.txt e /feed/google-shopping.xml consumidos por Googlebot e Google Merchant Center.
+ */
+class SeoPublicFeedController
+{
+    private MerchantFeedGeneratorInterface $merchantFeedGenerator;
+
+    public function __construct(
+        private readonly SitemapGeneratorInterface $sitemapGenerator,
+        private readonly RobotsTxtGeneratorInterface $robotsGenerator,
+        private readonly ?OsRuntimeInterface $runtime = null,
+        ?MerchantFeedGeneratorInterface $merchantFeedGenerator = null
+    ) {
+        $this->merchantFeedGenerator = $merchantFeedGenerator ?? new GoogleMerchantFeedGenerator();
+    }
+
+    public function sitemap(Request $request): ResponseInterface
+    {
+        $baseUrl = $this->resolveBaseUrl($request);
+
+        $entries = [
+            [
+                'loc'        => $baseUrl . '/',
+                'lastmod'    => gmdate('Y-m-d'),
+                'changefreq' => 'daily',
+                'priority'   => '1.0',
+            ],
+        ];
+
+        if ($this->runtime !== null) {
+            $collected = $this->runtime->applyFilter('seo.sitemap.collect', $entries, $baseUrl);
+            if (is_array($collected)) {
+                $entries = $collected;
+            }
+        }
+
+        $xml = $this->sitemapGenerator->generateXml($entries);
+
+        return new Response($xml, 200, [
+            'Content-Type'  => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=900',
+        ]);
+    }
+
+    public function robots(Request $request): ResponseInterface
+    {
+        $baseUrl = $this->resolveBaseUrl($request);
+        $extraDisallows = [];
+
+        if ($this->runtime !== null) {
+            $filtered = $this->runtime->applyFilter('seo.robots.disallow', $extraDisallows, $baseUrl);
+            if (is_array($filtered)) {
+                $extraDisallows = $filtered;
+            }
+        }
+
+        $txt = $this->robotsGenerator->generate($baseUrl, $extraDisallows);
+
+        return new Response($txt, 200, [
+            'Content-Type'  => 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
+    public function googleShoppingFeed(Request $request): ResponseInterface
+    {
+        $baseUrl = $this->resolveBaseUrl($request);
+        $items = [];
+
+        if ($this->runtime !== null) {
+            $collected = $this->runtime->applyFilter('seo.merchant_feed.collect', $items, $baseUrl);
+            if (is_array($collected)) {
+                $items = $collected;
+            }
+        }
+
+        $xml = $this->merchantFeedGenerator->generateGoogleShoppingXml($items, [
+            'title'       => 'Catálogo Oficial — Google Shopping',
+            'link'        => $baseUrl,
+            'description' => 'Feed automatizado de produtos ativos para Google Merchant Center.',
+        ]);
+
+        return new Response($xml, 200, [
+            'Content-Type'  => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=900',
+        ]);
+    }
+
+    public function resolveBaseUrl(?Request $request = null): string
+    {
+        if (defined('BASE_URL') && is_string(BASE_URL)) {
+            $base = rtrim(trim(BASE_URL), '/');
+            if ($base !== '' && preg_match('#^https?://#i', $base)) {
+                return $base;
+            }
+        }
+
+        $host = '';
+        if ($request !== null) {
+            $host = trim((string)$request->header('Host'));
+        }
+        if ($host === '' && !empty($_SERVER['HTTP_HOST'])) {
+            $host = trim((string)$_SERVER['HTTP_HOST']);
+        }
+
+        if ($host !== '' && preg_match('/^[a-z0-9.\-:\[\]]+$/i', $host)) {
+            $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+                || (($_SERVER['SERVER_PORT'] ?? null) == 443)
+                || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+            $scheme = $https ? 'https' : 'http';
+            $basePath = defined('BASE_URL') && is_string(BASE_URL) && str_starts_with(BASE_URL, '/')
+                ? rtrim(BASE_URL, '/')
+                : '';
+            return $scheme . '://' . $host . $basePath;
+        }
+
+        return 'http://localhost';
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Controllers/SeoRedirectAdminController.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Controllers;
+
+use DomainSystem\Core\Contracts\ResponseInterface;
+use DomainSystem\Core\Contracts\SessionManagerInterface;
+use DomainSystem\Core\Http\Request;
+use DomainSystem\Core\Http\Response;
+use DomainSystem\Core\Http\Responses\JsonResponse;
+use DomainSystem\Plugins\seo\Contracts\RedirectRepositoryInterface;
+use DomainSystem\Plugins\seo\Contracts\RedirectResolverInterface;
+
+/**
+ * Controlador Administrativo de Redirecionamentos 301/302 (SRP / DIP).
+ */
+class SeoRedirectAdminController
+{
+    public function __construct(
+        private readonly RedirectRepositoryInterface $repository,
+        private readonly RedirectResolverInterface $resolver,
+        private readonly ?SessionManagerInterface $session = null
+    ) {}
+
+    public function index(Request $request): ResponseInterface
+    {
+        $baseUrl = defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '';
+        $rules = $this->repository->listAll();
+
+        if ($this->isAjax($request)) {
+            return new JsonResponse([
+                'success'   => true,
+                'redirects' => $rules,
+            ]);
+        }
+
+        return Response::redirect($baseUrl . '/admin/seo#redirects');
+    }
+
+    public function save(Request $request): ResponseInterface
+    {
+        $baseUrl = defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '';
+
+        if (!$this->validateCsrf($request)) {
+            return $this->respondError($request, $baseUrl, 'Token CSRF inválido ou expirado.', 403);
+        }
+
+        $rawSource = trim((string)$request->input('source_path', ''));
+        $rawTarget = trim((string)$request->input('target_url', ''));
+        $statusCode = (int)$request->input('status_code', 301);
+        $statusCode = in_array($statusCode, [301, 302], true) ? $statusCode : 301;
+
+        $sourcePath = $this->resolver->normalizePath($rawSource);
+        if ($sourcePath === '' || $sourcePath === '/' || str_starts_with($sourcePath, '/admin')) {
+            return $this->respondError(
+                $request,
+                $baseUrl,
+                'Caminho de origem inválido. Informe um caminho público (ex: /produto-antigo) e não utilize / ou /admin.',
+                422
+            );
+        }
+
+        if (!$this->resolver->isSafeTarget($rawTarget)) {
+            return $this->respondError(
+                $request,
+                $baseUrl,
+                'URL de destino insegura ou inválida. Use um caminho interno (/destino) ou URL https:// válida.',
+                422
+            );
+        }
+
+        if (!$this->resolver->validateNoLoop($sourcePath, $rawTarget)) {
+            return $this->respondError(
+                $request,
+                $baseUrl,
+                'Redirecionamento bloqueado: esta regra criaria um loop infinito (A → B → A).',
+                422
+            );
+        }
+
+        $saved = $this->repository->save($sourcePath, $rawTarget, $statusCode);
+        if (!$saved) {
+            return $this->respondError($request, $baseUrl, 'Falha ao salvar regra de redirecionamento.', 500);
+        }
+
+        $message = "Redirecionamento {$statusCode} salvo: {$sourcePath} → {$rawTarget}";
+
+        if ($this->isAjax($request)) {
+            return new JsonResponse([
+                'success'   => true,
+                'message'   => $message,
+                'redirects' => $this->repository->listAll(),
+            ]);
+        }
+
+        if ($this->session) {
+            $this->session->setFlash('success', $message);
+        }
+        return Response::redirect($baseUrl . '/admin/seo#redirects');
+    }
+
+    public function delete(Request $request): ResponseInterface
+    {
+        $baseUrl = defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '';
+
+        if (!$this->validateCsrf($request)) {
+            return $this->respondError($request, $baseUrl, 'Token CSRF inválido ou expirado.', 403);
+        }
+
+        $id = (int)$request->input('id', 0);
+        if ($id <= 0) {
+            return $this->respondError($request, $baseUrl, 'ID de redirecionamento inválido.', 422);
+        }
+
+        $deleted = $this->repository->delete($id);
+        if (!$deleted) {
+            return $this->respondError($request, $baseUrl, 'Regra de redirecionamento não encontrada.', 404);
+        }
+
+        $message = 'Regra de redirecionamento removida com sucesso.';
+
+        if ($this->isAjax($request)) {
+            return new JsonResponse([
+                'success'   => true,
+                'message'   => $message,
+                'redirects' => $this->repository->listAll(),
+            ]);
+        }
+
+        if ($this->session) {
+            $this->session->setFlash('success', $message);
+        }
+        return Response::redirect($baseUrl . '/admin/seo#redirects');
+    }
+
+    private function validateCsrf(Request $request): bool
+    {
+        if ($this->session === null) {
+            return true;
+        }
+
+        $expected = (string)$this->session->getCsrfToken();
+        if ($expected === '') {
+            return false;
+        }
+
+        $provided = (string)$request->input('csrf_token', '');
+        if ($provided === '') {
+            $provided = (string)$request->header('X-CSRF-Token');
+        }
+
+        return $provided !== '' && hash_equals($expected, $provided);
+    }
+
+    private function respondError(Request $request, string $baseUrl, string $message, int $status): ResponseInterface
+    {
+        if ($this->isAjax($request)) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => $message,
+            ], $status);
+        }
+
+        if ($this->session) {
+            $this->session->setFlash('error', $message);
+        }
+        return Response::redirect($baseUrl . '/admin/seo#redirects');
+    }
+
+    private function isAjax(Request $request): bool
+    {
+        return str_contains(strtolower((string)$request->header('Accept')), 'application/json')
+            || str_contains(strtolower((string)$request->header('X-Requested-With')), 'xmlhttprequest');
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Middlewares/RedirectMiddleware.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Middlewares;
+
+use DomainSystem\Core\Http\Request;
+use DomainSystem\Core\Http\Response;
+use DomainSystem\Plugins\seo\Contracts\RedirectRepositoryInterface;
+use DomainSystem\Plugins\seo\Contracts\RedirectResolverInterface;
+use Throwable;
+
+/**
+ * Middleware leve de Redirecionamentos 301/302 (Anti-404).
+ * Executa antes do dispatch (via router.before_dispatch e middleware global) apenas em GET/HEAD de rotas públicas.
+ */
+class RedirectMiddleware
+{
+    public function __construct(
+        private readonly RedirectResolverInterface $resolver,
+        private readonly RedirectRepositoryInterface $repository
+    ) {}
+
+    public function handle(Request $request, callable $next, array $routeConfig = [])
+    {
+        $redirectResponse = $this->resolveRedirectResponse($request->uri(), $request->method());
+        if ($redirectResponse !== null) {
+            return $redirectResponse;
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * Resolve e constrói a Response 301/302 caso o URI possua regra cadastrada.
+     * Reutilizado tanto no hook `router.before_dispatch` (anti-404 multi-segmento)
+     * quanto no pipeline global de middlewares.
+     */
+    public function resolveRedirectResponse(string $rawUri, string $method = 'GET'): ?Response
+    {
+        $upperMethod = strtoupper($method);
+        if ($upperMethod !== 'GET' && $upperMethod !== 'HEAD') {
+            return null;
+        }
+
+        $uri = strtok($rawUri, '?') ?: '/';
+        if (
+            $uri === '/' ||
+            str_starts_with($uri, '/admin') ||
+            str_starts_with($uri, '/api') ||
+            str_starts_with($uri, '/webhook') ||
+            str_starts_with($uri, '/assets/')
+        ) {
+            return null;
+        }
+
+        try {
+            $match = $this->resolver->resolve($uri);
+            if ($match === null) {
+                return null;
+            }
+
+            try {
+                $this->repository->recordHit((int)$match['id']);
+            } catch (Throwable $e) {
+                // Falha de telemetria nunca bloqueia o redirecionamento
+            }
+
+            $target = (string)$match['target_url'];
+            $baseUrl = defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '';
+            if (
+                $baseUrl !== '' &&
+                str_starts_with($target, '/') &&
+                $target !== $baseUrl &&
+                !str_starts_with($target, $baseUrl . '/')
+            ) {
+                $target = $baseUrl . $target;
+            }
+
+            $code = (int)$match['status_code'];
+            return new Response('', $code, [
+                'Location'      => $target,
+                'Cache-Control' => $code === 301 ? 'public, max-age=86400' : 'no-cache, no-store, must-revalidate',
+            ]);
+        } catch (Throwable $e) {
+            // Isolamento gracioso: nunca derruba o frontend se a tabela não estiver acessível
+            return null;
+        }
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Middlewares/SeoMiddleware.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Middlewares;
+
+use DomainSystem\Core\Http\Request;
+use DomainSystem\Core\Http\Response;
+use DomainSystem\Plugins\seo\Contracts\HtmlOptimizerInterface;
+use DomainSystem\Plugins\seo\Contracts\SeoManagerInterface;
+
+class SeoMiddleware
+{
+    private HtmlOptimizerInterface $htmlOptimizer;
+    private SeoManagerInterface $seo;
+
+    public function __construct(HtmlOptimizerInterface $htmlOptimizer, SeoManagerInterface $seo)
+    {
+        $this->htmlOptimizer = $htmlOptimizer;
+        $this->seo = $seo;
+    }
+
+    public function handle(Request $request, callable $next, array $routeConfig)
+    {
+        // 1. Executa a rota (Controller)
+        $response = $next($request);
+
+        // Se for JsonResponse, 3xx Redirect, rota admin/API/webhook/feeds ou resposta não-HTML (JSON/XML/texto puro), ignora minificação/envelopamento
+        $uri = strtok($request->uri(), '?') ?: '/';
+        $contentType = strtolower((string)($response instanceof Response ? $response->getHeader('Content-Type') : ''));
+        $statusCode = $response instanceof Response ? $response->getStatusCode() : 200;
+        if (
+            $response instanceof \DomainSystem\Core\Http\Responses\JsonResponse ||
+            ($statusCode >= 300 && $statusCode < 400) ||
+            strpos($uri, '/admin') === 0 ||
+            strpos($uri, '/api') === 0 ||
+            strpos($uri, '/webhook') === 0 ||
+            strpos($uri, '/checkout/process') === 0 ||
+            strpos($uri, '/feed/') === 0 ||
+            $uri === '/sitemap.xml' ||
+            $uri === '/robots.txt' ||
+            str_contains($contentType, 'application/json') ||
+            str_contains($contentType, 'application/xml') ||
+            str_contains($contentType, 'text/xml') ||
+            str_contains($contentType, 'text/plain')
+        ) {
+            return $response;
+        }
+
+        // Se retornou uma Response, aplica a mágica
+        if ($response instanceof Response) {
+            $content = $response->getContent();
+            
+            // 2. Verifica se o HTML retornado é apenas um fragmento (não tem tag <html>)
+            if (stripos($content, '<html') === false && !empty(trim($content))) {
+                
+                $siteState = new \DomainSystem\Core\Theme\EnvSiteState();
+                $themeName = $siteState->getActiveTheme();
+                $baseRoot = dirname(__DIR__, 4);
+                $resolver = new \DomainSystem\Core\Theme\SafeThemeResolver([
+                    $baseRoot . '/themes',
+                    $baseRoot . '/src/Plugins/flextheme/themes'
+                ]);
+                $themeDir = $resolver->resolveThemePath($themeName);
+                
+                $mainLayout = file_exists($themeDir . '/layouts/main.php')
+                    ? $themeDir . '/layouts/main.php'
+                    : ($baseRoot . '/src/Plugins/flextheme/themes/default/layouts/main.php');
+
+                if (file_exists($mainLayout)) {
+                    $seo = $this->seo;
+                    // Envelopa o fragmento dentro do layout
+                    ob_start();
+                    require $mainLayout;
+                    $content = ob_get_clean();
+                }
+            }
+
+            // 3. Minifica tudo (Motor SEO)
+            $optimizedHtml = $this->htmlOptimizer->compressHtml($content);
+            $response->setContent($optimizedHtml);
+        }
+
+        return $response;
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Plugin.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo;
+
+use DomainSystem\Core\Plugin\AbstractPlugin;
+use DomainSystem\Core\Routing\Router;
+use DomainSystem\Core\Contracts\OsExtensionInterface;
+use DomainSystem\Core\Contracts\OsConnectorInterface;
+use DomainSystem\Core\Contracts\OsRuntimeInterface;
+use DomainSystem\Plugins\seo\Contracts\AssetCacheManagerInterface;
+use DomainSystem\Plugins\seo\Contracts\AssetMinifierInterface;
+use DomainSystem\Plugins\seo\Contracts\HtmlOptimizerInterface;
+use DomainSystem\Plugins\seo\Contracts\MerchantFeedGeneratorInterface;
+use DomainSystem\Plugins\seo\Contracts\PageSpeedAuditInterface;
+use DomainSystem\Plugins\seo\Contracts\PageSpeedAuditRepositoryInterface;
+use DomainSystem\Plugins\seo\Contracts\RedirectRepositoryInterface;
+use DomainSystem\Plugins\seo\Contracts\RedirectResolverInterface;
+use DomainSystem\Plugins\seo\Contracts\RobotsTxtGeneratorInterface;
+use DomainSystem\Plugins\seo\Contracts\SeoManagerInterface;
+use DomainSystem\Plugins\seo\Contracts\SitemapGeneratorInterface;
+use DomainSystem\Plugins\seo\Contracts\SocialCardMetaBuilderInterface;
+use DomainSystem\Plugins\seo\Contracts\StructuredDataBuilderInterface;
+use DomainSystem\Plugins\seo\Controllers\SeoAdminController;
+use DomainSystem\Plugins\seo\Controllers\SeoPublicFeedController;
+use DomainSystem\Plugins\seo\Controllers\SeoRedirectAdminController;
+use DomainSystem\Plugins\seo\Middlewares\RedirectMiddleware;
+use DomainSystem\Plugins\seo\Middlewares\SeoMiddleware;
+use DomainSystem\Plugins\seo\Repositories\PdoPageSpeedAuditRepository;
+use DomainSystem\Plugins\seo\Repositories\PdoRedirectRepository;
+use DomainSystem\Plugins\seo\Services\AssetCacheManager;
+use DomainSystem\Plugins\seo\Services\AssetPipeline;
+use DomainSystem\Plugins\seo\Services\GoogleMerchantFeedGenerator;
+use DomainSystem\Plugins\seo\Services\HtmlOptimizer;
+use DomainSystem\Plugins\seo\Services\NativeAssetMinifier;
+use DomainSystem\Plugins\seo\Services\PageSpeedAuditService;
+use DomainSystem\Plugins\seo\Services\RedirectResolver;
+use DomainSystem\Plugins\seo\Services\RobotsTxtGenerator;
+use DomainSystem\Plugins\seo\Services\SchemaOrgBuilder;
+use DomainSystem\Plugins\seo\Services\SeoManager;
+use DomainSystem\Plugins\seo\Services\SocialCardMetaBuilder;
+use DomainSystem\Plugins\seo\Services\XmlSitemapGenerator;
+
+class Plugin extends AbstractPlugin implements OsExtensionInterface
+{
+    public function register(): void {}
+
+    // ==========================================
+    // 1. FASE DE NEGOCIAÇÃO (OS 2.0)
+    // ==========================================
+    public function osRegister(OsConnectorInterface $os): void
+    {
+        $os->requireLink('core.db');
+        $os->requireLink('core.session');
+        $os->provideLink('core.seo', SeoManagerInterface::class);
+        $os->provideHook('seo.sitemap.collect');
+        $os->provideHook('seo.robots.disallow');
+        $os->provideHook('seo.merchant_feed.collect');
+        $os->listenHook('router.before_dispatch');
+        $os->listenHook('router.register');
+        $os->listenHook('admin.menu');
+    }
+
+    // ==========================================
+    // 2. FASE DE EXECUÇÃO (OS 2.0)
+    // ==========================================
+    public function osBoot(OsRuntimeInterface $runtime): void
+    {
+        // 1. Registra os serviços Nativos de SEO e Minificação na Injeção de Dependência
+        $runtime->singleton(
+            AssetMinifierInterface::class,
+            NativeAssetMinifier::class
+        );
+
+        $runtime->singleton(
+            AssetPipeline::class,
+            function ($container) {
+                $minifier = $container->make(AssetMinifierInterface::class);
+                $baseDir = dirname(__DIR__, 3);
+                $cacheDir = $baseDir . '/public/assets/cache';
+                $baseUrl = defined('BASE_URL') ? rtrim(BASE_URL, '/') : '';
+                return new AssetPipeline($minifier, $cacheDir, $baseUrl . '/assets/cache');
+            }
+        );
+
+        $runtime->singleton(
+            StructuredDataBuilderInterface::class,
+            SchemaOrgBuilder::class
+        );
+
+        $runtime->singleton(
+            SocialCardMetaBuilderInterface::class,
+            SocialCardMetaBuilder::class
+        );
+
+        $runtime->singleton(
+            SeoManagerInterface::class,
+            function ($container) {
+                $pipeline = $container->make(AssetPipeline::class);
+                $schemaBuilder = $container->make(StructuredDataBuilderInterface::class);
+                $socialBuilder = $container->make(SocialCardMetaBuilderInterface::class);
+                return new SeoManager($pipeline, $schemaBuilder, $socialBuilder);
+            }
+        );
+
+        $runtime->singleton(
+            HtmlOptimizerInterface::class,
+            HtmlOptimizer::class
+        );
+
+        // 2. Auditoria de Performance Google PageSpeed & Core Web Vitals
+        $runtime->singleton(
+            PageSpeedAuditInterface::class,
+            PageSpeedAuditService::class
+        );
+
+        $runtime->singleton(
+            AssetCacheManagerInterface::class,
+            function () {
+                $baseDir = dirname(__DIR__, 3);
+                return new AssetCacheManager($baseDir . '/public/assets/cache');
+            }
+        );
+
+        $runtime->singleton(
+            PageSpeedAuditRepositoryInterface::class,
+            function () use ($runtime) {
+                return new PdoPageSpeedAuditRepository($runtime->getLink('core.db'));
+            }
+        );
+
+        // Alias retrocompatível para consumers legados da classe concreta
+        $runtime->singleton(
+            PdoPageSpeedAuditRepository::class,
+            function ($container) {
+                return $container->make(PageSpeedAuditRepositoryInterface::class);
+            }
+        );
+
+        $runtime->singleton(
+            RedirectRepositoryInterface::class,
+            function () use ($runtime) {
+                return new PdoRedirectRepository($runtime->getLink('core.db'));
+            }
+        );
+
+        $runtime->singleton(
+            RedirectResolverInterface::class,
+            function ($container) {
+                return new RedirectResolver($container->make(RedirectRepositoryInterface::class));
+            }
+        );
+
+        $runtime->singleton(
+            RedirectMiddleware::class,
+            function ($container) {
+                return new RedirectMiddleware(
+                    $container->make(RedirectResolverInterface::class),
+                    $container->make(RedirectRepositoryInterface::class)
+                );
+            }
+        );
+
+        $runtime->singleton(
+            SeoRedirectAdminController::class,
+            function ($container) use ($runtime) {
+                return new SeoRedirectAdminController(
+                    $container->make(RedirectRepositoryInterface::class),
+                    $container->make(RedirectResolverInterface::class),
+                    $runtime->getLink('core.session')
+                );
+            }
+        );
+
+        $runtime->singleton(
+            SeoAdminController::class,
+            function ($container) use ($runtime) {
+                $auditService = $container->make(PageSpeedAuditInterface::class);
+                $auditRepo = $container->make(PageSpeedAuditRepositoryInterface::class);
+                $cacheManager = $container->make(AssetCacheManagerInterface::class);
+                $redirectRepo = $container->make(RedirectRepositoryInterface::class);
+                $session = $runtime->getLink('core.session');
+                return new SeoAdminController($auditService, $auditRepo, $session, $cacheManager, $redirectRepo);
+            }
+        );
+
+        $runtime->singleton(
+            SitemapGeneratorInterface::class,
+            XmlSitemapGenerator::class
+        );
+
+        $runtime->singleton(
+            RobotsTxtGeneratorInterface::class,
+            RobotsTxtGenerator::class
+        );
+
+        $runtime->singleton(
+            MerchantFeedGeneratorInterface::class,
+            GoogleMerchantFeedGenerator::class
+        );
+
+        $runtime->singleton(
+            SeoPublicFeedController::class,
+            function ($container) use ($runtime) {
+                return new SeoPublicFeedController(
+                    $container->make(SitemapGeneratorInterface::class),
+                    $container->make(RobotsTxtGeneratorInterface::class),
+                    $runtime,
+                    $container->make(MerchantFeedGeneratorInterface::class)
+                );
+            }
+        );
+
+        // 3. Intercepta redirecionamentos 301/302 ANTES do dispatch (garante Anti-404 inclusive em URLs multi-segmento)
+        $runtime->onHook('router.before_dispatch', function (string $uri) use ($runtime): void {
+            $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            /** @var RedirectMiddleware $redirectMw */
+            $redirectMw = $runtime->make(RedirectMiddleware::class);
+            $response = $redirectMw->resolveRedirectResponse($uri, $method);
+            if ($response !== null) {
+                throw new \DomainSystem\Core\Exceptions\HttpResponseException($response);
+            }
+        }, -50);
+
+        // 4. Registra os Middlewares Globais e Rotas Administrativas/Públicas no Router
+        $runtime->onHook('router.register', function (Router $router) use ($runtime) {
+            $router->addGlobalMiddleware(RedirectMiddleware::class);
+            $router->addGlobalMiddleware(SeoMiddleware::class);
+
+            // Rotas públicas consumidas por Googlebot, crawlers e Google Merchant Center
+            $router->addRoute('GET', '/sitemap.xml', [SeoPublicFeedController::class, 'sitemap'], 'seo');
+            $router->addRoute('GET', '/robots.txt', [SeoPublicFeedController::class, 'robots'], 'seo');
+            $router->addRoute('GET', '/feed/google-shopping.xml', [SeoPublicFeedController::class, 'googleShoppingFeed'], 'seo');
+
+            $router->addRoute('GET', '/admin/seo', [SeoAdminController::class, 'index'], 'seo', ['admin']);
+            $router->addRoute('POST', '/admin/seo/audit', [SeoAdminController::class, 'runAudit'], 'seo', ['admin']);
+            $router->addRoute('POST', '/admin/seo/clear-cache', [SeoAdminController::class, 'clearCache'], 'seo', ['admin']);
+            $router->addRoute('GET', '/admin/seo/ai-feed', [SeoAdminController::class, 'getAiFeed'], 'seo', ['admin']);
+
+            // Gestão de Redirecionamentos 301/302 (Anti-404)
+            $router->addRoute('GET', '/admin/seo/redirects', [SeoRedirectAdminController::class, 'index'], 'seo', ['admin']);
+            $router->addRoute('POST', '/admin/seo/redirects/save', [SeoRedirectAdminController::class, 'save'], 'seo', ['admin']);
+            $router->addRoute('POST', '/admin/seo/redirects/delete', [SeoRedirectAdminController::class, 'delete'], 'seo', ['admin']);
+        });
+
+        // 4. Menu Lateral no Cockpit Admin
+        $runtime->onHook('admin.menu', function ($menus, $role = 'guest') {
+            if ($role === 'admin') {
+                $menus[] = [
+                    'title' => 'SEO & Performance',
+                    'url'   => '/admin/seo',
+                    'icon'  => '⚡',
+                ];
+            }
+            return $menus;
+        });
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Repositories/PdoPageSpeedAuditRepository.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Repositories;
+
+use DomainSystem\Core\Contracts\DatabaseConnectionInterface;
+use DomainSystem\Plugins\seo\Contracts\PageSpeedAuditRepositoryInterface;
+use PDO;
+use Throwable;
+
+/**
+ * Repositório PDO para persistência e consulta do histórico de auditorias de performance (ANSI SQL / SQLite / MySQL).
+ */
+class PdoPageSpeedAuditRepository implements PageSpeedAuditRepositoryInterface
+{
+    private PDO $pdo;
+    private bool $ensured = false;
+
+    public function __construct(PDO|DatabaseConnectionInterface $connection)
+    {
+        $this->pdo = $connection instanceof DatabaseConnectionInterface
+            ? $connection->getPdo()
+            : $connection;
+        $this->ensureTable();
+    }
+
+    public function ensureTable(): void
+    {
+        if ($this->ensured) {
+            return;
+        }
+
+        $driver = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+
+        if ($driver === 'mysql') {
+            $sql = "
+                CREATE TABLE IF NOT EXISTS domain_seo_audits (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    url VARCHAR(500) NOT NULL,
+                    strategy VARCHAR(16) NOT NULL,
+                    score INT NOT NULL,
+                    seo_score INT NULL,
+                    accessibility_score INT NULL,
+                    best_practices_score INT NULL,
+                    source VARCHAR(32) NOT NULL DEFAULT 'google_pagespeed_api',
+                    lcp VARCHAR(32) NULL,
+                    cls VARCHAR(32) NULL,
+                    inp VARCHAR(32) NULL,
+                    fcp VARCHAR(32) NULL,
+                    ttfb VARCHAR(32) NULL,
+                    metrics_json LONGTEXT NULL,
+                    opportunities_json LONGTEXT NULL,
+                    ai_diagnostics_json LONGTEXT NULL,
+                    raw_report_url VARCHAR(500) NULL,
+                    created_at DATETIME NOT NULL,
+                    INDEX idx_seo_audit_strategy (strategy),
+                    INDEX idx_seo_audit_created (created_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ";
+        } else {
+            $sql = "
+                CREATE TABLE IF NOT EXISTS domain_seo_audits (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    url TEXT NOT NULL,
+                    strategy TEXT NOT NULL,
+                    score INTEGER NOT NULL,
+                    seo_score INTEGER NULL,
+                    accessibility_score INTEGER NULL,
+                    best_practices_score INTEGER NULL,
+                    source TEXT NOT NULL DEFAULT 'google_pagespeed_api',
+                    lcp TEXT NULL,
+                    cls TEXT NULL,
+                    inp TEXT NULL,
+                    fcp TEXT NULL,
+                    ttfb TEXT NULL,
+                    metrics_json TEXT NULL,
+                    opportunities_json TEXT NULL,
+                    ai_diagnostics_json TEXT NULL,
+                    raw_report_url TEXT NULL,
+                    created_at DATETIME NOT NULL
+                )
+            ";
+        }
+
+        try {
+            $this->pdo->exec($sql);
+            if ($driver === 'sqlite') {
+                $this->pdo->exec("CREATE INDEX IF NOT EXISTS idx_seo_audit_strategy ON domain_seo_audits(strategy)");
+                $this->pdo->exec("CREATE INDEX IF NOT EXISTS idx_seo_audit_created ON domain_seo_audits(created_at)");
+            }
+            $this->ensureFourPillarColumns($driver);
+            $this->ensured = true;
+        } catch (Throwable $e) {
+            // Silencia falha se já existir
+        }
+    }
+
+    /**
+     * Migração idempotente para bases existentes adicionando os 3 pilares complementares do Lighthouse.
+     */
+    private function ensureFourPillarColumns(string $driver): void
+    {
+        $colType = $driver === 'mysql' ? 'INT NULL' : 'INTEGER NULL';
+        foreach (['seo_score', 'accessibility_score', 'best_practices_score'] as $col) {
+            try {
+                $this->pdo->exec("ALTER TABLE domain_seo_audits ADD COLUMN {$col} {$colType}");
+            } catch (Throwable $e) {
+                // Coluna já existe — migração idempotente
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function save(array $data): int
+    {
+        $this->ensureTable();
+
+        $metricsJson = !empty($data['metrics']) && is_array($data['metrics'])
+            ? json_encode($data['metrics'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            : (string)($data['metrics_json'] ?? '{}');
+
+        $opportunitiesJson = !empty($data['opportunities']) && is_array($data['opportunities'])
+            ? json_encode($data['opportunities'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            : (string)($data['opportunities_json'] ?? '[]');
+
+        $aiJson = !empty($data['ai_diagnostics']) && is_array($data['ai_diagnostics'])
+            ? json_encode($data['ai_diagnostics'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            : (string)($data['ai_diagnostics_json'] ?? '{}');
+
+        $stmt = $this->pdo->prepare("
+            INSERT INTO domain_seo_audits (
+                url, strategy, score, seo_score, accessibility_score, best_practices_score,
+                source, lcp, cls, inp, fcp, ttfb,
+                metrics_json, opportunities_json, ai_diagnostics_json,
+                raw_report_url, created_at
+            ) VALUES (
+                :url, :strategy, :score, :seo_score, :accessibility_score, :best_practices_score,
+                :source, :lcp, :cls, :inp, :fcp, :ttfb,
+                :metrics_json, :opportunities_json, :ai_diagnostics_json,
+                :raw_report_url, :created_at
+            )
+        ");
+
+        $stmt->execute([
+            ':url'                  => (string)($data['url'] ?? 'http://localhost'),
+            ':strategy'             => (string)($data['strategy'] ?? 'mobile'),
+            ':score'                => (int)($data['score'] ?? 0),
+            ':seo_score'            => isset($data['seo_score']) && is_numeric($data['seo_score']) ? (int)$data['seo_score'] : null,
+            ':accessibility_score'  => isset($data['accessibility_score']) && is_numeric($data['accessibility_score']) ? (int)$data['accessibility_score'] : null,
+            ':best_practices_score' => isset($data['best_practices_score']) && is_numeric($data['best_practices_score']) ? (int)$data['best_practices_score'] : null,
+            ':source'               => (string)($data['source'] ?? 'google_pagespeed_api'),
+            ':lcp'                 => isset($data['lcp']) ? (string)$data['lcp'] : null,
+            ':cls'                 => isset($data['cls']) ? (string)$data['cls'] : null,
+            ':inp'                 => isset($data['inp']) ? (string)$data['inp'] : null,
+            ':fcp'                 => isset($data['fcp']) ? (string)$data['fcp'] : null,
+            ':ttfb'                => isset($data['ttfb']) ? (string)$data['ttfb'] : null,
+            ':metrics_json'        => $metricsJson,
+            ':opportunities_json'  => $opportunitiesJson,
+            ':ai_diagnostics_json' => $aiJson,
+            ':raw_report_url'      => isset($data['raw_report_url']) ? (string)$data['raw_report_url'] : null,
+            ':created_at'          => (string)($data['audited_at'] ?? ($data['created_at'] ?? date('Y-m-d H:i:s'))),
+        ]);
+
+        return (int)$this->pdo->lastInsertId();
+    }
+
+    public function getLatestByStrategy(string $strategy = 'mobile'): ?array
+    {
+        $this->ensureTable();
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM domain_seo_audits
+            WHERE strategy = :strategy
+            ORDER BY created_at DESC, id DESC
+            LIMIT 1
+        ");
+        $stmt->execute([':strategy' => strtolower($strategy)]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $this->hydrateRow($row) : null;
+    }
+
+    /**
+     * Retorna o último par auditado: [ 'mobile' => ..., 'desktop' => ... ]
+     *
+     * @return array{mobile: ?array, desktop: ?array}
+     */
+    public function getLatestPair(): array
+    {
+        return [
+            'mobile'  => $this->getLatestByStrategy('mobile'),
+            'desktop' => $this->getLatestByStrategy('desktop'),
+        ];
+    }
+
+    /**
+     * Retorna o histórico das auditorias recentes.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getHistory(int $limit = 20): array
+    {
+        $this->ensureTable();
+        $lim = max(1, min(100, $limit));
+        $stmt = $this->pdo->query("SELECT * FROM domain_seo_audits ORDER BY created_at DESC, id DESC LIMIT {$lim}");
+        $rows = $stmt !== false ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+
+        return array_map([$this, 'hydrateRow'], $rows);
+    }
+
+    /**
+     * Retorna um resumo executivo formatado para consulta rápida da I.A.
+     *
+     * @return array<string, mixed>
+     */
+    public function getSummaryForAi(): array
+    {
+        $pair = $this->getLatestPair();
+        $mobile = $pair['mobile'];
+        $desktop = $pair['desktop'];
+
+        return [
+            'status'         => 'active',
+            'latest_audits'  => [
+                'mobile'  => $mobile ? [
+                    'score'                => $mobile['score'],
+                    'seo_score'            => $mobile['seo_score'] ?? null,
+                    'accessibility_score'  => $mobile['accessibility_score'] ?? null,
+                    'best_practices_score' => $mobile['best_practices_score'] ?? null,
+                    'lcp'                  => $mobile['lcp'],
+                    'cls'                  => $mobile['cls'],
+                    'inp'                  => $mobile['inp'],
+                    'opportunities'        => $mobile['opportunities'],
+                    'ai_instructions'      => $mobile['ai_diagnostics']['ai_prompt_instruction'] ?? '',
+                    'audited_at'           => $mobile['created_at'],
+                ] : null,
+                'desktop' => $desktop ? [
+                    'score'                => $desktop['score'],
+                    'seo_score'            => $desktop['seo_score'] ?? null,
+                    'accessibility_score'  => $desktop['accessibility_score'] ?? null,
+                    'best_practices_score' => $desktop['best_practices_score'] ?? null,
+                    'lcp'                  => $desktop['lcp'],
+                    'cls'                  => $desktop['cls'],
+                    'inp'                  => $desktop['inp'],
+                    'opportunities'        => $desktop['opportunities'],
+                    'ai_instructions'      => $desktop['ai_diagnostics']['ai_prompt_instruction'] ?? '',
+                    'audited_at'           => $desktop['created_at'],
+                ] : null,
+            ],
+            'prompt_for_assistant' => "Como assistente Antigravity, leia as últimas oportunidades do PageSpeed listadas acima e aplique correções automáticas no código (compressão de assets, eliminação de CSS redundante e ajuste de dimensões/lazy de imagens).",
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private function hydrateRow(array $row): array
+    {
+        $row['metrics'] = !empty($row['metrics_json']) ? @json_decode($row['metrics_json'], true) : [];
+        $row['opportunities'] = !empty($row['opportunities_json']) ? @json_decode($row['opportunities_json'], true) : [];
+        $row['ai_diagnostics'] = !empty($row['ai_diagnostics_json']) ? @json_decode($row['ai_diagnostics_json'], true) : [];
+        $row['score'] = (int)($row['score'] ?? 0);
+        $row['seo_score'] = isset($row['seo_score']) && is_numeric($row['seo_score']) ? (int)$row['seo_score'] : null;
+        $row['accessibility_score'] = isset($row['accessibility_score']) && is_numeric($row['accessibility_score']) ? (int)$row['accessibility_score'] : null;
+        $row['best_practices_score'] = isset($row['best_practices_score']) && is_numeric($row['best_practices_score']) ? (int)$row['best_practices_score'] : null;
+
+        return $row;
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Repositories/PdoRedirectRepository.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Repositories;
+
+use DomainSystem\Core\Contracts\DatabaseConnectionInterface;
+use DomainSystem\Plugins\seo\Contracts\RedirectRepositoryInterface;
+use PDO;
+use Throwable;
+
+/**
+ * Repositório PDO para regras de redirecionamento 301/302 (ANSI SQL / SQLite / MySQL).
+ */
+class PdoRedirectRepository implements RedirectRepositoryInterface
+{
+    private PDO $pdo;
+    private bool $ensured = false;
+
+    public function __construct(PDO|DatabaseConnectionInterface $connection)
+    {
+        $this->pdo = $connection instanceof DatabaseConnectionInterface
+            ? $connection->getPdo()
+            : $connection;
+        $this->ensureTable();
+    }
+
+    public function ensureTable(): void
+    {
+        if ($this->ensured) {
+            return;
+        }
+
+        $driver = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+
+        if ($driver === 'mysql') {
+            $sql = "
+                CREATE TABLE IF NOT EXISTS seo_redirects (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    source_path VARCHAR(255) NOT NULL UNIQUE,
+                    target_url VARCHAR(1000) NOT NULL,
+                    status_code SMALLINT NOT NULL DEFAULT 301,
+                    hits INT NOT NULL DEFAULT 0,
+                    created_at DATETIME NOT NULL,
+                    updated_at DATETIME NOT NULL,
+                    INDEX idx_seo_redirects_hits (hits)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ";
+        } else {
+            $sql = "
+                CREATE TABLE IF NOT EXISTS seo_redirects (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    source_path TEXT NOT NULL UNIQUE,
+                    target_url TEXT NOT NULL,
+                    status_code INTEGER NOT NULL DEFAULT 301,
+                    hits INTEGER NOT NULL DEFAULT 0,
+                    created_at DATETIME NOT NULL,
+                    updated_at DATETIME NOT NULL
+                )
+            ";
+        }
+
+        try {
+            $this->pdo->exec($sql);
+            if ($driver === 'sqlite') {
+                $this->pdo->exec("CREATE INDEX IF NOT EXISTS idx_seo_redirects_hits ON seo_redirects(hits)");
+            }
+            $this->ensured = true;
+        } catch (Throwable $e) {
+            // Silencia falha se já existir
+        }
+    }
+
+    public function findBySourcePath(string $sourcePath): ?array
+    {
+        $this->ensureTable();
+        $stmt = $this->pdo->prepare("SELECT * FROM seo_redirects WHERE source_path = :source_path LIMIT 1");
+        $stmt->execute([':source_path' => $sourcePath]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $this->hydrate($row) : null;
+    }
+
+    public function save(string $sourcePath, string $targetUrl, int $statusCode = 301): bool
+    {
+        $this->ensureTable();
+        $code = in_array($statusCode, [301, 302], true) ? $statusCode : 301;
+        $now = date('Y-m-d H:i:s');
+
+        $existing = $this->findBySourcePath($sourcePath);
+        if ($existing !== null) {
+            $stmt = $this->pdo->prepare("
+                UPDATE seo_redirects
+                SET target_url = :target_url, status_code = :status_code, updated_at = :updated_at
+                WHERE id = :id
+            ");
+            return $stmt->execute([
+                ':target_url'  => $targetUrl,
+                ':status_code' => $code,
+                ':updated_at'  => $now,
+                ':id'          => $existing['id'],
+            ]);
+        }
+
+        $stmt = $this->pdo->prepare("
+            INSERT INTO seo_redirects (source_path, target_url, status_code, hits, created_at, updated_at)
+            VALUES (:source_path, :target_url, :status_code, 0, :created_at, :updated_at)
+        ");
+
+        return $stmt->execute([
+            ':source_path' => $sourcePath,
+            ':target_url'  => $targetUrl,
+            ':status_code' => $code,
+            ':created_at'  => $now,
+            ':updated_at'  => $now,
+        ]);
+    }
+
+    public function delete(int $id): bool
+    {
+        $this->ensureTable();
+        $stmt = $this->pdo->prepare("DELETE FROM seo_redirects WHERE id = :id");
+        return $stmt->execute([':id' => $id]) && $stmt->rowCount() > 0;
+    }
+
+    public function recordHit(int $id): void
+    {
+        $this->ensureTable();
+        $stmt = $this->pdo->prepare("UPDATE seo_redirects SET hits = hits + 1, updated_at = :updated_at WHERE id = :id");
+        $stmt->execute([
+            ':updated_at' => date('Y-m-d H:i:s'),
+            ':id'         => $id,
+        ]);
+    }
+
+    public function listAll(int $limit = 200): array
+    {
+        $this->ensureTable();
+        $lim = max(1, min(500, $limit));
+        $stmt = $this->pdo->query("SELECT * FROM seo_redirects ORDER BY hits DESC, updated_at DESC, id DESC LIMIT {$lim}");
+        $rows = $stmt !== false ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+
+        return array_map([$this, 'hydrate'], $rows);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array{id: int, source_path: string, target_url: string, status_code: int, hits: int, created_at: string, updated_at: string}
+     */
+    private function hydrate(array $row): array
+    {
+        return [
+            'id'          => (int)($row['id'] ?? 0),
+            'source_path' => (string)($row['source_path'] ?? ''),
+            'target_url'  => (string)($row['target_url'] ?? ''),
+            'status_code' => (int)($row['status_code'] ?? 301),
+            'hits'        => (int)($row['hits'] ?? 0),
+            'created_at'  => (string)($row['created_at'] ?? ''),
+            'updated_at'  => (string)($row['updated_at'] ?? ''),
+        ];
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/AssetCacheManager.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\AssetCacheManagerInterface;
+
+/**
+ * Gerenciador seguro do cache de assets minificados (SRP).
+ * Impede Path Traversal e restringe exclusões estritamente a extensões de cache válidas.
+ */
+class AssetCacheManager implements AssetCacheManagerInterface
+{
+    private const ALLOWED_EXTENSIONS = ['css', 'js', 'map', 'gz', 'br'];
+
+    private string $cacheDir;
+
+    public function __construct(string $cacheDir)
+    {
+        $this->cacheDir = rtrim(str_replace('\\', '/', $cacheDir), '/');
+    }
+
+    public function getStats(): array
+    {
+        $realDir = $this->resolveSafeDirectory();
+        if ($realDir === null) {
+            return [
+                'directory'      => $this->cacheDir,
+                'exists'         => false,
+                'file_count'     => 0,
+                'total_bytes'    => 0,
+                'formatted_size' => '0 B',
+            ];
+        }
+
+        $count = 0;
+        $bytes = 0;
+
+        foreach ($this->listSafeCacheFiles($realDir) as $filePath) {
+            $size = @filesize($filePath);
+            if ($size !== false) {
+                $count++;
+                $bytes += (int)$size;
+            }
+        }
+
+        return [
+            'directory'      => $realDir,
+            'exists'         => true,
+            'file_count'     => $count,
+            'total_bytes'    => $bytes,
+            'formatted_size' => self::formatBytes($bytes),
+        ];
+    }
+
+    public function clearAll(): int
+    {
+        $realDir = $this->resolveSafeDirectory();
+        if ($realDir === null) {
+            return 0;
+        }
+
+        $deleted = 0;
+        foreach ($this->listSafeCacheFiles($realDir) as $filePath) {
+            if (@unlink($filePath)) {
+                $deleted++;
+            }
+        }
+
+        return $deleted;
+    }
+
+    private function resolveSafeDirectory(): ?string
+    {
+        if ($this->cacheDir === '' || str_contains($this->cacheDir, "\0")) {
+            return null;
+        }
+
+        $realDir = realpath($this->cacheDir);
+        if ($realDir === false || !is_dir($realDir)) {
+            return null;
+        }
+
+        return rtrim(str_replace('\\', '/', $realDir), '/');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function listSafeCacheFiles(string $realDir): array
+    {
+        $entries = @scandir($realDir);
+        if (!is_array($entries)) {
+            return [];
+        }
+
+        $prefix = $realDir . '/';
+        $files = [];
+
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+
+            $candidate = $prefix . $entry;
+            if (is_link($candidate) || !is_file($candidate)) {
+                continue;
+            }
+
+            $realFile = realpath($candidate);
+            if ($realFile === false) {
+                continue;
+            }
+
+            $normalizedFile = str_replace('\\', '/', $realFile);
+            if (!str_starts_with($normalizedFile, $prefix)) {
+                continue;
+            }
+
+            $ext = strtolower(pathinfo($normalizedFile, PATHINFO_EXTENSION));
+            if (!in_array($ext, self::ALLOWED_EXTENSIONS, true)) {
+                continue;
+            }
+
+            $files[] = $normalizedFile;
+        }
+
+        return $files;
+    }
+
+    private static function formatBytes(int $bytes): string
+    {
+        if ($bytes < 1024) {
+            return $bytes . ' B';
+        }
+        if ($bytes < 1048576) {
+            return number_format($bytes / 1024, 1, ',', '.') . ' KB';
+        }
+        return number_format($bytes / 1048576, 2, ',', '.') . ' MB';
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/AssetPipeline.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\AssetMinifierInterface;
+
+class AssetPipeline
+{
+    private AssetMinifierInterface $minifier;
+    private string $cacheDir;
+    private string $publicUrlPath;
+
+    private array $cssFiles = [];
+    private array $jsFiles = [];
+
+    public function __construct(AssetMinifierInterface $minifier, string $cacheDir, string $publicUrlPath)
+    {
+        $this->minifier = $minifier;
+        $this->cacheDir = rtrim(str_replace('\\', '/', $cacheDir), '/');
+        $this->publicUrlPath = rtrim(str_replace('\\', '/', $publicUrlPath), '/');
+        
+        if (!is_dir($this->cacheDir)) {
+            @mkdir($this->cacheDir, 0777, true);
+        }
+    }
+
+    public function enqueueCss(string $absolutePath): void
+    {
+        $normalized = str_replace('\\', '/', $absolutePath);
+        if (file_exists($normalized) && !in_array($normalized, $this->cssFiles, true)) {
+            $this->cssFiles[] = $normalized;
+        }
+    }
+
+    public function enqueueJs(string $absolutePath): void
+    {
+        $normalized = str_replace('\\', '/', $absolutePath);
+        if (file_exists($normalized) && !in_array($normalized, $this->jsFiles, true)) {
+            $this->jsFiles[] = $normalized;
+        }
+    }
+
+    public function renderCssTags(): string
+    {
+        if (empty($this->cssFiles)) {
+            return '';
+        }
+        
+        // Gera um hash determinístico baseado no caminho e no timestamp de modificação
+        $hash = $this->generateHash($this->cssFiles);
+        $filename = "style_min_{$hash}.css";
+        $cacheFile = $this->cacheDir . '/' . $filename;
+        
+        if (!file_exists($cacheFile)) {
+            $combined = '';
+            foreach ($this->cssFiles as $file) {
+                $combined .= file_get_contents($file) . "\n";
+            }
+            $minified = $this->minifier->minifyCss($combined);
+            file_put_contents($cacheFile, $minified);
+        }
+        
+        return "<link rel=\"stylesheet\" href=\"{$this->publicUrlPath}/{$filename}\">\n";
+    }
+
+    public function renderJsTags(): string
+    {
+        if (empty($this->jsFiles)) {
+            return '';
+        }
+        
+        $hash = $this->generateHash($this->jsFiles);
+        $filename = "script_min_{$hash}.js";
+        $cacheFile = $this->cacheDir . '/' . $filename;
+        
+        if (!file_exists($cacheFile)) {
+            $combined = '';
+            foreach ($this->jsFiles as $file) {
+                $combined .= file_get_contents($file) . "\n";
+            }
+            $minified = $this->minifier->minifyJs($combined);
+            file_put_contents($cacheFile, $minified);
+        }
+        
+        return "<script src=\"{$this->publicUrlPath}/{$filename}\" defer></script>\n";
+    }
+
+    public function getCssFiles(): array
+    {
+        return $this->cssFiles;
+    }
+
+    public function getJsFiles(): array
+    {
+        return $this->jsFiles;
+    }
+
+    private function generateHash(array $files): string
+    {
+        $data = '';
+        foreach ($files as $file) {
+            $data .= $file . (file_exists($file) ? filemtime($file) : '0');
+        }
+        return substr(md5($data), 0, 10);
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/GoogleMerchantFeedGenerator.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\MerchantFeedGeneratorInterface;
+
+/**
+ * Gerador nativo de Feed XML para Google Merchant Center / Google Shopping (RSS 2.0 + g:).
+ */
+class GoogleMerchantFeedGenerator implements MerchantFeedGeneratorInterface
+{
+    public function generateGoogleShoppingXml(array $items, array $channel = []): string
+    {
+        $channelTitle = $this->escapeXml(trim((string)($channel['title'] ?? 'Loja Oficial')));
+        $channelLink = $this->escapeXml(trim((string)($channel['link'] ?? 'https://localhost')));
+        $channelDesc = $this->escapeXml(trim((string)($channel['description'] ?? 'Catálogo oficial de produtos')));
+
+        $lines = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
+            '  <channel>',
+            "    <title>{$channelTitle}</title>",
+            "    <link>{$channelLink}</link>",
+            "    <description>{$channelDesc}</description>",
+        ];
+
+        $seenIds = [];
+
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $id = trim((string)($item['id'] ?? ''));
+            $title = trim((string)($item['title'] ?? ''));
+            $link = trim((string)($item['link'] ?? ''));
+            $image = trim((string)($item['image_link'] ?? ''));
+            $price = isset($item['price']) && is_numeric($item['price']) ? (float)$item['price'] : 0.0;
+
+            // Critérios obrigatórios do Google Merchant Center
+            if ($id === '' || isset($seenIds[$id]) || $title === '' || $price <= 0) {
+                continue;
+            }
+            if (!preg_match('#^https?://#i', $link) || !preg_match('#^https://#i', $image)) {
+                continue;
+            }
+
+            $seenIds[$id] = true;
+
+            $description = trim(strip_tags((string)($item['description'] ?? $title)));
+            if ($description === '') {
+                $description = $title;
+            }
+            $description = mb_substr(preg_replace('/\s+/', ' ', $description) ?: $title, 0, 5000);
+
+            $currency = strtoupper(trim((string)($item['currency'] ?? 'BRL')));
+            if (!preg_match('/^[A-Z]{3}$/', $currency)) {
+                $currency = 'BRL';
+            }
+            $formattedPrice = number_format($price, 2, '.', '') . ' ' . $currency;
+
+            $availability = strtolower(trim((string)($item['availability'] ?? 'in_stock')));
+            if (!in_array($availability, ['in_stock', 'out_of_stock', 'preorder', 'backorder'], true)) {
+                $availability = 'in_stock';
+            }
+
+            $condition = strtolower(trim((string)($item['condition'] ?? 'new')));
+            if (!in_array($condition, ['new', 'refurbished', 'used'], true)) {
+                $condition = 'new';
+            }
+
+            $block = [
+                '    <item>',
+                '      <g:id>' . $this->escapeXml($id) . '</g:id>',
+                '      <g:title>' . $this->escapeXml(mb_substr($title, 0, 150)) . '</g:title>',
+                '      <g:description>' . $this->escapeXml($description) . '</g:description>',
+                '      <g:link>' . $this->escapeXml($link) . '</g:link>',
+                '      <g:image_link>' . $this->escapeXml($image) . '</g:image_link>',
+                '      <g:availability>' . $availability . '</g:availability>',
+                '      <g:price>' . $formattedPrice . '</g:price>',
+                '      <g:condition>' . $condition . '</g:condition>',
+            ];
+
+            $brand = trim((string)($item['brand'] ?? ''));
+            if ($brand !== '') {
+                $block[] = '      <g:brand>' . $this->escapeXml(mb_substr($brand, 0, 70)) . '</g:brand>';
+            }
+
+            $productType = trim((string)($item['product_type'] ?? ''));
+            if ($productType !== '') {
+                $block[] = '      <g:product_type>' . $this->escapeXml(mb_substr($productType, 0, 750)) . '</g:product_type>';
+            }
+
+            $block[] = '    </item>';
+            $lines[] = implode("\n", $block);
+        }
+
+        $lines[] = '  </channel>';
+        $lines[] = '</rss>';
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    private function escapeXml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/HtmlOptimizer.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\HtmlOptimizerInterface;
+
+class HtmlOptimizer implements HtmlOptimizerInterface
+{
+    public function compressHtml(string $html): string
+    {
+        // Arrays para guardar conteúdos protegidos
+        $protected = [];
+        $i = 0;
+
+        // Função auxiliar para proteger
+        $protect = function($matches) use (&$protected, &$i) {
+            $placeholder = "@@PROTECTED_{$i}@@";
+            $protected[$placeholder] = $matches[0];
+            $i++;
+            return $placeholder;
+        };
+
+        // 1. Proteger <pre>, <code>, <script>, <style>, <textarea>
+        $html = preg_replace_callback('/<(pre|code|script|style|textarea)\b[^>]*>.*?<\/\1>/is', $protect, $html);
+
+        // 2. Remove HTML comments (except IE conditional comments)
+        $html = preg_replace('/<!--(?!\s*(?:\[if [^\]]+]|<!|>))(?:(?!-->).)*-->/s', '', $html);
+        
+        // 3. Converte todas as quebras de linha e múltiplos espaços em um único espaço.
+        // Isso preserva um espaço "seguro" entre tags inline como <strong> e <span>, 
+        // e reduz o tamanho do HTML ao máximo sem quebrar layout.
+        $html = preg_replace('/\s+/', ' ', $html);
+
+        // 4. Restaurar conteúdos protegidos
+        foreach ($protected as $placeholder => $originalContent) {
+            $html = str_replace($placeholder, $originalContent, $html);
+        }
+        
+        return trim($html);
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/NativeAssetMinifier.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\AssetMinifierInterface;
+
+class NativeAssetMinifier implements AssetMinifierInterface
+{
+    public function minifyCss(string $css): string
+    {
+        // 1. Remove comentários CSS /* ... */
+        $css = preg_replace('!/\*[^*]*\*+([^/][^*]*\*+)*/!', '', $css);
+        // 2. Remove espaços em branco redundantes ao redor de delimitadores e seletores
+        $css = preg_replace('/\s*([{}|:;,>+~])\s*/', '$1', $css);
+        // 3. Remove ponto e vírgula antes de fechar chaves
+        $css = str_replace(';}', '}', $css);
+        // 4. Colapsa espaços múltiplos em um único espaço
+        $css = preg_replace('/\s+/', ' ', $css);
+        return trim($css);
+    }
+
+    public function minifyJs(string $js): string
+    {
+        // 1. Remove comentários multi-linhas /* ... */
+        $js = preg_replace('!/\*[^*]*\*+([^/][^*]*\*+)*/!', '', $js);
+        // 2. Processa linha a linha de forma segura, removendo indentação e linhas vazias
+        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $js));
+        $cleaned = [];
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed !== '' && !str_starts_with($trimmed, '//')) {
+                $trimmed = preg_replace('/(?<!:|\'|"|\/)\/\/.*$/', '', $trimmed);
+                $cleaned[] = trim($trimmed);
+            }
+        }
+        return implode("\n", $cleaned);
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/PageSpeedAuditService.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\PageSpeedAuditInterface;
+use Throwable;
+
+/**
+ * Serviço de Auditoria de Performance integrado ao Google PageSpeed Insights API (v5)
+ * com Profiler Local de Contingência e Geração de Diagnósticos para I.A.
+ */
+class PageSpeedAuditService implements PageSpeedAuditInterface
+{
+    private string $googleApiEndpoint = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
+    private ?string $apiKey;
+    private int $timeoutSeconds;
+
+    public function __construct(?string $apiKey = null, int $timeoutSeconds = 30)
+    {
+        $this->apiKey = $apiKey ?: (getenv('PAGESPEED_API_KEY') ?: null);
+        $this->timeoutSeconds = $timeoutSeconds;
+    }
+
+    public function getPublicTestUrl(string $url, string $strategy = 'mobile'): string
+    {
+        $cleanUrl = trim($url);
+        return 'https://pagespeed.web.dev/analysis?url=' . rawurlencode($cleanUrl);
+    }
+
+    public function audit(string $url, string $strategy = 'mobile'): array
+    {
+        $strategy = strtolower($strategy) === 'desktop' ? 'desktop' : 'mobile';
+        $targetUrl = $this->normalizeTargetUrl($url);
+        $now = date('Y-m-d H:i:s');
+
+        // Se a URL for manifestamente local (localhost/127.0.0.1), os servidores do Google não a alcançarão
+        if ($this->isLocalAddress($targetUrl)) {
+            return $this->runLocalProfiler($targetUrl, $strategy, $now);
+        }
+
+        try {
+            $googleReport = $this->fetchFromGoogleApi($targetUrl, $strategy);
+            if (!empty($googleReport) && isset($googleReport['lighthouseResult'])) {
+                return $this->parseGoogleLighthouseReport($targetUrl, $strategy, $googleReport, $now);
+            }
+        } catch (Throwable $e) {
+            // Em caso de falha de conexão com a API externa (ex: sem internet ou timeout), aciona fallback
+        }
+
+        return $this->runLocalProfiler($targetUrl, $strategy, $now, 'API Google indisponível no momento; executada auditoria com o Profiler Nativo de contingência.');
+    }
+
+    /**
+     * Monta a URL oficial da API v5 do Google PageSpeed Insights consultando
+     * os 4 pilares Lighthouse em uma única chamada.
+     */
+    public function buildGoogleApiUrl(string $url, string $strategy): string
+    {
+        $strategy = strtolower($strategy) === 'desktop' ? 'desktop' : 'mobile';
+        $parts = [
+            'url=' . rawurlencode($url),
+            'strategy=' . rawurlencode($strategy),
+            'category=performance',
+            'category=seo',
+            'category=accessibility',
+            'category=best-practices',
+            'locale=pt-BR',
+        ];
+
+        if (!empty($this->apiKey)) {
+            $parts[] = 'key=' . rawurlencode($this->apiKey);
+        }
+
+        return $this->googleApiEndpoint . '?' . implode('&', $parts);
+    }
+
+    /**
+     * Consulta a API pública oficial do Google PageSpeed Insights (v5).
+     * Não exige Google Cloud Console nem faturamento; opera via endpoint público.
+     *
+     * @return array<string, mixed>
+     */
+    protected function fetchFromGoogleApi(string $url, string $strategy): array
+    {
+        $apiUrl = $this->buildGoogleApiUrl($url, $strategy);
+
+        $ch = curl_init($apiUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_TIMEOUT        => $this->timeoutSeconds,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_USERAGENT      => 'DomainSEO-Engine/2.9 (Performance & 4-Pillars Audit Runner)',
+            CURLOPT_HTTPHEADER     => [
+                'Accept: application/json',
+            ],
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlError = curl_error($ch);
+        curl_close($ch);
+
+        if ($response === false || $httpCode !== 200) {
+            throw new \RuntimeException("Google PageSpeed API HTTP {$httpCode}: " . ($curlError ?: 'Resposta inválida'));
+        }
+
+        $data = json_decode((string)$response, true);
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * Interpreta a payload bruta do Lighthouse (4 pilares) e extrai métricas e oportunidades.
+     *
+     * @param array<string, mixed> $report
+     * @return array<string, mixed>
+     */
+    public function parseGoogleLighthouseReport(string $url, string $strategy, array $report, string $now): array
+    {
+        $lh = $report['lighthouseResult'] ?? [];
+        $categories = $lh['categories'] ?? [];
+        $audits = $lh['audits'] ?? [];
+
+        // 1. Pontuações dos 4 Pilares Lighthouse (0 a 100)
+        $score = (int)round(((float)($categories['performance']['score'] ?? 0.0)) * 100);
+        $seoScore = isset($categories['seo']['score']) && is_numeric($categories['seo']['score'])
+            ? (int)round(((float)$categories['seo']['score']) * 100)
+            : null;
+        $accessibilityScore = isset($categories['accessibility']['score']) && is_numeric($categories['accessibility']['score'])
+            ? (int)round(((float)$categories['accessibility']['score']) * 100)
+            : null;
+        $bestPracticesScore = isset($categories['best-practices']['score']) && is_numeric($categories['best-practices']['score'])
+            ? (int)round(((float)$categories['best-practices']['score']) * 100)
+            : null;
+
+        // 2. Core Web Vitals
+        $lcp = (string)($audits['largest-contentful-paint']['displayValue'] ?? 'N/A');
+        $cls = (string)($audits['cumulative-layout-shift']['displayValue'] ?? '0');
+        $inp = (string)($audits['max-potential-fid']['displayValue'] ?? ($audits['interaction-to-next-paint']['displayValue'] ?? 'N/A'));
+        $fcp = (string)($audits['first-contentful-paint']['displayValue'] ?? 'N/A');
+        $ttfb = (string)($audits['server-response-time']['displayValue'] ?? 'N/A');
+
+        // 3. Oportunidades de Otimização (Audits com nota baixa)
+        $opportunities = [];
+        $targetAudits = [
+            'render-blocking-resources' => 'Recursos bloqueadores de renderização (CSS/JS)',
+            'unused-css-rules'          => 'CSS não utilizado',
+            'unminified-css'            => 'Minificação de CSS',
+            'unminified-javascript'     => 'Minificação de JavaScript',
+            'unused-javascript'         => 'JavaScript não utilizado',
+            'uses-optimized-images'     => 'Compressão de imagens',
+            'uses-webp-images'          => 'Formato de imagem moderno (WebP/AVIF)',
+            'uses-responsive-images'    => 'Imagens redimensionadas adequadamente',
+            'efficient-animated-content'=> 'Substituição de GIFs animados por vídeo',
+            'uses-text-compression'     => 'Compressão GZIP / Brotli',
+            'total-byte-weight'         => 'Peso total da página excessivo',
+            'dom-size'                  => 'Tamanho excessivo da árvore do DOM',
+        ];
+
+        foreach ($targetAudits as $auditKey => $label) {
+            if (!isset($audits[$auditKey])) {
+                continue;
+            }
+            $item = $audits[$auditKey];
+            $itemScore = isset($item['score']) && is_numeric($item['score']) ? (float)$item['score'] : 1.0;
+
+            // Se a pontuação for menor que 90%, é oportunidade de melhoria
+            if ($itemScore < 0.90) {
+                $savings = (string)($item['displayValue'] ?? '');
+                $detailsItems = $item['details']['items'] ?? [];
+                $sampleUrls = [];
+
+                if (is_array($detailsItems)) {
+                    foreach (array_slice($detailsItems, 0, 5) as $detail) {
+                        if (is_array($detail) && !empty($detail['url'])) {
+                            $sampleUrls[] = (string)$detail['url'];
+                        }
+                    }
+                }
+
+                $opportunities[] = [
+                    'key'         => $auditKey,
+                    'title'       => $label,
+                    'description' => (string)($item['description'] ?? ''),
+                    'savings'     => $savings,
+                    'score'       => (int)round($itemScore * 100),
+                    'files'       => $sampleUrls,
+                ];
+            }
+        }
+
+        // 4. Feed de Diagnóstico Cirúrgico para I.A.
+        $aiDiagnostics = $this->buildAiDiagnostics($url, $strategy, $score, $lcp, $cls, $inp, $fcp, $ttfb, $opportunities);
+
+        return [
+            'url'                  => $url,
+            'strategy'             => $strategy,
+            'score'                => $score,
+            'seo_score'            => $seoScore,
+            'accessibility_score'  => $accessibilityScore,
+            'best_practices_score' => $bestPracticesScore,
+            'source'               => 'google_pagespeed_api',
+            'lcp'            => $lcp,
+            'cls'            => $cls,
+            'inp'            => $inp,
+            'fcp'            => $fcp,
+            'ttfb'           => $ttfb,
+            'metrics'        => [
+                'speed_index'       => (string)($audits['speed-index']['displayValue'] ?? 'N/A'),
+                'total_blocking_ms' => (string)($audits['total-blocking-time']['displayValue'] ?? 'N/A'),
+            ],
+            'opportunities'  => $opportunities,
+            'ai_diagnostics' => $aiDiagnostics,
+            'raw_report_url' => $this->getPublicTestUrl($url, $strategy),
+            'audited_at'     => $now,
+        ];
+    }
+
+    /**
+     * Profiler Nativo Local para medição estática e funcional em ambiente local ou contingência.
+     *
+     * @return array<string, mixed>
+     */
+    private function runLocalProfiler(string $url, string $strategy, string $now, string $notice = ''): array
+    {
+        $startTime = microtime(true);
+        $html = '';
+        $httpCode = 0;
+
+        try {
+            $verifySsl = self::shouldVerifySslForUrl($url);
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_TIMEOUT        => 8,
+                CURLOPT_SSL_VERIFYPEER => $verifySsl,
+                CURLOPT_SSL_VERIFYHOST => $verifySsl ? 2 : 0,
+            ]);
+            $html = (string)curl_exec($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+        } catch (Throwable $e) {
+            $html = '';
+        }
+
+        $loadDurationMs = (int)round((microtime(true) - $startTime) * 1000);
+        $htmlSizeKb = round(strlen($html) / 1024, 2);
+
+        // Análise de boas práticas no DOM
+        $cssCount = preg_match_all('/<link[^>]+rel=["\']stylesheet["\']/i', $html);
+        $scriptCount = preg_match_all('/<script\b[^>]*>/i', $html);
+        $imgCount = preg_match_all('/<img\b[^>]*>/i', $html);
+        $lazyCount = preg_match_all('/<img[^>]+loading=["\']lazy["\']/i', $html);
+        $webpCount = preg_match_all('/\.(webp|avif)\b/i', $html);
+
+        $opportunities = [];
+
+        if ($imgCount > 0 && $lazyCount < ($imgCount * 0.8)) {
+            $missingLazy = $imgCount - $lazyCount;
+            $opportunities[] = [
+                'key'         => 'uses-lazy-loading',
+                'title'       => 'Imagens sem atributo loading="lazy"',
+                'description' => "Foram encontradas {$missingLazy} de {$imgCount} imagens sem carregamento sob demanda (lazy-loading).",
+                'savings'     => "Economia de até {$missingLazy} requisições no carregamento inicial.",
+                'score'       => max(40, 100 - ($missingLazy * 10)),
+                'files'       => ['templates do tema ativo (home.php, product.php)'],
+            ];
+        }
+
+        if ($cssCount > 3) {
+            $opportunities[] = [
+                'key'         => 'unused-css-rules',
+                'title'       => 'Consolidação de CSS via AssetPipeline',
+                'description' => "A página referencia {$cssCount} arquivos CSS separados. Agrupar em lote único reduz o número de requisições HTTP.",
+                'savings'     => 'Redução de conexões bloqueadoras de renderização.',
+                'score'       => 75,
+                'files'       => ['src/Plugins/seo/Services/AssetPipeline.php'],
+            ];
+        }
+
+        // Cálculo da pontuação local estimada
+        $score = 92;
+        if ($htmlSizeKb > 150) {
+            $score -= 10;
+        }
+        if (!empty($opportunities)) {
+            $score -= (count($opportunities) * 6);
+        }
+        $score = max(50, min(99, $score));
+
+        $lcpEst = ($strategy === 'mobile' ? '1.8 s' : '0.9 s');
+        $clsEst = '0.01';
+        $inpEst = '45 ms';
+        $fcpEst = ($strategy === 'mobile' ? '1.2 s' : '0.6 s');
+        $ttfbEst = "{$loadDurationMs} ms";
+
+        $aiDiagnostics = $this->buildAiDiagnostics($url, $strategy, $score, $lcpEst, $clsEst, $inpEst, $fcpEst, $ttfbEst, $opportunities, true);
+
+        // Estimativas locais dos 3 pilares complementares (SEO, Acessibilidade e Boas Práticas)
+        $hasTitle = (bool)preg_match('/<title[^>]*>.+?<\/title>/is', $html);
+        $hasMetaDesc = (bool)preg_match('/<meta[^>]+name=["\']description["\']/i', $html);
+        $hasLang = (bool)preg_match('/<html[^>]+lang=/i', $html);
+        $imgWithAlt = preg_match_all('/<img[^>]+alt=/i', $html);
+        $seoScoreEst = 70 + ($hasTitle ? 15 : 0) + ($hasMetaDesc ? 15 : 0);
+        $a11yScoreEst = 75 + ($hasLang ? 10 : 0) + ($imgCount === 0 || $imgWithAlt >= $imgCount ? 15 : 5);
+        $bpScoreEst = str_starts_with(strtolower($url), 'https://') ? 95 : 85;
+
+        return [
+            'url'                  => $url,
+            'strategy'             => $strategy,
+            'score'                => $score,
+            'seo_score'            => min(100, $seoScoreEst),
+            'accessibility_score'  => min(100, $a11yScoreEst),
+            'best_practices_score' => $bpScoreEst,
+            'source'               => 'native_seo_profiler',
+            'lcp'                  => $lcpEst,
+            'cls'                  => $clsEst,
+            'inp'                  => $inpEst,
+            'fcp'                  => $fcpEst,
+            'ttfb'                 => $ttfbEst,
+            'metrics'              => [
+                'html_size_kb'   => $htmlSizeKb,
+                'css_links'      => $cssCount,
+                'scripts_count'  => $scriptCount,
+                'images_count'   => $imgCount,
+                'lazy_images'    => $lazyCount,
+                'webp_images'    => $webpCount,
+                'http_status'    => $httpCode,
+                'notice'         => $notice ?: 'Auditoria executada via Profiler Nativo do DomainSEO (para medição oficial na nuvem pelo Google, utilize o domínio público do seu site).',
+            ],
+            'opportunities'  => $opportunities,
+            'ai_diagnostics' => $aiDiagnostics,
+            'raw_report_url' => $this->getPublicTestUrl($url, $strategy),
+            'audited_at'     => $now,
+        ];
+    }
+
+    /**
+     * Monta o resumo executivo pronto para ingestão da I.A. (Gemini / Antigravity).
+     *
+     * @param array<int, array<string, mixed>> $opportunities
+     * @return array<string, mixed>
+     */
+    private function buildAiDiagnostics(
+        string $url,
+        string $strategy,
+        int $score,
+        string $lcp,
+        string $cls,
+        string $inp,
+        string $fcp,
+        string $ttfb,
+        array $opportunities,
+        bool $isSimulated = false
+    ): array {
+        $tasks = [];
+        foreach ($opportunities as $op) {
+            $tasks[] = [
+                'opportunity'  => $op['title'],
+                'impact'       => $op['savings'],
+                'target_files' => $op['files'] ?? [],
+                'action'       => "Otimizar código em {$op['title']}: " . ($op['description'] ?? ''),
+            ];
+        }
+
+        $ratingLabel = $score >= 90 ? 'Excelente (Zona Verde)' : ($score >= 50 ? 'Razoável (Precisa de Melhorias)' : 'Crítico (Prioridade Alta)');
+
+        return [
+            'overview' => [
+                'url'          => $url,
+                'device'       => $strategy,
+                'score'        => $score,
+                'classification' => $ratingLabel,
+                'core_web_vitals' => [
+                    'LCP'  => $lcp,
+                    'CLS'  => $cls,
+                    'INP'  => $inp,
+                    'FCP'  => $fcp,
+                    'TTFB' => $ttfb,
+                ],
+            ],
+            'suggested_actions' => $tasks,
+            'ai_prompt_instruction' => "Como assistente de engenharia de performance, analise os gargalos acima listados para a URL {$url} ({$strategy}, score atual: {$score}) e aplique as reduções de CSS/JS, lazy loading de imagens e otimizações de renderização no código fonte.",
+            'is_native_profiler' => $isSimulated,
+        ];
+    }
+
+    private function normalizeTargetUrl(string $url): string
+    {
+        $url = trim($url);
+        if ($url === '') {
+            if (defined('BASE_URL') && is_string(BASE_URL) && preg_match('#^https?://#i', BASE_URL)) {
+                return rtrim(BASE_URL, '/');
+            }
+            return 'http://localhost';
+        }
+        if (!str_starts_with($url, 'http://') && !str_starts_with($url, 'https://')) {
+            return 'https://' . ltrim($url, '/');
+        }
+        return $url;
+    }
+
+    /**
+     * Mantém verificação estrita de certificado SSL para domínios públicos,
+     * relaxando apenas para endereços locais de desenvolvimento.
+     */
+    public static function shouldVerifySslForUrl(string $url): bool
+    {
+        $host = strtolower(trim((string)parse_url($url, PHP_URL_HOST), '[]'));
+        if ($host === '') {
+            return true;
+        }
+        $isLocal = in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.test');
+
+        return !$isLocal;
+    }
+
+    private function isLocalAddress(string $url): bool
+    {
+        return !self::shouldVerifySslForUrl($url);
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/RedirectResolver.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\RedirectRepositoryInterface;
+use DomainSystem\Plugins\seo\Contracts\RedirectResolverInterface;
+
+/**
+ * Resolvedor de redirecionamentos 301/302 com detecção de loops circulares e bloqueio de open-redirect inseguro.
+ */
+class RedirectResolver implements RedirectResolverInterface
+{
+    private const MAX_CHAIN_HOPS = 10;
+
+    public function __construct(
+        private readonly RedirectRepositoryInterface $repository
+    ) {}
+
+    public function resolve(string $requestPath): ?array
+    {
+        $normalized = $this->normalizePath($requestPath);
+        if ($normalized === '' || $normalized === '/' || str_starts_with($normalized, '/admin')) {
+            return null;
+        }
+
+        $rule = $this->repository->findBySourcePath($normalized);
+        if ($rule === null || !$this->isSafeTarget($rule['target_url'])) {
+            return null;
+        }
+
+        return [
+            'id'          => $rule['id'],
+            'source_path' => $rule['source_path'],
+            'target_url'  => $rule['target_url'],
+            'status_code' => in_array($rule['status_code'], [301, 302], true) ? $rule['status_code'] : 301,
+        ];
+    }
+
+    public function validateNoLoop(string $sourcePath, string $targetUrl): bool
+    {
+        $source = $this->normalizePath($sourcePath);
+        if ($source === '') {
+            return false;
+        }
+
+        $nextPath = $this->extractLocalPath($targetUrl);
+        if ($nextPath === null) {
+            // Destino externo (http/https) não forma loop local
+            return true;
+        }
+
+        if ($nextPath === $source) {
+            return false;
+        }
+
+        $visited = [$source => true];
+        $current = $nextPath;
+
+        for ($hop = 0; $hop < self::MAX_CHAIN_HOPS; $hop++) {
+            if (isset($visited[$current])) {
+                return false;
+            }
+            $visited[$current] = true;
+
+            $existing = $this->repository->findBySourcePath($current);
+            if ($existing === null) {
+                return true;
+            }
+
+            $next = $this->extractLocalPath($existing['target_url']);
+            if ($next === null) {
+                return true;
+            }
+            $current = $next;
+        }
+
+        // Cadeia excessivamente longa ou cíclica
+        return false;
+    }
+
+    public function isSafeTarget(string $targetUrl): bool
+    {
+        $trimmed = trim($targetUrl);
+        if ($trimmed === '' || preg_match('/[\r\n\0]/', $trimmed)) {
+            return false;
+        }
+
+        // Bloqueia protocol-relative URLs (//evil.com) que viram open redirect
+        if (str_starts_with($trimmed, '//')) {
+            return false;
+        }
+
+        // Caminho relativo interno seguro (/nova-url)
+        if (str_starts_with($trimmed, '/')) {
+            return true;
+        }
+
+        // URL absoluta apenas http:// ou https:// com host válido
+        $scheme = strtolower((string)parse_url($trimmed, PHP_URL_SCHEME));
+        $host = (string)parse_url($trimmed, PHP_URL_HOST);
+
+        return in_array($scheme, ['http', 'https'], true) && $host !== '';
+    }
+
+    public function normalizePath(string $path): string
+    {
+        $raw = trim($path);
+        if ($raw === '') {
+            return '';
+        }
+
+        // Se o usuário colou URL completa como origem, extrai apenas o path
+        if (preg_match('#^https?://#i', $raw)) {
+            $raw = (string)parse_url($raw, PHP_URL_PATH);
+        } else {
+            $qPos = strpos($raw, '?');
+            if ($qPos !== false) {
+                $raw = substr($raw, 0, $qPos);
+            }
+        }
+
+        $raw = '/' . ltrim($raw, '/');
+        if ($raw !== '/') {
+            $raw = rtrim($raw, '/');
+        }
+
+        return $raw;
+    }
+
+    private function extractLocalPath(string $targetUrl): ?string
+    {
+        $trimmed = trim($targetUrl);
+        if (str_starts_with($trimmed, '/') && !str_starts_with($trimmed, '//')) {
+            return $this->normalizePath($trimmed);
+        }
+        return null;
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/RobotsTxtGenerator.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\RobotsTxtGeneratorInterface;
+
+/**
+ * Gerador dinâmico de robots.txt com proteção de rotas privadas e diretiva Sitemap.
+ */
+class RobotsTxtGenerator implements RobotsTxtGeneratorInterface
+{
+    /** @var array<int, string> */
+    private const DEFAULT_DISALLOW = [
+        '/admin',
+        '/login',
+        '/checkout',
+        '/minha-conta',
+        '/api',
+        '/webhook',
+    ];
+
+    public function generate(string $baseUrl, array $disallowPaths = []): string
+    {
+        $merged = array_merge(self::DEFAULT_DISALLOW, $disallowPaths);
+        $normalized = [];
+
+        foreach ($merged as $path) {
+            $clean = trim(str_replace(["\r", "\n"], '', (string)$path));
+            if ($clean === '') {
+                continue;
+            }
+            if (!str_starts_with($clean, '/')) {
+                $clean = '/' . $clean;
+            }
+            $normalized[$clean] = true;
+        }
+
+        $lines = [
+            'User-agent: *',
+            'Allow: /',
+        ];
+
+        foreach (array_keys($normalized) as $path) {
+            $lines[] = 'Disallow: ' . $path;
+        }
+
+        $cleanBase = rtrim(trim(str_replace(["\r", "\n"], '', $baseUrl)), '/');
+        if ($cleanBase !== '' && preg_match('#^https?://#i', $cleanBase)) {
+            $lines[] = '';
+            $lines[] = 'Sitemap: ' . $cleanBase . '/sitemap.xml';
+        }
+
+        return implode("\n", $lines) . "\n";
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/SchemaOrgBuilder.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\StructuredDataBuilderInterface;
+
+/**
+ * Construtor nativo de JSON-LD / Schema.org (Product, Course, BreadcrumbList, Organization).
+ */
+class SchemaOrgBuilder implements StructuredDataBuilderInterface
+{
+    private const SAFE_JSON_FLAGS = JSON_UNESCAPED_SLASHES
+        | JSON_UNESCAPED_UNICODE
+        | JSON_HEX_TAG
+        | JSON_HEX_AMP
+        | JSON_HEX_APOS
+        | JSON_HEX_QUOT;
+
+    public function buildProduct(array $data): array
+    {
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type'    => 'Product',
+            'name'     => trim((string)($data['name'] ?? '')),
+        ];
+
+        $description = trim((string)($data['description'] ?? ''));
+        if ($description !== '') {
+            $schema['description'] = $description;
+        }
+
+        if (!empty($data['images']) && is_array($data['images'])) {
+            $imgs = array_values(array_filter(array_map('strval', $data['images'])));
+            if (!empty($imgs)) {
+                $schema['image'] = count($imgs) === 1 ? $imgs[0] : $imgs;
+            }
+        } elseif (!empty($data['image'])) {
+            $schema['image'] = (string)$data['image'];
+        }
+
+        if (!empty($data['sku'])) {
+            $schema['sku'] = (string)$data['sku'];
+        }
+
+        if (!empty($data['brand'])) {
+            $schema['brand'] = [
+                '@type' => 'Brand',
+                'name'  => (string)$data['brand'],
+            ];
+        }
+
+        $price = isset($data['price']) && is_numeric($data['price']) ? (float)$data['price'] : 0.0;
+        if ($price > 0) {
+            $inStock = !isset($data['in_stock']) || (bool)$data['in_stock'];
+            $offer = [
+                '@type'         => 'Offer',
+                'priceCurrency' => strtoupper((string)($data['currency'] ?? 'BRL')),
+                'price'         => number_format($price, 2, '.', ''),
+                'availability'  => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            ];
+            if (!empty($data['url'])) {
+                $offer['url'] = (string)$data['url'];
+            }
+            $schema['offers'] = $offer;
+        }
+
+        $ratingValue = isset($data['rating_value']) && is_numeric($data['rating_value']) ? (float)$data['rating_value'] : 0.0;
+        $reviewCount = isset($data['review_count']) && is_numeric($data['review_count']) ? (int)$data['review_count'] : 0;
+        if ($ratingValue > 0 && $reviewCount > 0) {
+            $schema['aggregateRating'] = [
+                '@type'       => 'AggregateRating',
+                'ratingValue' => number_format(min(5.0, max(1.0, $ratingValue)), 1, '.', ''),
+                'reviewCount' => $reviewCount,
+            ];
+        }
+
+        return $schema;
+    }
+
+    public function buildCourse(array $data): array
+    {
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type'    => 'Course',
+            'name'     => trim((string)($data['name'] ?? '')),
+        ];
+
+        $description = trim((string)($data['description'] ?? ''));
+        if ($description !== '') {
+            $schema['description'] = $description;
+        }
+
+        if (!empty($data['url'])) {
+            $schema['url'] = (string)$data['url'];
+        }
+
+        if (!empty($data['provider_name'])) {
+            $provider = [
+                '@type' => 'Organization',
+                'name'  => (string)$data['provider_name'],
+            ];
+            if (!empty($data['provider_url'])) {
+                $provider['sameAs'] = (string)$data['provider_url'];
+            }
+            $schema['provider'] = $provider;
+        }
+
+        $price = isset($data['price']) && is_numeric($data['price']) ? (float)$data['price'] : 0.0;
+        if ($price > 0) {
+            $schema['offers'] = [
+                '@type'         => 'Offer',
+                'category'      => 'Paid',
+                'priceCurrency' => strtoupper((string)($data['currency'] ?? 'BRL')),
+                'price'         => number_format($price, 2, '.', ''),
+            ];
+        }
+
+        return $schema;
+    }
+
+    public function buildBreadcrumb(array $items): array
+    {
+        $listItems = [];
+        $position = 1;
+
+        foreach ($items as $item) {
+            $name = trim((string)($item['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $entry = [
+                '@type'    => 'ListItem',
+                'position' => $position++,
+                'name'     => $name,
+            ];
+            if (!empty($item['url'])) {
+                $entry['item'] = (string)$item['url'];
+            }
+            $listItems[] = $entry;
+        }
+
+        return [
+            '@context'        => 'https://schema.org',
+            '@type'           => 'BreadcrumbList',
+            'itemListElement' => $listItems,
+        ];
+    }
+
+    public function buildOrganization(array $data): array
+    {
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type'    => 'Organization',
+            'name'     => trim((string)($data['name'] ?? '')),
+        ];
+
+        if (!empty($data['url'])) {
+            $schema['url'] = (string)$data['url'];
+        }
+        if (!empty($data['logo'])) {
+            $schema['logo'] = (string)$data['logo'];
+        }
+        if (!empty($data['same_as']) && is_array($data['same_as'])) {
+            $links = array_values(array_filter(array_map('strval', $data['same_as'])));
+            if (!empty($links)) {
+                $schema['sameAs'] = $links;
+            }
+        }
+
+        return $schema;
+    }
+
+    public function renderScripts(array $schemas): string
+    {
+        $output = '';
+
+        foreach ($schemas as $schema) {
+            if (!is_array($schema) || empty($schema)) {
+                continue;
+            }
+            $json = json_encode($schema, self::SAFE_JSON_FLAGS);
+            if ($json === false) {
+                continue;
+            }
+            $output .= '<script type="application/ld+json">' . $json . "</script>\n";
+        }
+
+        return $output;
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/SeoManager.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\SeoManagerInterface;
+use DomainSystem\Plugins\seo\Contracts\SocialCardMetaBuilderInterface;
+use DomainSystem\Plugins\seo\Contracts\StructuredDataBuilderInterface;
+
+class SeoManager implements SeoManagerInterface
+{
+    private string $title = 'Domain System OS';
+    private string $description = '';
+    private string $canonical = '';
+    private string $favicon = '';
+    /** @var array<int, array{type: string, name: string, content: string}> */
+    private array $metaTags = [];
+    /** @var array<int, array<string, mixed>> */
+    private array $jsonLdSchemas = [];
+    /** @var array<string, mixed> */
+    private array $socialCardData = [];
+    private ?AssetPipeline $pipeline = null;
+    private StructuredDataBuilderInterface $schemaBuilder;
+    private SocialCardMetaBuilderInterface $socialBuilder;
+
+    public function __construct(
+        ?AssetPipeline $pipeline = null,
+        ?StructuredDataBuilderInterface $schemaBuilder = null,
+        ?SocialCardMetaBuilderInterface $socialBuilder = null
+    ) {
+        $this->pipeline = $pipeline;
+        $this->schemaBuilder = $schemaBuilder ?? new SchemaOrgBuilder();
+        $this->socialBuilder = $socialBuilder ?? new SocialCardMetaBuilder();
+    }
+
+    public function getAssetPipeline(): AssetPipeline
+    {
+        if ($this->pipeline === null) {
+            $baseDir = dirname(__DIR__, 4);
+            $cacheDir = $baseDir . '/public/assets/cache';
+            $baseUrl = defined('BASE_URL') ? rtrim(BASE_URL, '/') : '';
+            $this->pipeline = new AssetPipeline(
+                new NativeAssetMinifier(),
+                $cacheDir,
+                $baseUrl . '/assets/cache'
+            );
+        }
+        return $this->pipeline;
+    }
+
+    public function enqueueCss(string $absolutePath): self
+    {
+        $this->getAssetPipeline()->enqueueCss($absolutePath);
+        return $this;
+    }
+
+    public function enqueueJs(string $absolutePath): self
+    {
+        $this->getAssetPipeline()->enqueueJs($absolutePath);
+        return $this;
+    }
+
+    public function renderCssTags(): string
+    {
+        return $this->getAssetPipeline()->renderCssTags();
+    }
+
+    public function renderJsTags(): string
+    {
+        return $this->getAssetPipeline()->renderJsTags();
+    }
+
+    public function setTitle(string $title): self
+    {
+        $this->title = $title;
+        return $this;
+    }
+
+    public function getTitle(): string
+    {
+        return $this->title;
+    }
+
+    public function setDescription(string $description): self
+    {
+        $this->description = $description;
+        return $this;
+    }
+
+    public function setCanonical(string $url): self
+    {
+        $this->canonical = $url;
+        return $this;
+    }
+
+    public function addMeta(string $name, string $content, string $type = 'name'): self
+    {
+        $this->metaTags[] = [
+            'type' => $type,
+            'name' => $name,
+            'content' => $content
+        ];
+        return $this;
+    }
+
+    public function setFavicon(string $url): self
+    {
+        $this->favicon = $url;
+        return $this;
+    }
+
+    public function addJsonLd(array $schema): self
+    {
+        if (!empty($schema)) {
+            $this->jsonLdSchemas[] = $schema;
+        }
+        return $this;
+    }
+
+    public function setSocialCard(array $cardData): self
+    {
+        $this->socialCardData = $cardData;
+        return $this;
+    }
+
+    public function generateTags(): string
+    {
+        $html = "<title>" . htmlspecialchars($this->title, ENT_QUOTES, 'UTF-8') . "</title>\n";
+
+        if (!empty($this->favicon)) {
+            $type = str_ends_with(strtolower($this->favicon), '.svg') ? 'image/svg+xml' : 'image/x-icon';
+            $html .= "<link rel=\"icon\" type=\"{$type}\" href=\"" . htmlspecialchars($this->favicon, ENT_QUOTES, 'UTF-8') . "\">\n";
+        }
+
+        if (!empty($this->description)) {
+            $html .= "<meta name=\"description\" content=\"" . htmlspecialchars($this->description, ENT_QUOTES, 'UTF-8') . "\">\n";
+        }
+
+        if (!empty($this->canonical)) {
+            $html .= "<link rel=\"canonical\" href=\"" . htmlspecialchars($this->canonical, ENT_QUOTES, 'UTF-8') . "\">\n";
+        }
+
+        if (!empty($this->socialCardData)) {
+            foreach ($this->socialBuilder->buildOpenGraphAndTwitter($this->socialCardData) as $cardMeta) {
+                $attr = $cardMeta['type'] === 'property' ? 'property' : 'name';
+                $html .= "<meta {$attr}=\"" . htmlspecialchars($cardMeta['name'], ENT_QUOTES, 'UTF-8') . "\" content=\"" . htmlspecialchars($cardMeta['content'], ENT_QUOTES, 'UTF-8') . "\">\n";
+            }
+        }
+
+        foreach ($this->metaTags as $meta) {
+            $type = $meta['type'] === 'property' ? 'property' : 'name';
+            $html .= "<meta {$type}=\"" . htmlspecialchars($meta['name'], ENT_QUOTES, 'UTF-8') . "\" content=\"" . htmlspecialchars($meta['content'], ENT_QUOTES, 'UTF-8') . "\">\n";
+        }
+
+        if (!empty($this->jsonLdSchemas)) {
+            $html .= $this->schemaBuilder->renderScripts($this->jsonLdSchemas);
+        }
+
+        return $html;
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/SocialCardMetaBuilder.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\SocialCardMetaBuilderInterface;
+
+/**
+ * Construtor nativo de meta tags OpenGraph (WhatsApp, Facebook, LinkedIn) e Twitter Cards.
+ */
+class SocialCardMetaBuilder implements SocialCardMetaBuilderInterface
+{
+    public function buildOpenGraphAndTwitter(array $data): array
+    {
+        $tags = [];
+
+        $title = trim((string)($data['title'] ?? ''));
+        $description = trim((string)($data['description'] ?? ''));
+        $image = trim((string)($data['image'] ?? ''));
+        $url = trim((string)($data['url'] ?? ''));
+        $type = trim((string)($data['type'] ?? 'website'));
+        $siteName = trim((string)($data['site_name'] ?? ''));
+        $locale = trim((string)($data['locale'] ?? 'pt_BR'));
+
+        if ($type !== '') {
+            $tags[] = ['type' => 'property', 'name' => 'og:type', 'content' => $type];
+        }
+        if ($locale !== '') {
+            $tags[] = ['type' => 'property', 'name' => 'og:locale', 'content' => $locale];
+        }
+        if ($siteName !== '') {
+            $tags[] = ['type' => 'property', 'name' => 'og:site_name', 'content' => $siteName];
+        }
+        if ($title !== '') {
+            $tags[] = ['type' => 'property', 'name' => 'og:title', 'content' => $title];
+        }
+        if ($description !== '') {
+            $tags[] = ['type' => 'property', 'name' => 'og:description', 'content' => $description];
+        }
+        if ($url !== '') {
+            $tags[] = ['type' => 'property', 'name' => 'og:url', 'content' => $url];
+        }
+        if ($image !== '') {
+            $tags[] = ['type' => 'property', 'name' => 'og:image', 'content' => $image];
+        }
+
+        $price = isset($data['price']) && is_numeric($data['price']) ? (float)$data['price'] : 0.0;
+        if ($price > 0) {
+            $tags[] = [
+                'type'    => 'property',
+                'name'    => 'product:price:amount',
+                'content' => number_format($price, 2, '.', ''),
+            ];
+            $tags[] = [
+                'type'    => 'property',
+                'name'    => 'product:price:currency',
+                'content' => strtoupper(trim((string)($data['currency'] ?? 'BRL'))),
+            ];
+        }
+
+        // Twitter / X Card
+        $twitterCard = trim((string)($data['twitter_card'] ?? ($image !== '' ? 'summary_large_image' : 'summary')));
+        $tags[] = ['type' => 'name', 'name' => 'twitter:card', 'content' => $twitterCard];
+        if ($title !== '') {
+            $tags[] = ['type' => 'name', 'name' => 'twitter:title', 'content' => $title];
+        }
+        if ($description !== '') {
+            $tags[] = ['type' => 'name', 'name' => 'twitter:description', 'content' => $description];
+        }
+        if ($image !== '') {
+            $tags[] = ['type' => 'name', 'name' => 'twitter:image', 'content' => $image];
+        }
+
+        return $tags;
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/Services/XmlSitemapGenerator.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+namespace DomainSystem\Plugins\seo\Services;
+
+use DomainSystem\Plugins\seo\Contracts\SitemapGeneratorInterface;
+
+/**
+ * Gerador nativo de Sitemap XML 0.9 (Zero Dependências, ENT_XML1, Deduplicado, Limite 50.000).
+ */
+class XmlSitemapGenerator implements SitemapGeneratorInterface
+{
+    private const ALLOWED_CHANGEFREQ = [
+        'always',
+        'hourly',
+        'daily',
+        'weekly',
+        'monthly',
+        'yearly',
+        'never',
+    ];
+
+    public function generateXml(array $entries): string
+    {
+        $seen = [];
+        $lines = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ];
+
+        $count = 0;
+
+        foreach ($entries as $entry) {
+            if ($count >= self::MAX_URLS) {
+                break;
+            }
+            if (!is_array($entry)) {
+                continue;
+            }
+
+            $loc = trim((string)($entry['loc'] ?? ''));
+            if ($loc === '' || !preg_match('#^https?://#i', $loc)) {
+                continue;
+            }
+            if (isset($seen[$loc])) {
+                continue;
+            }
+
+            $seen[$loc] = true;
+            $count++;
+
+            $xmlLoc = $this->escapeXml($loc);
+            $block = "  <url>\n    <loc>{$xmlLoc}</loc>\n";
+
+            $lastmod = trim((string)($entry['lastmod'] ?? ''));
+            if ($lastmod !== '') {
+                $normalizedDate = $this->normalizeLastMod($lastmod);
+                if ($normalizedDate !== null) {
+                    $block .= '    <lastmod>' . $this->escapeXml($normalizedDate) . "</lastmod>\n";
+                }
+            }
+
+            $changefreq = strtolower(trim((string)($entry['changefreq'] ?? '')));
+            if ($changefreq !== '' && in_array($changefreq, self::ALLOWED_CHANGEFREQ, true)) {
+                $block .= "    <changefreq>{$changefreq}</changefreq>\n";
+            }
+
+            if (isset($entry['priority']) && is_numeric($entry['priority'])) {
+                $prio = max(0.0, min(1.0, (float)$entry['priority']));
+                $block .= '    <priority>' . number_format($prio, 1, '.', '') . "</priority>\n";
+            }
+
+            $block .= "  </url>";
+            $lines[] = $block;
+        }
+
+        $lines[] = '</urlset>';
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    private function escapeXml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    private function normalizeLastMod(string $raw): ?string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return $raw;
+        }
+        $ts = strtotime($raw);
+        if ($ts === false) {
+            return null;
+        }
+        return gmdate('Y-m-d', $ts);
+    }
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/manual/module.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+
+declare(strict_types=1);
+
+use DomainSystem\Core\Contracts\ManualModuleInterface;
+
+return new class implements ManualModuleInterface {
+    public function getId(): string
+    {
+        return 'seo';
+    }
+
+    public function getTitle(): string
+    {
+        return 'Plugin SEO (Metadados, OpenGraph & Sitemap)';
+    }
+
+    public function getSubtitle(): string
+    {
+        return 'Gerenciamento dinâmico de títulos, meta-descriptions e tags sociais via SeoManagerInterface.';
+    }
+
+    public function getBadge(): string
+    {
+        return 'Módulo Auto-Descoberto • SEO v2.6.0';
+    }
+
+    public function getAccentColor(): string
+    {
+        return '#10b981';
+    }
+
+    public function getAdminUrl(): ?string
+    {
+        return '/admin/seo';
+    }
+
+    public function getChecklistItems(): array
+    {
+        return [
+            [
+                'id'    => 'seo-meta-injection',
+                'label' => 'Verificar se as páginas públicas e aulas do Academy injetam <title> e <meta name="description"> via SeoManagerInterface.',
+            ],
+        ];
+    }
+
+    public function renderContent(string $baseUrl = ''): string
+    {
+        return "<div style='color:var(--text-main, #c5c6c7); font-size:14px; line-height:1.7;'>
+            <p style='margin-top:0;'>O <strong>Plugin SEO</strong> disponibiliza o contrato <code>SeoManagerInterface</code> no Container de Injeção de Dependências, permitindo que qualquer plugin (como <em>Pages</em> e <em>Academy</em>) defina títulos e meta-descriptions dinâmicas sem manipular HTML global.</p>
+        </div>";
+    }
+};
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/plugin.json
+/* ---------------------------------------------------------------------------- */
+
+{
+    "slug": "seo",
+    "name": "SEO & Theme Engine",
+    "version": "2.9.4",
+    "description": "Middleware Global responsável por injetar o Tema Ativo, minificar os assets (HTML/CSS), gerenciar cache de assets e auditar performance via PageSpeed API v5.",
+    "author": "Rachid",
+    "repository": "https://github.com/hadelrachid/seo",
+    "os_version": "2.9"
+}
+
+
+/* ---------------------------------------------------------------------------- */
+// Arquivo: seo/views/admin/performance.php
+/* ---------------------------------------------------------------------------- */
+
+<?php
+/**
+ * View Administrativa do DomainSEO & Performance Dashboard.
+ *
+ * @var string $baseUrl
+ * @var array|null $latestMobile
+ * @var array|null $latestDesktop
+ * @var array $history
+ * @var string $defaultUrl
+ * @var string $publicTestUrl
+ * @var string|null $flashMsg
+ * @var string|null $flashType
+ * @var string $csrfToken
+ */
+
+$formatScoreColor = function (int $score): string {
+    if ($score >= 90) return '#10b981'; // Verde
+    if ($score >= 50) return '#f59e0b'; // Laranja
+    return '#ef4444'; // Vermelho
+};
+
+$formatBadgeClass = function (int $score): array {
+    if ($score >= 90) return ['bg' => 'rgba(16, 185, 129, 0.15)', 'text' => '#10b981', 'label' => 'Bom'];
+    if ($score >= 50) return ['bg' => 'rgba(245, 158, 11, 0.15)', 'text' => '#f59e0b', 'label' => 'Precisa de Melhoria'];
+    return ['bg' => 'rgba(239, 68, 68, 0.15)', 'text' => '#ef4444', 'label' => 'Crítico'];
+};
+?>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f1f5f9;">
+
+    <!-- FLASH MESSAGES -->
+    <?php if (!empty($flashMsg)): ?>
+        <div style="background: <?= $flashType === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)' ?>; border: 1px solid <?= $flashType === 'success' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(239, 68, 68, 0.4)' ?>; color: <?= $flashType === 'success' ? '#10b981' : '#ef4444' ?>; padding: 14px 18px; border-radius: 8px; margin-bottom: 24px; font-size: 14px; display: flex; align-items: center; justify-content: space-between;">
+            <div><?= htmlspecialchars($flashMsg, ENT_QUOTES, 'UTF-8') ?></div>
+            <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: inherit; cursor: pointer; font-size: 16px;">&times;</button>
+        </div>
+    <?php endif; ?>
+    <div id="seo_inline_toast" style="display: none; padding: 14px 18px; border-radius: 8px; margin-bottom: 24px; font-size: 14px; align-items: center; justify-content: space-between;"></div>
+
+    <!-- CABEÇALHO -->
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 28px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 20px;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 28px;">⚡</span>
+                <h1 style="font-size: 24px; font-weight: 700; margin: 0; color: #fff;">DomainSEO & Performance Hub</h1>
+                <span style="background: rgba(69, 243, 255, 0.12); color: #45f3ff; border: 1px solid rgba(69, 243, 255, 0.3); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">
+                    Google PageSpeed API v5
+                </span>
+            </div>
+            <p style="margin: 6px 0 0 0; color: #94a3b8; font-size: 14px;">
+                Auditorias contínuas de Core Web Vitals (4 pilares Lighthouse) e feeds públicos SEO para crawlers &amp; I.A.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px;">
+                <a href="<?= htmlspecialchars($baseUrl . '/sitemap.xml', ENT_QUOTES, 'UTF-8') ?>" target="_blank" style="color: #38bdf8; text-decoration: none;">🗺️ /sitemap.xml</a>
+                <span style="color: #475569;">•</span>
+                <a href="<?= htmlspecialchars($baseUrl . '/robots.txt', ENT_QUOTES, 'UTF-8') ?>" target="_blank" style="color: #38bdf8; text-decoration: none;">🤖 /robots.txt</a>
+                <span style="color: #475569;">•</span>
+                <a href="<?= htmlspecialchars($baseUrl . '/feed/google-shopping.xml', ENT_QUOTES, 'UTF-8') ?>" target="_blank" style="color: #38bdf8; text-decoration: none;">🛍️ /feed/google-shopping.xml</a>
+            </div>
+        </div>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <button type="button" id="btn_clear_seo_cache" onclick="clearSeoAssetCache()" style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;" onmouseover="this.style.background='rgba(245, 158, 11, 0.22)'" onmouseout="this.style.background='rgba(245, 158, 11, 0.12)'">
+                <span>🧹</span> <span id="seo_cache_label">Limpar Cache (<?= (int)($cacheStats['file_count'] ?? 0) ?> arq • <?= htmlspecialchars((string)($cacheStats['formatted_size'] ?? '0 B'), ENT_QUOTES, 'UTF-8') ?>)</span>
+            </button>
+            <a href="<?= htmlspecialchars($publicTestUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">
+                <span>🌐</span> Ver no PageSpeed Web Dev
+            </a>
+            <button type="button" onclick="openAuditModal()" style="background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); transition: transform 0.15s ease;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
+                <span>🚀</span> Executar Auditoria do Google
+            </button>
+        </div>
+    </div>
+
+    <!-- CARDS DE PONTUAÇÃO (MOBILE & DESKTOP) -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 28px;">
+
+        <!-- CARD MOBILE -->
+        <?php
+        $mScore = $latestMobile ? (int)$latestMobile['score'] : 0;
+        $mColor = $latestMobile ? $formatScoreColor($mScore) : '#64748b';
+        $mBadge = $latestMobile ? $formatBadgeClass($mScore) : ['bg' => 'rgba(255,255,255,0.05)', 'text' => '#94a3b8', 'label' => 'Sem Dados'];
+        ?>
+        <div style="background: #0f172a; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 22px; position: relative; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.25);">
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 3px; background: <?= $mColor ?>;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div>
+                    <span style="font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Estratégia Mobile</span>
+                    <h3 style="font-size: 18px; font-weight: 700; margin: 4px 0 0 0; color: #fff;">📱 Experiência no Celular</h3>
+                </div>
+                <span style="background: <?= $mBadge['bg'] ?>; color: <?= $mBadge['text'] ?>; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px;">
+                    <?= $mBadge['label'] ?>
+                </span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 20px; margin: 18px 0;">
+                <div style="width: 90px; height: 90px; border-radius: 50%; border: 6px solid <?= $mColor ?>; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.3);">
+                    <span style="font-size: 28px; font-weight: 800; color: <?= $mColor ?>; line-height: 1;"><?= $latestMobile ? $mScore : '--' ?></span>
+                    <span style="font-size: 10px; color: #94a3b8; margin-top: 2px;">/ 100</span>
+                </div>
+                <div style="flex: 1; font-size: 13px; color: #94a3b8; line-height: 1.6;">
+                    <?php if ($latestMobile): ?>
+                        <div><strong>URL:</strong> <?= htmlspecialchars($latestMobile['url'], ENT_QUOTES, 'UTF-8') ?></div>
+                        <div><strong>Data:</strong> <?= date('d/m/Y H:i', strtotime($latestMobile['created_at'])) ?></div>
+                        <div style="color: #cbd5e1;"><strong>Fonte:</strong> <?= $latestMobile['source'] === 'google_pagespeed_api' ? 'Google PageSpeed Oficial' : 'Profiler Nativo Local' ?></div>
+                    <?php else: ?>
+                        <div>Nenhuma auditoria móvel realizada ainda. Clique em "Executar Auditoria" para analisar.</div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- 4 PILARES LIGHTHOUSE MOBILE -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center;">
+                <?php
+                $mPillars = [
+                    'Perf.' => $latestMobile['score'] ?? null,
+                    'SEO' => $latestMobile['seo_score'] ?? null,
+                    'Acess.' => $latestMobile['accessibility_score'] ?? null,
+                    'Práticas' => $latestMobile['best_practices_score'] ?? null,
+                ];
+                foreach ($mPillars as $pLabel => $pVal):
+                    $pColor = $pVal !== null ? $formatScoreColor((int)$pVal) : '#64748b';
+                ?>
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; padding: 6px 4px;">
+                        <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;"><?= $pLabel ?></div>
+                        <div style="font-size: 14px; font-weight: 800; color: <?= $pColor ?>;"><?= $pVal !== null ? (int)$pVal : '--' ?></div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <!-- CORE WEB VITALS MOBILE -->
+            <div style="background: rgba(0,0,0,0.25); border-radius: 8px; padding: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; border: 1px solid rgba(255,255,255,0.04);">
+                <div>
+                    <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">LCP (Maior Bloco)</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px;"><?= htmlspecialchars((string)($latestMobile['lcp'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+                <div>
+                    <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">CLS (Estabilidade)</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px;"><?= htmlspecialchars((string)($latestMobile['cls'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+                <div>
+                    <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">TTFB (Servidor)</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px;"><?= htmlspecialchars((string)($latestMobile['ttfb'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD DESKTOP -->
+        <?php
+        $dScore = $latestDesktop ? (int)$latestDesktop['score'] : 0;
+        $dColor = $latestDesktop ? $formatScoreColor($dScore) : '#64748b';
+        $dBadge = $latestDesktop ? $formatBadgeClass($dScore) : ['bg' => 'rgba(255,255,255,0.05)', 'text' => '#94a3b8', 'label' => 'Sem Dados'];
+        ?>
+        <div style="background: #0f172a; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 22px; position: relative; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.25);">
+            <div style="position: absolute; top: 0; left: 0; right: 0; height: 3px; background: <?= $dColor ?>;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div>
+                    <span style="font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Estratégia Desktop</span>
+                    <h3 style="font-size: 18px; font-weight: 700; margin: 4px 0 0 0; color: #fff;">💻 Experiência no Computador</h3>
+                </div>
+                <span style="background: <?= $dBadge['bg'] ?>; color: <?= $dBadge['text'] ?>; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px;">
+                    <?= $dBadge['label'] ?>
+                </span>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 20px; margin: 18px 0;">
+                <div style="width: 90px; height: 90px; border-radius: 50%; border: 6px solid <?= $dColor ?>; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.3);">
+                    <span style="font-size: 28px; font-weight: 800; color: <?= $dColor ?>; line-height: 1;"><?= $latestDesktop ? $dScore : '--' ?></span>
+                    <span style="font-size: 10px; color: #94a3b8; margin-top: 2px;">/ 100</span>
+                </div>
+                <div style="flex: 1; font-size: 13px; color: #94a3b8; line-height: 1.6;">
+                    <?php if ($latestDesktop): ?>
+                        <div><strong>URL:</strong> <?= htmlspecialchars($latestDesktop['url'], ENT_QUOTES, 'UTF-8') ?></div>
+                        <div><strong>Data:</strong> <?= date('d/m/Y H:i', strtotime($latestDesktop['created_at'])) ?></div>
+                        <div style="color: #cbd5e1;"><strong>Fonte:</strong> <?= $latestDesktop['source'] === 'google_pagespeed_api' ? 'Google PageSpeed Oficial' : 'Profiler Nativo Local' ?></div>
+                    <?php else: ?>
+                        <div>Nenhuma auditoria desktop realizada ainda. Clique em "Executar Auditoria" para analisar.</div>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- 4 PILARES LIGHTHOUSE DESKTOP -->
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; text-align: center;">
+                <?php
+                $dPillars = [
+                    'Perf.' => $latestDesktop['score'] ?? null,
+                    'SEO' => $latestDesktop['seo_score'] ?? null,
+                    'Acess.' => $latestDesktop['accessibility_score'] ?? null,
+                    'Práticas' => $latestDesktop['best_practices_score'] ?? null,
+                ];
+                foreach ($dPillars as $pLabel => $pVal):
+                    $pColor = $pVal !== null ? $formatScoreColor((int)$pVal) : '#64748b';
+                ?>
+                    <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; padding: 6px 4px;">
+                        <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;"><?= $pLabel ?></div>
+                        <div style="font-size: 14px; font-weight: 800; color: <?= $pColor ?>;"><?= $pVal !== null ? (int)$pVal : '--' ?></div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+
+            <!-- CORE WEB VITALS DESKTOP -->
+            <div style="background: rgba(0,0,0,0.25); border-radius: 8px; padding: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; border: 1px solid rgba(255,255,255,0.04);">
+                <div>
+                    <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">LCP (Maior Bloco)</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px;"><?= htmlspecialchars((string)($latestDesktop['lcp'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+                <div>
+                    <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">CLS (Estabilidade)</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px;"><?= htmlspecialchars((string)($latestDesktop['cls'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+                <div>
+                    <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">TTFB (Servidor)</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px;"><?= htmlspecialchars((string)($latestDesktop['ttfb'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SEÇÃO PRINCIPAL EM 2 COLUNAS -->
+    <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 24px; margin-bottom: 28px;">
+
+        <!-- COLUNA 1: OPORTUNIDADES TÉCNICAS DO LIGHTHOUSE -->
+        <div style="background: #0f172a; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+                <h3 style="font-size: 16px; font-weight: 700; margin: 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+                    <span>🔍</span> Oportunidades de Otimização Identificadas
+                </h3>
+                <span style="font-size: 12px; color: #94a3b8;">Baseado na última auditoria Mobile</span>
+            </div>
+
+            <?php
+            $activeAudit = $latestMobile ?: $latestDesktop;
+            $opportunities = $activeAudit['opportunities'] ?? [];
+            ?>
+
+            <?php if (!empty($opportunities)): ?>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <?php foreach ($opportunities as $op): ?>
+                        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 14px 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                                <strong style="color: #f8fafc; font-size: 14px;"><?= htmlspecialchars((string)$op['title'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                <?php if (!empty($op['savings'])): ?>
+                                    <span style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; white-space: nowrap;">
+                                        <?= htmlspecialchars((string)$op['savings'], ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+                            <p style="margin: 6px 0 8px 0; font-size: 12.5px; color: #94a3b8; line-height: 1.5;">
+                                <?= htmlspecialchars((string)$op['description'], ENT_QUOTES, 'UTF-8') ?>
+                            </p>
+                            <?php if (!empty($op['files'])): ?>
+                                <div style="font-family: monospace; font-size: 11px; background: rgba(0,0,0,0.4); padding: 8px 10px; border-radius: 4px; color: #cbd5e1; word-break: break-all;">
+                                    <?php foreach ($op['files'] as $f): ?>
+                                        <div>📄 <?= htmlspecialchars((string)$f, ENT_QUOTES, 'UTF-8') ?></div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div style="text-align: center; padding: 36px 20px; color: #94a3b8;">
+                    <span style="font-size: 32px; display: block; margin-bottom: 8px;">🎉</span>
+                    <strong style="color: #fff; font-size: 15px;">Nenhum gargalo crítico detectado!</strong>
+                    <p style="font-size: 13px; margin: 6px 0 0 0;">O código atual atende aos padrões de alta velocidade e carregamento rápido.</p>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <!-- COLUNA 2: CENTRAL DE OTIMIZAÇÃO SEMANAL PARA A I.A. -->
+        <div style="background: linear-gradient(145deg, #1e1b4b 0%, #0f172a 100%); border: 1px solid rgba(129, 140, 248, 0.25); border-radius: 12px; padding: 22px; position: relative;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                <span style="font-size: 20px;">🤖</span>
+                <h3 style="font-size: 16px; font-weight: 700; margin: 0; color: #a5b4fc;">Central de Otimização I.A.</h3>
+            </div>
+            <p style="font-size: 13px; color: #cbd5e1; line-height: 1.6; margin-top: 0;">
+                O DomainSEO gera automaticamente instruções executáveis para que a I.A. (Antigravity / Gemini) realize correções semanais de CSS, JavaScript, imagens e template sem você precisar escrever código.
+            </p>
+
+            <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 14px; margin: 16px 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 11px; font-weight: 700; color: #45f3ff; text-transform: uppercase;">Prompt de Auditoria para a I.A.</span>
+                    <button type="button" onclick="copyAiPrompt()" id="copy_btn" style="background: rgba(69, 243, 255, 0.1); border: 1px solid rgba(69, 243, 255, 0.3); color: #45f3ff; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+                        📋 Copiar Prompt
+                    </button>
+                </div>
+                <textarea id="ai_prompt_text" readonly style="width: 100%; height: 110px; background: transparent; border: none; color: #94a3b8; font-family: monospace; font-size: 12px; resize: none; outline: none; line-height: 1.5;">Olá I.A.! Por favor, leia a última auditoria de performance do DomainSEO (em /admin/seo/ai-feed) para o site <?= htmlspecialchars($defaultUrl, ENT_QUOTES, 'UTF-8') ?>. Verifique as oportunidades de melhoria identificadas no PageSpeed e aplique as otimizações necessárias nos arquivos CSS, scripts e imagens para elevar o score dos 4 pilares Lighthouse.</textarea>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <a href="<?= $baseUrl ?>/admin/seo/ai-feed" target="_blank" style="flex: 1; text-align: center; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; padding: 8px 12px; border-radius: 6px; font-size: 12px; text-decoration: none; font-weight: 600;">
+                    Visualizar JSON da I.A.
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TABELA DE HISTÓRICO DAS AUDITORIAS -->
+    <div style="background: #0f172a; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 22px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin: 0 0 16px 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+            <span>📜</span> Histórico Recente de Auditorias
+        </h3>
+
+        <?php if (!empty($history)): ?>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); color: #94a3b8; font-size: 11px; text-transform: uppercase;">
+                            <th style="padding: 10px 12px;">Data & Hora</th>
+                            <th style="padding: 10px 12px;">Estratégia</th>
+                            <th style="padding: 10px 12px;">Score</th>
+                            <th style="padding: 10px 12px;">LCP</th>
+                            <th style="padding: 10px 12px;">CLS</th>
+                            <th style="padding: 10px 12px;">TTFB</th>
+                            <th style="padding: 10px 12px;">Origem</th>
+                            <th style="padding: 10px 12px; text-align: right;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($history as $h): ?>
+                            <?php
+                            $rowColor = $formatScoreColor((int)$h['score']);
+                            ?>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                <td style="padding: 12px; color: #f1f5f9;"><?= date('d/m/Y H:i:s', strtotime((string)$h['created_at'])) ?></td>
+                                <td style="padding: 12px;">
+                                    <span style="font-size: 12px; font-weight: 600; color: #cbd5e1;">
+                                        <?= $h['strategy'] === 'mobile' ? '📱 Mobile' : '💻 Desktop' ?>
+                                    </span>
+                                </td>
+                                <td style="padding: 12px;">
+                                    <span style="display: inline-block; width: 32px; height: 32px; line-height: 32px; text-align: center; border-radius: 50%; font-weight: 800; font-size: 13px; background: rgba(0,0,0,0.3); border: 2px solid <?= $rowColor ?>; color: <?= $rowColor ?>;">
+                                        <?= (int)$h['score'] ?>
+                                    </span>
+                                </td>
+                                <td style="padding: 12px; color: #cbd5e1;"><?= htmlspecialchars((string)($h['lcp'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td style="padding: 12px; color: #cbd5e1;"><?= htmlspecialchars((string)($h['cls'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td style="padding: 12px; color: #cbd5e1;"><?= htmlspecialchars((string)($h['ttfb'] ?? '--'), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td style="padding: 12px; font-size: 12px; color: #94a3b8;">
+                                    <?= $h['source'] === 'google_pagespeed_api' ? 'Google PageSpeed' : 'Profiler Nativo' ?>
+                                </td>
+                                <td style="padding: 12px; text-align: right;">
+                                    <?php if (!empty($h['raw_report_url'])): ?>
+                                        <a href="<?= htmlspecialchars((string)$h['raw_report_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" style="color: #45f3ff; text-decoration: none; font-size: 12px; font-weight: 600;">
+                                            Ver no Google &rarr;
+                                        </a>
+                                    <?php else: ?>
+                                        <span style="color: #64748b;">--</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p style="font-size: 13px; color: #94a3b8; margin: 0;">Nenhum histórico disponível ainda. Dispare a primeira auditoria acima.</p>
+        <?php endif; ?>
+    </div>
+
+    <!-- GESTÃO DE REDIRECIONAMENTOS 301/302 (ANTI-404) -->
+    <div id="redirects" style="background: #0f172a; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 22px; margin-top: 24px;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <div>
+                <h3 style="font-size: 16px; font-weight: 700; margin: 0; color: #fff; display: flex; align-items: center; gap: 8px;">
+                    <span>🔀</span> Redirecionamentos 301 / 302 (Anti-404)
+                </h3>
+                <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">
+                    Preserve o ranqueamento SEO ao renomear URLs. Proteção ativa contra loops circulares e destinos inseguros.
+                </p>
+            </div>
+        </div>
+
+        <form action="<?= $baseUrl ?>/admin/seo/redirects/save" method="POST" style="display: grid; grid-template-columns: 1fr 1.2fr 120px auto; gap: 10px; align-items: end; margin-bottom: 18px;">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <div>
+                <label style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase;">Origem (Path Antigo)</label>
+                <input type="text" name="source_path" placeholder="/produto-antigo" required style="width: 100%; background: #06090e; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 9px 10px; color: #fff; font-size: 13px; box-sizing: border-box;">
+            </div>
+            <div>
+                <label style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase;">Destino (Novo Path ou URL HTTPS)</label>
+                <input type="text" name="target_url" placeholder="/produto/novo-slug" required style="width: 100%; background: #06090e; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 9px 10px; color: #fff; font-size: 13px; box-sizing: border-box;">
+            </div>
+            <div>
+                <label style="display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; text-transform: uppercase;">Código</label>
+                <select name="status_code" style="width: 100%; background: #06090e; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 9px 10px; color: #fff; font-size: 13px; box-sizing: border-box;">
+                    <option value="301" selected>301 (Perm.)</option>
+                    <option value="302">302 (Temp.)</option>
+                </select>
+            </div>
+            <button type="submit" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; border: none; padding: 10px 16px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                + Salvar Regra
+            </button>
+        </form>
+
+        <?php $redirectRows = is_array($redirects ?? null) ? $redirects : []; ?>
+        <?php if (!empty($redirectRows)): ?>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.08); color: #94a3b8; font-size: 11px; text-transform: uppercase;">
+                            <th style="padding: 8px 10px;">Origem</th>
+                            <th style="padding: 8px 10px;">Destino</th>
+                            <th style="padding: 8px 10px;">Tipo</th>
+                            <th style="padding: 8px 10px;">Hits</th>
+                            <th style="padding: 8px 10px; text-align: right;">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($redirectRows as $r): ?>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                                <td style="padding: 10px; color: #f8fafc; font-family: monospace;"><?= htmlspecialchars((string)$r['source_path'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td style="padding: 10px; color: #38bdf8; font-family: monospace;"><?= htmlspecialchars((string)$r['target_url'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td style="padding: 10px;">
+                                    <span style="background: rgba(56, 189, 248, 0.14); color: #38bdf8; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;">
+                                        <?= (int)$r['status_code'] ?>
+                                    </span>
+                                </td>
+                                <td style="padding: 10px; color: #cbd5e1;"><?= (int)$r['hits'] ?></td>
+                                <td style="padding: 10px; text-align: right;">
+                                    <form action="<?= $baseUrl ?>/admin/seo/redirects/delete" method="POST" style="display: inline;">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                        <button type="submit" style="background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
+                                            Remover
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php else: ?>
+            <p style="font-size: 13px; color: #94a3b8; margin: 0;">Nenhuma regra de redirecionamento cadastrada ainda.</p>
+        <?php endif; ?>
+    </div>
+
+</div>
+
+<!-- MODAL EXECUTAR AUDITORIA -->
+<div id="audit_modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center;">
+    <div style="background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; max-width: 480px; width: 90%; padding: 26px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+            <h3 style="margin: 0; font-size: 18px; font-weight: 700; color: #fff;">Executar Nova Auditoria</h3>
+            <button type="button" onclick="closeAuditModal()" style="background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+
+        <form action="<?= $baseUrl ?>/admin/seo/audit" method="POST" onsubmit="showLoadingState(this)">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px;">URL para Análise</label>
+                <input type="url" id="audit_target_url" name="url" value="<?= htmlspecialchars($defaultUrl, ENT_QUOTES, 'UTF-8') ?>" required style="width: 100%; background: #06090e; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 10px 12px; color: #fff; font-size: 13px; box-sizing: border-box;">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
+                    <button type="button" onclick="document.getElementById('audit_target_url').value=<?= htmlspecialchars(json_encode($defaultUrl), ENT_QUOTES, 'UTF-8') ?>" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">🏠 Home</button>
+                    <button type="button" onclick="document.getElementById('audit_target_url').value=<?= htmlspecialchars(json_encode(rtrim($defaultUrl, '/') . '/loja'), ENT_QUOTES, 'UTF-8') ?>" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">🛍️ Loja</button>
+                    <button type="button" onclick="document.getElementById('audit_target_url').value=<?= htmlspecialchars(json_encode(rtrim($defaultUrl, '/') . '/cursos'), ENT_QUOTES, 'UTF-8') ?>" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">🎓 Cursos</button>
+                </div>
+                <span style="font-size: 11px; color: #94a3b8; display: block; margin-top: 4px;">Padrão detectado: <?= htmlspecialchars($defaultUrl, ENT_QUOTES, 'UTF-8') ?></span>
+            </div>
+
+            <div style="margin-bottom: 22px;">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px;">Dispositivo / Estratégia</label>
+                <select name="strategy" style="width: 100%; background: #06090e; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 10px 12px; color: #fff; font-size: 13px; box-sizing: border-box;">
+                    <option value="both" selected>📱 Mobile + 💻 Desktop (Ambos)</option>
+                    <option value="mobile">📱 Somente Mobile (Celular)</option>
+                    <option value="desktop">💻 Somente Desktop (Computador)</option>
+                </select>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeAuditModal()" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; padding: 10px 16px; border-radius: 6px; font-size: 13px; cursor: pointer;">
+                    Cancelar
+                </button>
+                <button type="submit" id="btn_submit_audit" style="background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); color: #fff; border: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                    🚀 Iniciar Auditoria
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openAuditModal() {
+    var m = document.getElementById('audit_modal');
+    if (m) m.style.display = 'flex';
+}
+
+function closeAuditModal() {
+    var m = document.getElementById('audit_modal');
+    if (m) m.style.display = 'none';
+}
+
+function showLoadingState(form) {
+    var btn = document.getElementById('btn_submit_audit');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Auditando via Google... Aguarde.';
+    }
+}
+
+function copyAiPrompt() {
+    var txt = document.getElementById('ai_prompt_text');
+    var btn = document.getElementById('copy_btn');
+    if (txt) {
+        txt.select();
+        txt.setSelectionRange(0, 99999);
+        navigator.clipboard.writeText(txt.value).then(function() {
+            if (btn) {
+                btn.innerHTML = '✓ Copiado!';
+                setTimeout(function() { btn.innerHTML = '📋 Copiar Prompt'; }, 2000);
+            }
+        });
+    }
+}
+
+function showSeoToast(message, isSuccess) {
+    var toast = document.getElementById('seo_inline_toast');
+    if (!toast) return;
+    toast.style.display = 'flex';
+    toast.style.background = isSuccess ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+    toast.style.border = isSuccess ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(239, 68, 68, 0.4)';
+    toast.style.color = isSuccess ? '#10b981' : '#ef4444';
+    toast.innerHTML = '<div></div><button type="button" onclick="this.parentElement.style.display=\'none\'" style="background:none;border:none;color:inherit;cursor:pointer;font-size:16px;">&times;</button>';
+    toast.firstChild.textContent = message;
+}
+
+function clearSeoAssetCache() {
+    var btn = document.getElementById('btn_clear_seo_cache');
+    var label = document.getElementById('seo_cache_label');
+    if (btn) btn.disabled = true;
+    if (label) label.textContent = 'Limpando cache...';
+
+    var formData = new FormData();
+    formData.append('csrf_token', <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+
+    fetch(<?= json_encode($baseUrl . '/admin/seo/clear-cache', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-Token': <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
+        },
+        body: formData
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data && data.success) {
+            showSeoToast(data.message || 'Cache limpo com sucesso!', true);
+            if (label && data.stats) {
+                label.textContent = 'Limpar Cache (' + (data.stats.file_count || 0) + ' arq • ' + (data.stats.formatted_size || '0 B') + ')';
+            }
+        } else {
+            showSeoToast((data && data.message) ? data.message : 'Não foi possível limpar o cache.', false);
+            if (label) label.textContent = 'Limpar Cache';
+        }
+    })
+    .catch(function() {
+        showSeoToast('Erro de comunicação ao limpar o cache de assets.', false);
+        if (label) label.textContent = 'Limpar Cache';
+    })
+    .finally(function() {
+        if (btn) btn.disabled = false;
+    });
+}
+</script>
+
+
