@@ -155,6 +155,26 @@ final class RingZeroKernelSecurityTest extends TestCase
         }
         $this->assertTrue($blockedBind);
 
+        // 1b. Plugin Core Ring 2 ('pages') PODE registrar contratos em DomainSystem\Core\Contracts\*
+        $pagesRuntime = new OsRuntime(
+            $container,
+            new OsConnector('pages'),
+            new LinkRegistry($container),
+            $events,
+            'DomainSystem\\Plugins\\pages\\'
+        );
+        $pagesRuntime->bind(\DomainSystem\Core\Contracts\PageLookupInterface::class, static fn () => new \stdClass());
+        $this->assertTrue($container->has(\DomainSystem\Core\Contracts\PageLookupInterface::class));
+
+        // 1c. Plugin Core Ring 2 ('pages') continua bloqueado de mexer em classes concretas do Core
+        $blockedCoreConcrete = false;
+        try {
+            $pagesRuntime->bind('DomainSystem\\Core\\Routing\\Router', static fn () => null);
+        } catch (Exception $e) {
+            $blockedCoreConcrete = str_contains($e->getMessage(), 'Auditoria de Seguranca');
+        }
+        $this->assertTrue($blockedCoreConcrete);
+
         // 2. singleton() em outro plugin bloqueado
         $blockedSingleton = false;
         try {

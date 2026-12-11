@@ -125,10 +125,20 @@ class OsRuntime implements OsRuntimeInterface
         return $this->container->make($normalized);
     }
 
+    /** Plugins oficiais Core Ring 2 autorizados a implementar contratos em DomainSystem\Core\Contracts\* */
+    private const CORE_RING2_PLUGINS = [
+        'domainsystem\\plugins\\pages\\',
+        'domainsystem\\plugins\\settings\\',
+        'domainsystem\\plugins\\cookie_consent\\',
+        'domainsystem\\plugins\\nobreak_shield\\',
+        'domainsystem\\plugins\\visual_themes\\',
+    ];
+
     /**
      * Barreira de isolamento Ring 3 case-insensitive: impede sobrescrita ou acesso direto
      * ao núcleo (`DomainSystem\Core\*`), SystemApps ou namespaces de outros plugins.
-     * SystemApps Ring 1 (`DomainSystem\SystemApps\*`) preservam permissão de registrar contratos do Core.
+     * SystemApps Ring 1 (`DomainSystem\SystemApps\*`) preservam permissão de registrar contratos do Core,
+     * e plugins Core Ring 2 (`pages`, `settings`, etc.) podem registrar interfaces em `DomainSystem\Core\Contracts\*`.
      */
     private function assertPluginNamespaceBoundary(string $class, string $operation, bool $enforceWhenEmptyNamespace): string
     {
@@ -148,6 +158,11 @@ class OsRuntime implements OsRuntimeInterface
             return $normalized;
         }
         if ($ownPrefix === '' && !$enforceWhenEmptyNamespace) {
+            return $normalized;
+        }
+
+        $isCoreRingTwoPlugin = $ownPrefix !== '' && in_array($ownPrefix, self::CORE_RING2_PLUGINS, true);
+        if ($isCoreRingTwoPlugin && !$enforceWhenEmptyNamespace && str_starts_with($lower, 'domainsystem\\core\\contracts\\')) {
             return $normalized;
         }
 
