@@ -238,4 +238,84 @@ final class InternationalEcommerceCycle4Test extends TestCase
 
         $this->assertSame('currency_mismatch', $decoded['action'] ?? null);
     }
+
+    public function testCommercePluginHasZeroDirectDomainDropClassReferences(): void
+    {
+        $pluginSrc = (string)file_get_contents(dirname(__DIR__, 2) . '/src/Plugins/commerce/Plugin.php');
+        $this->assertStringNotContainsString('DomainSystem\\Plugins\\domain_drop\\', $pluginSrc);
+        $this->assertStringContainsString('ExternalOrderContextInterface', $pluginSrc);
+
+        $orderRepo = $this->createMock(DropshipOrderRepositoryInterface::class);
+        $orderRepo->method('findByOrderRef')->with('ORD_REF_99')->willReturn(['order_ref' => 'ORD_REF_99', 'status' => 'paid']);
+
+        $adapter = new \DomainSystem\Plugins\domain_drop\Adapters\DropshipExternalOrderContextAdapter($orderRepo, null);
+        $this->assertInstanceOf(\DomainSystem\Plugins\commerce\Contracts\ExternalOrderContextInterface::class, $adapter);
+        $this->assertSame('paid', $adapter->findOrder('ORD_REF_99')['status'] ?? null);
+    }
+
+    public function testAliExpressApiClientPropagatesPreferredShipFrom(): void
+    {
+        $client = new AliExpressApiClient(
+            appKey: 'k',
+            appSecret: 's',
+            defaultShipToCountry: 'ES',
+            defaultTargetCurrency: 'EUR',
+            defaultTargetLanguage: 'es',
+            defaultLocale: 'es_ES',
+            preferredShipFrom: ['ES', 'CN']
+        );
+        $this->assertSame(['ES', 'CN'], $client->getPreferredShipFrom());
+        $this->assertSame(['ES', 'CN'], $client->getRegionContext()['preferred_ship_from']);
+    }
+
+    public function testLocalizedProductPresenterTranslatesWithoutMutatingOriginalDto(): void
+    {
+        $original = new DropshipProductDto(
+            aliexpressId: '100500555',
+            title: 'Calça Montaria Cintura Alta',
+            slug: 'calca-montaria',
+            costPriceUsd: 10.0,
+            salePriceBrl: 99.90,
+            mainImageUrl: 'https://img.example.com/calca.jpg',
+            images: [],
+            category: 'Moda',
+            description: 'Descrição original em português.',
+            rating: 4.9,
+            ordersCount: 100,
+            attributes: [],
+            status: 'published',
+            id: 42
+        );
+
+        $fakeRepo = new class () {
+            public function find(string $entityType, string $entityId, string $locale): ?array
+            {
+                if ($entityType === 'product' && $entityId === '42' && $locale === 'es-ES') {
+                    return [
+                        'id'          => 1,
+                        'entity_type' => 'product',
+                        'entity_id'   => '42',
+                        'locale'      => 'es-ES',
+                        'title'       => 'Pantalón de Montar Cintura Alta',
+                        'subtitle'    => 'Efecto moldeador',
+                        'description' => 'Descripción en español.',
+                        'updated_at'  => '2026-12-11',
+                    ];
+                }
+                return null;
+            }
+        };
+
+        $presenter = new \DomainSystem\Plugins\domain_drop\Services\LocalizedProductPresenter($fakeRepo);
+
+        // Traduzido para es-ES sem mutar o DTO original
+        $localized = $presenter->presentDto($original, 'es-ES');
+        $this->assertSame('Pantalón de Montar Cintura Alta', $localized->title);
+        $this->assertSame('Descripción en español.', $localized->description);
+        $this->assertSame('Calça Montaria Cintura Alta', $original->title);
+
+        // Fallback seguro para en-US (sem tradução cadastrada)
+        $fallback = $presenter->presentDto($original, 'en-US');
+        $this->assertSame('Calça Montaria Cintura Alta', $fallback->title);
+    }
 }
