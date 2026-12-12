@@ -421,4 +421,50 @@ final class InternationalEcommerceCycle4Test extends TestCase
         $this->assertSame('Edición Ligera', $presented->attributes['subtitle'] ?? '');
         $this->assertSame('Tênis Esportivo Brasil', $dto->title);
     }
+
+    public function testCommerceCurrencyResolverHasZeroMultilangCouplingAndUsesContextAdapter(): void
+    {
+        $resolverSrc = (string)file_get_contents(dirname(__DIR__, 2) . '/src/Plugins/commerce/Services/CommerceCurrencyResolver.php');
+        $this->assertStringNotContainsString('DomainSystem\\Plugins\\multilang\\', $resolverSrc);
+        $this->assertStringNotContainsString("\$GLOBALS['app']", $resolverSrc);
+
+        $tmpFile = sys_get_temp_dir() . '/ml_adapter_' . uniqid() . '.json';
+        try {
+            $store = new MultilangConfigStore($tmpFile);
+            $store->applyPreset('ES');
+            $formatter = new \DomainSystem\Plugins\multilang\Services\CurrencyFormatterService($store);
+            $translator = new \DomainSystem\Plugins\multilang\Services\FileDictionaryTranslator(dirname(__DIR__, 2) . '/src/Plugins/multilang/lang');
+            $ml = new \DomainSystem\Plugins\multilang\Services\MultilangManager($store, $formatter, $translator);
+
+            // Visitante visualizando em USD em uma loja cuja moeda-base é EUR (Espanha)
+            $ml->setCurrentLocale(new \DomainSystem\Plugins\multilang\DTO\VisitorLocaleDto('en-US', 'en', 'US', 'USD', 'cookie'));
+
+            $adapter = new \DomainSystem\Plugins\multilang\Adapters\CommerceCurrencyContextAdapter($ml);
+            $this->assertSame('EUR', $adapter->getBaseCurrency());
+            $this->assertSame('USD', $adapter->getDisplayCurrency());
+            $this->assertSame('ES', $adapter->getStoreCountry());
+
+            CommerceCurrencyResolver::setContext($adapter);
+            // Cobrança usa sempre a moeda-base da loja (EUR), jamais a moeda de exibição do visitante (USD)
+            $this->assertSame('EUR', CommerceCurrencyResolver::resolveActiveCurrency());
+            $this->assertSame('ES', CommerceCurrencyResolver::resolveActiveCountry());
+            $this->assertFalse(CommerceCurrencyResolver::isPixAllowed(CommerceCurrencyResolver::resolveActiveCurrency()));
+
+            // Contexto genérico do MultiLang traduzido para AliExpress dentro do DomainDrop
+            $generic = $ml->getStoreRegionContext();
+            $this->assertSame('ES', $generic['country']);
+            $this->assertSame('EUR', $generic['base_currency']);
+            $this->assertSame('USD', $generic['display_currency']);
+
+            $aeParams = \DomainSystem\Plugins\domain_drop\Helpers\StoreRegionResolver::fromGenericStoreContext($generic);
+            $this->assertSame('ES', $aeParams['ship_to_country']);
+            $this->assertSame('EUR', $aeParams['target_currency']);
+            $this->assertSame('es', $aeParams['target_language']);
+            $this->assertSame('es_ES', $aeParams['local']);
+            $this->assertSame(['ES', 'PL', 'FR', 'CN'], $aeParams['preferred_ship_from']);
+        } finally {
+            CommerceCurrencyResolver::setContext(null);
+            @unlink($tmpFile);
+        }
+    }
 }
