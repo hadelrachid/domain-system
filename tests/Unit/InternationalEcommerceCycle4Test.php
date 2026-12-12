@@ -318,4 +318,107 @@ final class InternationalEcommerceCycle4Test extends TestCase
         $fallback = $presenter->presentDto($original, 'en-US');
         $this->assertSame('Calça Montaria Cintura Alta', $fallback->title);
     }
+
+    public function testCartCheckoutValidatorBlocksCurrencyMismatchAndApprovalPayloadPreservesCurrency(): void
+    {
+        $resolver = $this->createMock(\DomainSystem\Plugins\commerce\Contracts\PurchasableItemResolverInterface::class);
+        $validator = new \DomainSystem\Plugins\commerce\Services\CartCheckoutValidator($resolver);
+
+        $res = $validator->validate([
+            'id'       => 'cart_es_1',
+            'currency' => 'EUR',
+            'items'    => [
+                [
+                    'item_type'  => 'dropship_product',
+                    'item_id'    => 10,
+                    'sku'        => 'SKU1',
+                    'quantity'   => 1,
+                    'unit_price' => 45.00,
+                    'currency'   => 'USD',
+                ],
+            ],
+        ]);
+        $this->assertFalse($res['valid']);
+        $this->assertSame('currency_mismatch', $res['divergences'][0]['code'] ?? null);
+
+        $payload = \DomainSystem\Plugins\commerce\Services\OrderApprovalPayloadBuilder::fromOrder([
+            'user_id'       => 7,
+            'item_id'       => 10,
+            'item_type'     => 'dropship_product',
+            'order_ref'     => 'ORD_ES_99',
+            'total'         => 45.00,
+            'metadata_json' => json_encode(['currency' => 'EUR', 'quantity' => 1, 'unit_price' => 45.00]),
+        ]);
+        $this->assertSame('EUR', $payload['currency']);
+        $this->assertSame('EUR', $payload['items'][0]['currency']);
+    }
+
+    public function testAliExpressTextSearchRetriesWithoutTokenOnlyOnAuthErrors(): void
+    {
+        // Caso 1: Timeout de rede NÃO deve tentar novamente sem token
+        $timeoutClient = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok_live') extends AliExpressApiClient {
+            public int $calls = 0;
+            public function execute(string $apiMethod, array $params = [], ?string $accessToken = null): array
+            {
+                $this->calls++;
+                throw new \RuntimeException('cURL error 28: Operation timed out');
+            }
+        };
+        $this->assertSame([], $timeoutClient->textSearch(['keyword' => 'jacket']));
+        $this->assertSame(1, $timeoutClient->calls);
+        $this->assertStringContainsString('timed out', (string)$timeoutClient->getLastError());
+
+        // Caso 2: Erro de token inválido DEVE tentar 1x sem token e recuperar
+        $authClient = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok_expired') extends AliExpressApiClient {
+            public int $calls = 0;
+            public function execute(string $apiMethod, array $params = [], ?string $accessToken = null): array
+            {
+                $this->calls++;
+                if ($accessToken !== null) {
+                    throw new \RuntimeException('IllegalAccessToken: session expired');
+                }
+                return ['result' => ['products' => [['itemId' => '1005001']]]];
+            }
+        };
+        $res = $authClient->textSearch(['keyword' => 'jacket']);
+        $this->assertSame(2, $authClient->calls);
+        $this->assertNull($authClient->getLastError());
+        $this->assertSame('1005001', $res['result']['products'][0]['itemId'] ?? null);
+    }
+
+    public function testLocalizedProductPresenterWorksWithRealPdoContentTranslationRepository(): void
+    {
+        if (!class_exists(\DomainSystem\Plugins\multilang\Repositories\PdoContentTranslationRepository::class)) {
+            $this->markTestSkipped('PdoContentTranslationRepository indisponível.');
+        }
+
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        $repo = new \DomainSystem\Plugins\multilang\Repositories\PdoContentTranslationRepository($pdo);
+        $repo->save('product', '88', 'es-ES', 'Zapatillas Deportivas Madrid', 'Edición Ligera', 'Descripción real en SQLite.');
+
+        $presenter = new \DomainSystem\Plugins\domain_drop\Services\LocalizedProductPresenter($repo);
+        $dto = new DropshipProductDto(
+            aliexpressId: '10050088',
+            title: 'Tênis Esportivo Brasil',
+            slug: 'tenis-esportivo',
+            costPriceUsd: 20.0,
+            salePriceBrl: 199.90,
+            mainImageUrl: 'https://img.example.com/t.jpg',
+            images: [],
+            category: 'Calçados',
+            description: 'Descrição original PT.',
+            rating: 4.8,
+            ordersCount: 40,
+            attributes: [],
+            status: 'published',
+            id: 88
+        );
+
+        $presented = $presenter->presentDto($dto, 'es-ES');
+        $this->assertSame('Zapatillas Deportivas Madrid', $presented->title);
+        $this->assertSame('Descripción real en SQLite.', $presented->description);
+        $this->assertSame('Edición Ligera', $presented->attributes['subtitle'] ?? '');
+        $this->assertSame('Tênis Esportivo Brasil', $dto->title);
+    }
 }
