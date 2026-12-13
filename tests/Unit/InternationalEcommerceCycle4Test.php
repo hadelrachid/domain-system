@@ -542,4 +542,124 @@ final class InternationalEcommerceCycle4Test extends TestCase
 
         $this->assertSame('currency_mismatch', $decoded['action'] ?? null);
     }
+
+    public function testAliExpressAutoPayDetectsWaitBuyerPayAndReturnsManualPayLink(): void
+    {
+        $orderRepo = $this->createMock(DropshipOrderRepositoryInterface::class);
+        $orderRepo->method('findByOrderRef')->with('ORD_AP_WAIT')->willReturn([
+            'order_ref'             => 'ORD_AP_WAIT',
+            'status'                => 'paid',
+            'aliexpress_product_id' => '100500111222',
+            'quantity'              => 1,
+            'customer_name'         => 'Carlos Ruiz',
+            'customer_phone'        => '612345678',
+            'fulfillment_dossier'   => json_encode(['selected_sku_attr' => '14:200000182;5:100014064']),
+            'shipping_address'      => [
+                'country' => 'ES',
+                'street'  => 'Calle Alcalá',
+                'number'  => '50',
+                'city'    => 'Madrid',
+                'state'   => 'Madrid',
+                'zip'     => '28014',
+            ],
+        ]);
+        $orderRepo->method('claimForDispatch')->willReturn(true);
+        $orderRepo->expects($this->once())->method('markDispatched')->with('ORD_AP_WAIT', '819900112233', null);
+
+        $api = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok', 'ES', 'EUR', 'es', 'es_ES') extends AliExpressApiClient {
+            public array $lastCreateParams = [];
+            public function execute(string $apiMethod, array $params = [], ?string $accessToken = null): array
+            {
+                if ($apiMethod === 'aliexpress.ds.order.create') {
+                    $this->lastCreateParams = $params;
+                    return [
+                        'aliexpress_ds_order_create_response' => [
+                            'result' => [
+                                'is_success' => true,
+                                'order_list' => ['number' => ['819900112233']],
+                            ],
+                        ],
+                    ];
+                }
+                if ($apiMethod === 'aliexpress.ds.order.get') {
+                    return [
+                        'aliexpress_ds_order_get_response' => [
+                            'result' => [
+                                'order_status' => 'WAIT_BUYER_PAY',
+                            ],
+                        ],
+                    ];
+                }
+                return [];
+            }
+        };
+
+        $service = new AliExpressOrderDispatchService($api, $orderRepo);
+        $res = $service->dispatchOrder('ORD_AP_WAIT', true, 'EUR');
+
+        $this->assertTrue($res['success']);
+        $this->assertSame('awaiting_payment', $res['payment_status'] ?? null);
+        $this->assertSame('WAIT_BUYER_PAY', $res['remote_order_status'] ?? null);
+        $this->assertStringContainsString('819900112233', $res['aliexpress_pay_url'] ?? '');
+        $this->assertStringContainsString('Auto Pay não foi concluído', $res['message']);
+        // Confirma que fulfillment_dossier em JSON foi decodificado para resolver sku_attr
+        $this->assertStringContainsString('14:200000182;5:100014064', (string)($api->lastCreateParams['param_place_order_request4_open_api_d_t_o'] ?? ''));
+    }
+
+    public function testAliExpressDispatchReleasesPaidOnAuthErrorAndReconcilesUnknownDispatch(): void
+    {
+        $releasedStatus = null;
+        $orderRepo = $this->createMock(DropshipOrderRepositoryInterface::class);
+        $orderRepo->method('findByOrderRef')->willReturn([
+            'order_ref'             => 'ORD_AP_AUTH',
+            'status'                => 'paid',
+            'aliexpress_product_id' => '100500111222',
+            'quantity'              => 1,
+            'customer_name'         => 'Ana',
+            'customer_phone'        => '612345678',
+            'shipping_address'      => ['country' => 'ES', 'street' => 'Gran Via', 'city' => 'Madrid', 'state' => 'Madrid', 'zip' => '28013'],
+        ]);
+        $orderRepo->method('claimForDispatch')->willReturn(true);
+        $orderRepo->method('releaseDispatchClaim')->willReturnCallback(static function (string $ref, string $st) use (&$releasedStatus): bool {
+            $releasedStatus = $st;
+            return true;
+        });
+
+        // Erro formal de token (pré-criação) deve liberar para 'paid', NÃO 'dispatch_unknown'
+        $authErrApi = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok') extends AliExpressApiClient {
+            public function execute(string $apiMethod, array $params = [], ?string $accessToken = null): array
+            {
+                if ($apiMethod === 'aliexpress.ds.order.create') {
+                    throw new \RuntimeException('IllegalAccessToken: token expired');
+                }
+                if ($apiMethod === 'aliexpress.ds.order.get') {
+                    return ['aliexpress_ds_order_get_response' => ['result' => ['order_status' => 'WAIT_SELLER_SEND_GOODS']]];
+                }
+                return [];
+            }
+        };
+
+        $service = new AliExpressOrderDispatchService($authErrApi, $orderRepo);
+        $res = $service->dispatchOrder('ORD_AP_AUTH', true, 'EUR');
+        $this->assertFalse($res['success']);
+        $this->assertSame('paid', $releasedStatus);
+
+        // Reconciliação manual vinculando ID encontrado no AliExpress
+        $rec = $service->reconcileUnknownDispatch('ORD_AP_AUTH', '819900777888', false);
+        $this->assertTrue($rec['success']);
+        $this->assertSame('819900777888', $rec['aliexpress_order_id'] ?? null);
+        $this->assertSame('WAIT_SELLER_SEND_GOODS', $rec['remote_order_status'] ?? null);
+
+        // Quando tryToPay=false, ds_extend_request deve ser '{}' (sem bloco payment)
+        $manualApi = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok') extends AliExpressApiClient {
+            public string $capturedExtend = '';
+            public function execute(string $apiMethod, array $params = [], ?string $accessToken = null): array
+            {
+                $this->capturedExtend = (string)($params['ds_extend_request'] ?? '');
+                return ['aliexpress_ds_order_create_response' => ['result' => ['is_success' => true, 'order_list' => ['number' => ['819900999']]]]];
+            }
+        };
+        $manualApi->createDropshipOrder(['country' => 'ES'], [['product_id' => 1]], false, 'EUR');
+        $this->assertSame('{}', $manualApi->capturedExtend);
+    }
 }
