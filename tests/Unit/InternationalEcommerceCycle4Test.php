@@ -620,6 +620,7 @@ final class InternationalEcommerceCycle4Test extends TestCase
             'shipping_address'      => ['country' => 'ES', 'street' => 'Gran Via', 'city' => 'Madrid', 'state' => 'Madrid', 'zip' => '28013'],
         ]);
         $orderRepo->method('claimForDispatch')->willReturn(true);
+        $orderRepo->method('markDispatched')->willReturn(true);
         $orderRepo->method('releaseDispatchClaim')->willReturnCallback(static function (string $ref, string $st) use (&$releasedStatus): bool {
             $releasedStatus = $st;
             return true;
@@ -661,5 +662,145 @@ final class InternationalEcommerceCycle4Test extends TestCase
         };
         $manualApi->createDropshipOrder(['country' => 'ES'], [['product_id' => 1]], false, 'EUR');
         $this->assertSame('{}', $manualApi->capturedExtend);
+    }
+
+    public function testFordAssemblyLineE2eReconciliationTrackingDiscoveryUpdateTrackingAndPhoneDdi(): void
+    {
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        $pdo->exec("
+            CREATE TABLE domain_drop_orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_ref VARCHAR(120) UNIQUE NOT NULL,
+                commerce_order_id INTEGER NULL,
+                product_id INTEGER NULL,
+                aliexpress_product_id VARCHAR(120) NULL,
+                product_title VARCHAR(255) NULL,
+                customer_name VARCHAR(255) NULL,
+                customer_email VARCHAR(255) NULL,
+                customer_document VARCHAR(40) NULL,
+                customer_phone VARCHAR(40) NULL,
+                shipping_address TEXT NULL,
+                selected_sku VARCHAR(120) NULL,
+                selected_color VARCHAR(120) NULL,
+                selected_size VARCHAR(120) NULL,
+                quantity INTEGER DEFAULT 1,
+                total_paid_brl REAL DEFAULT 0,
+                cost_usd REAL DEFAULT 0,
+                status VARCHAR(50) DEFAULT 'paid',
+                aliexpress_order_id VARCHAR(120) NULL,
+                tracking_code VARCHAR(120) NULL,
+                seller_name VARCHAR(255) NULL,
+                seller_email VARCHAR(255) NULL,
+                ship_from_country VARCHAR(20) NULL,
+                expected_delivery_days INTEGER NULL,
+                fulfillment_dossier TEXT NULL,
+                sdk_last_checked_at DATETIME NULL,
+                sdk_tracking_summary TEXT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+
+        $orderRepo = new \DomainSystem\Plugins\domain_drop\Repositories\PdoDropshipOrderRepository($pdo);
+        $shipmentRepo = new \DomainSystem\Plugins\domain_drop\Repositories\PdoShipmentRepository($pdo);
+
+        $pdo->prepare("
+            INSERT INTO domain_drop_orders (
+                order_ref, aliexpress_product_id, product_title, customer_name, customer_email,
+                customer_phone, shipping_address, quantity, total_paid_brl, status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ")->execute([
+            'ORD_FORD_E2E_1',
+            '100500333444',
+            'Jaqueta Madrid',
+            'Elena',
+            'elena@example.com',
+            '+34 612 345 678',
+            json_encode(['country' => 'ES', 'street' => 'Gran Via', 'city' => 'Madrid', 'state' => 'Madrid', 'zip' => '28013']),
+            1,
+            49.90,
+            'paid',
+        ]);
+
+        // 1. DDI não é duplicado no telefone
+        $fakeApi = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok', 'ES', 'EUR', 'es', 'es_ES') extends AliExpressApiClient {
+            public function execute(string $apiMethod, array $params = [], ?string $accessToken = null): array
+            {
+                if ($apiMethod === 'aliexpress.ds.order.get') {
+                    return [
+                        'aliexpress_ds_order_get_response' => [
+                            'result' => [
+                                'order_status' => 'WAIT_BUYER_ACCEPT_GOODS',
+                                'logistics_info_list' => [
+                                    'ae_order_logistics_info' => [
+                                        ['logistics_no' => 'CN998877665ES', 'logistics_service' => 'CAINIAO_STANDARD'],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ];
+                }
+                if ($apiMethod === 'aliexpress.logistics.ds.trackinginfo.query') {
+                    return [
+                        'result' => [
+                            'official_website' => 'https://global.cainiao.com/',
+                            'details' => [
+                                ['event_desc' => 'Departed from sorting center', 'event_date' => '2026-12-13 10:00:00'],
+                            ],
+                        ],
+                    ];
+                }
+                return [];
+            }
+        };
+
+        $trackingService = new \DomainSystem\Plugins\domain_drop\Services\DropshipTrackingService($shipmentRepo);
+        $trackingService->registerProvider(new \DomainSystem\Plugins\domain_drop\Services\Tracking\AliExpressTrackingProvider($fakeApi));
+
+        $dispatchService = new AliExpressOrderDispatchService($fakeApi, $orderRepo, null, $trackingService);
+        $addrBr = $dispatchService->buildLogisticsAddress(
+            ['customer_name' => 'João', 'customer_phone' => '+55 (11) 98888-7777', 'customer_document' => '12345678909'],
+            ['country' => 'BR', 'street' => 'Av Paulista', 'city' => 'São Paulo', 'state' => 'SP', 'zip' => '01310-100']
+        );
+        $this->assertSame('+55', $addrBr['phone_country']);
+        $this->assertSame('11988887777', $addrBr['mobile_no']);
+
+        // 2. Simula queda em dispatch_unknown -> reconciliação com liberação real no SQLite
+        $this->assertTrue($orderRepo->claimForDispatch('ORD_FORD_E2E_1'));
+        $this->assertTrue($orderRepo->releaseDispatchClaim('ORD_FORD_E2E_1', 'dispatch_unknown'));
+        $this->assertSame('dispatch_unknown', $orderRepo->findByOrderRef('ORD_FORD_E2E_1')['status']);
+
+        $rel = $dispatchService->reconcileUnknownDispatch('ORD_FORD_E2E_1', null, true);
+        $this->assertTrue($rel['success']);
+        $this->assertSame('paid', $orderRepo->findByOrderRef('ORD_FORD_E2E_1')['status']);
+
+        // 3. Simula nova queda em dispatch_unknown -> vinculação de ID AliExpress persiste e enfileira rastreio
+        $this->assertTrue($orderRepo->claimForDispatch('ORD_FORD_E2E_1'));
+        $this->assertTrue($orderRepo->releaseDispatchClaim('ORD_FORD_E2E_1', 'dispatch_unknown'));
+        $rec = $dispatchService->reconcileUnknownDispatch('ORD_FORD_E2E_1', '819900555111', false);
+        $this->assertTrue($rec['success']);
+        $this->assertSame('819900555111', $orderRepo->findByOrderRef('ORD_FORD_E2E_1')['aliexpress_order_id']);
+
+        // 4. Descoberta automática de tracking_code a partir de envio sem código (provider_order_id preenchido)
+        $shipmentRepo->upsertShipment([
+            'order_ref'         => 'ORD_FORD_E2E_1',
+            'customer_email'    => 'elena@example.com',
+            'provider'          => 'aliexpress_cainiao',
+            'provider_order_id' => '819900555111',
+            'tracking_code'     => '',
+            'status'            => 'awaiting_code',
+        ]);
+        $pending = $shipmentRepo->findActiveForSync(10);
+        $this->assertCount(1, $pending);
+
+        $synced = $trackingService->syncShipment('ORD_FORD_E2E_1');
+        $this->assertSame('CN998877665ES', $synced['tracking_code']);
+
+        // 5. updateTracking() existe e persiste tracking_code + status em domain_drop_orders
+        $this->assertTrue($orderRepo->updateTracking('ORD_FORD_E2E_1', 'CN998877665ES', 'shipped'));
+        $finalOrder = $orderRepo->findByOrderRef('ORD_FORD_E2E_1');
+        $this->assertSame('CN998877665ES', $finalOrder['tracking_code']);
+        $this->assertSame('shipped', $finalOrder['status']);
     }
 }

@@ -40,8 +40,32 @@ class PhpMailSender implements EmailSenderInterface
         $fromName = trim((string)($settings['mail_from_name'] ?? (getenv('MAIL_FROM_NAME') ?: 'RachidD Store')));
         $fromAddress = trim((string)($settings['mail_from_address'] ?? (getenv('MAIL_FROM_ADDRESS') ?: $user)));
 
+        // 2.1 Fallback unificado para o SMTP configurado no painel DomainCommerce (config/plugins/commerce.json)
         if ($host === '' || $user === '' || $pass === '') {
-            error_log("Tentou enviar email para {$to}, mas SMTP não está configurado (defina no .env ou na tabela settings).");
+            $rootDir = defined('DOMAIN_SYSTEM_ROOT') ? rtrim((string)DOMAIN_SYSTEM_ROOT, '/\\') : dirname(__DIR__, 4);
+            $commerceCfgPath = $rootDir . '/config/plugins/commerce.json';
+            if (is_file($commerceCfgPath)) {
+                $decoded = @json_decode((string)@file_get_contents($commerceCfgPath), true);
+                if (is_array($decoded)) {
+                    $host = $host !== '' ? $host : trim((string)($decoded['merchant_smtp_host'] ?? ''));
+                    $port = $port > 0 ? $port : (int)($decoded['merchant_smtp_port'] ?? 465);
+                    if (!empty($decoded['merchant_smtp_port']) && empty($settings['smtp_port']) && !getenv('SMTP_PORT')) {
+                        $port = (int)$decoded['merchant_smtp_port'];
+                    }
+                    $user = $user !== '' ? $user : trim((string)($decoded['merchant_smtp_user'] ?? ''));
+                    $pass = $pass !== '' ? $pass : trim((string)($decoded['merchant_smtp_pass'] ?? ''));
+                    if (!empty($decoded['merchant_store_name']) && empty($settings['mail_from_name']) && !getenv('MAIL_FROM_NAME')) {
+                        $fromName = trim((string)$decoded['merchant_store_name']);
+                    }
+                    if ($fromAddress === '') {
+                        $fromAddress = trim((string)($decoded['merchant_smtp_from'] ?? $user));
+                    }
+                }
+            }
+        }
+
+        if ($host === '' || $user === '' || $pass === '') {
+            error_log("Tentou enviar email para {$to}, mas SMTP não está configurado (defina no .env, tabela settings ou DomainCommerce).");
             return;
         }
 
