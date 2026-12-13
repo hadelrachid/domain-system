@@ -564,7 +564,7 @@ final class InternationalEcommerceCycle4Test extends TestCase
             ],
         ]);
         $orderRepo->method('claimForDispatch')->willReturn(true);
-        $orderRepo->expects($this->once())->method('markDispatched')->with('ORD_AP_WAIT', '819900112233', null);
+        $orderRepo->expects($this->once())->method('markDispatched')->with('ORD_AP_WAIT', '819900112233', null)->willReturn(true);
 
         $api = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok', 'ES', 'EUR', 'es', 'es_ES') extends AliExpressApiClient {
             public array $lastCreateParams = [];

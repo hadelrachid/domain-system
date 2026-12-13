@@ -161,6 +161,7 @@ final class AliExpressOrderDispatchTest extends TestCase
             'status'                => 'paid',
             'aliexpress_product_id' => '100500111',
             'customer_name'         => 'João',
+            'customer_phone'        => '21988887777',
             'customer_document'     => '12345678901',
             'shipping_address'      => [
                 'street' => 'Rua B',
@@ -221,6 +222,7 @@ final class AliExpressOrderDispatchTest extends TestCase
                 'aliexpress_product_id' => '100500999888777',
                 'customer_name'         => 'Carlos Lima',
                 'customer_email'        => 'carlos@teste.com',
+                'customer_phone'        => '11988887777',
                 'customer_document'     => '12345678901',
                 'shipping_address'      => [
                     'street' => 'Av Brasil',
@@ -228,6 +230,7 @@ final class AliExpressOrderDispatchTest extends TestCase
                     'city'   => 'São Paulo',
                     'state'  => 'SP',
                     'zip'    => '01310100',
+                    'phone'  => '11988887777',
                 ],
             ]);
 
@@ -287,12 +290,14 @@ final class AliExpressOrderDispatchTest extends TestCase
             'aliexpress_product_id' => '100500111222333',
             'customer_name'         => 'Paula Dias',
             'customer_email'        => 'paula@teste.com',
+            'customer_phone'        => '19988887777',
             'customer_document'     => '12345678901',
             'shipping_address'      => [
                 'street' => 'Rua Central',
                 'city'   => 'Campinas',
                 'state'  => 'SP',
                 'zip'    => '13010000',
+                'phone'  => '19988887777',
             ],
         ]);
 
