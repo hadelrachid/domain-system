@@ -467,4 +467,79 @@ final class InternationalEcommerceCycle4Test extends TestCase
             @unlink($tmpFile);
         }
     }
+
+    public function testAliExpressDispatchMarksDispatchUnknownOnTimeoutToPreventDuplicateAutoPay(): void
+    {
+        $releasedStatus = null;
+        $orderRepo = $this->createMock(DropshipOrderRepositoryInterface::class);
+        $orderRepo->method('findByOrderRef')->with('ORD_AUTOPAY_1')->willReturn([
+            'order_ref'             => 'ORD_AUTOPAY_1',
+            'status'                => 'paid',
+            'aliexpress_product_id' => '100500999888',
+            'quantity'              => 1,
+            'customer_name'         => 'Elena Garcia',
+            'customer_phone'        => '612345678',
+            'shipping_address'      => [
+                'country' => 'ES',
+                'street'  => 'Calle Gran Via',
+                'number'  => '10',
+                'city'    => 'Madrid',
+                'state'   => 'Madrid',
+                'zip'     => '28013',
+            ],
+        ]);
+        $orderRepo->method('claimForDispatch')->with('ORD_AUTOPAY_1')->willReturn(true);
+        $orderRepo->method('releaseDispatchClaim')->willReturnCallback(static function (string $ref, string $status) use (&$releasedStatus): bool {
+            $releasedStatus = $status;
+            return true;
+        });
+
+        // Simula timeout de rede durante createDropshipOrder (Auto Pay pode já ter sido cobrado)
+        $timeoutApi = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok') extends AliExpressApiClient {
+            public function execute(string $apiMethod, array $params = [], ?string $accessToken = null): array
+            {
+                throw new \RuntimeException('cURL error 28: Operation timed out');
+            }
+        };
+
+        $service = new AliExpressOrderDispatchService($timeoutApi, $orderRepo);
+        $res = $service->dispatchOrder('ORD_AUTOPAY_1', true, 'EUR');
+
+        $this->assertFalse($res['success']);
+        $this->assertSame('dispatch_unknown', $releasedStatus);
+        $this->assertStringContainsString('dispatch_unknown', $res['message']);
+    }
+
+    public function testWebhookControllerDetectsCurrencyMismatchFromMetadataJsonColumn(): void
+    {
+        $orderRepo = $this->createMock(\DomainSystem\Plugins\commerce\Contracts\OrderRepositoryInterface::class);
+        $orderRepo->method('findByOrderRef')->with('ORD_METAJSON_1')->willReturn([
+            'id'            => 5,
+            'order_ref'     => 'ORD_METAJSON_1',
+            'status'        => 'pending',
+            'total'         => 89.90,
+            'metadata_json' => json_encode(['currency' => 'EUR']),
+        ]);
+
+        $fakeGateway = $this->createMock(\DomainSystem\Plugins\commerce\Contracts\PaymentGatewayInterface::class);
+        $fakeGateway->method('getId')->willReturn('stripe');
+        $fakeGateway->method('handleWebhook')->willReturn([
+            'order_ref'      => 'ORD_METAJSON_1',
+            'status'         => 'approved',
+            'transaction_id' => 'cs_fake_brl_2',
+            'total'          => 89.90,
+            'currency'       => 'BRL',
+            'gateway'        => 'stripe',
+        ]);
+
+        $registry = $this->createMock(\DomainSystem\Plugins\commerce\Contracts\PaymentGatewayRegistryInterface::class);
+        $registry->method('get')->with('stripe')->willReturn($fakeGateway);
+
+        $controller = new WebhookController($orderRepo, $registry);
+        $req = new Request(server: ['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/webhooks/stripe']);
+        $resp = $controller->handle($req, 'stripe');
+        $decoded = json_decode($resp->getContent(), true);
+
+        $this->assertSame('currency_mismatch', $decoded['action'] ?? null);
+    }
 }
