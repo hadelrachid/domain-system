@@ -164,4 +164,40 @@ class NoBreakTrafficGuardAndCrawlResilienceTest extends TestCase
         $this->assertSame(304, $res3->getStatusCode());
         $this->assertSame('', $res3->getContent());
     }
+
+    public function testTrafficGuardFiresAlertEmailOncePerCooldownWindowOn429And503(): void
+    {
+        $alerts = [];
+        $callback = static function (string $eventKey, array $ctx) use (&$alerts): void {
+            $alerts[] = ['event' => $eventKey, 'ctx' => $ctx];
+        };
+
+        $guard1 = new TrafficGuardService($this->tmpDir, 1, 60, 15, 1, 1, $callback, 900);
+        $ua = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
+        // 1ª req passa
+        $this->assertNull($guard1->inspect('/produto/a', 'GET', '66.249.73.50', $ua));
+        $guard1->releaseSlot();
+
+        // 2ª e 3ª reqs estouram 429 — mas alerta só pode disparar 1 vez (cooldown 15 min)
+        $r2 = $guard1->inspect('/produto/b', 'GET', '66.249.73.50', $ua);
+        $r3 = $guard1->inspect('/produto/c', 'GET', '66.249.73.50', $ua);
+        $this->assertSame(429, $r2->getStatusCode());
+        $this->assertSame(429, $r3->getStatusCode());
+        $this->assertCount(1, $alerts, 'Cooldown deve impedir flood de e-mails durante rajada 429');
+        $this->assertSame('rate_limit_429', $alerts[0]['event']);
+        $this->assertSame('/produto/b', $alerts[0]['ctx']['uri']);
+
+        // Agora testa 503 (Sala de Espera / Semáforo cheio)
+        $guardA = new TrafficGuardService($this->tmpDir, 25, 60, 15, 1, 1, $callback, 900);
+        $guardB = new TrafficGuardService($this->tmpDir, 25, 60, 15, 1, 1, $callback, 900);
+        $this->assertNull($guardA->inspect('/produto/x', 'GET', '189.20.20.1', 'Mozilla/5.0 Chrome/120.0'));
+        $r503 = $guardB->inspect('/produto/y', 'GET', '189.20.20.2', 'Mozilla/5.0 Chrome/120.0');
+        $guardA->releaseSlot();
+
+        $this->assertSame(503, $r503->getStatusCode());
+        $this->assertCount(2, $alerts);
+        $this->assertSame('concurrency_503', $alerts[1]['event']);
+        $this->assertSame(503, $alerts[1]['ctx']['status']);
+    }
 }

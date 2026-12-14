@@ -61,6 +61,9 @@ class TrafficGuardService implements TrafficGuardInterface
     private int $sensitiveLimitPerMin;
     private int $botMaxConcurrentSlots;
     private int $anonMaxConcurrentSlots;
+    /** @var callable|null */
+    private $alertCallback;
+    private int $alertCooldownSeconds;
 
     public function __construct(
         ?string $storageDir = null,
@@ -68,7 +71,9 @@ class TrafficGuardService implements TrafficGuardInterface
         int $anonLimitPerMin = 60,
         int $sensitiveLimitPerMin = 15,
         int $botMaxConcurrentSlots = 8,
-        int $anonMaxConcurrentSlots = 16
+        int $anonMaxConcurrentSlots = 16,
+        ?callable $alertCallback = null,
+        int $alertCooldownSeconds = 900
     ) {
         if ($storageDir !== null && $storageDir !== '') {
             $this->storageDir = rtrim($storageDir, '/\\');
@@ -83,6 +88,8 @@ class TrafficGuardService implements TrafficGuardInterface
         $this->sensitiveLimitPerMin = max(1, $sensitiveLimitPerMin);
         $this->botMaxConcurrentSlots = max(1, $botMaxConcurrentSlots);
         $this->anonMaxConcurrentSlots = max(1, $anonMaxConcurrentSlots);
+        $this->alertCallback = $alertCallback;
+        $this->alertCooldownSeconds = max(60, $alertCooldownSeconds);
     }
 
     public function __destruct()
@@ -135,6 +142,18 @@ class TrafficGuardService implements TrafficGuardInterface
         }
 
         if (!$this->consumeRateToken($bucket, $limit, 60)) {
+            $this->notifyAlertWithCooldown('rate_limit_429', [
+                'status'      => 429,
+                'event'       => 'rate_limit_429',
+                'ip'          => $safeIp,
+                'uri'         => $cleanPath,
+                'method'      => strtoupper($method),
+                'user_agent'  => $userAgent,
+                'is_good_bot' => $isGoodBot,
+                'limit'       => $limit,
+                'retry_after' => $retryAfter,
+                'timestamp'   => date('Y-m-d H:i:s'),
+            ]);
             return $this->buildRateLimitResponse($retryAfter, $isGoodBot);
         }
 
@@ -143,6 +162,18 @@ class TrafficGuardService implements TrafficGuardInterface
         $slotPrefix = $isGoodBot ? 'bot_slot_' : 'anon_slot_';
 
         if (!$this->acquireSlot($slotPrefix, $maxSlots)) {
+            $this->notifyAlertWithCooldown('concurrency_503', [
+                'status'      => 503,
+                'event'       => 'concurrency_503',
+                'ip'          => $safeIp,
+                'uri'         => $cleanPath,
+                'method'      => strtoupper($method),
+                'user_agent'  => $userAgent,
+                'is_good_bot' => $isGoodBot,
+                'max_slots'   => $maxSlots,
+                'retry_after' => 5,
+                'timestamp'   => date('Y-m-d H:i:s'),
+            ]);
             return $this->buildWaitingRoomResponse($isGoodBot, 5);
         }
 
@@ -329,5 +360,49 @@ class TrafficGuardService implements TrafficGuardInterface
             . '</div></body></html>';
 
         return new Response($html, 503, $headers);
+    }
+
+    /**
+     * Dispara alerta (ex.: e-mail ao lojista) respeitando cooldown em disco para evitar flood SMTP em rajadas.
+     *
+     * @param array<string, mixed> $context
+     */
+    private function notifyAlertWithCooldown(string $eventKey, array $context): void
+    {
+        if ($this->alertCallback === null) {
+            return;
+        }
+
+        if ($this->ensureStorageDir()) {
+            $safeKey = preg_replace('/[^a-z0-9_]/i', '', $eventKey) ?: 'alert';
+            $cdFile = $this->storageDir . '/alert_cd_' . $safeKey . '.dat';
+            $fp = @fopen($cdFile, 'c+');
+            if ($fp !== false) {
+                $shouldSend = false;
+                if (@flock($fp, LOCK_EX)) {
+                    $now = time();
+                    $lastSent = (int)trim((string)stream_get_contents($fp));
+                    if ($lastSent <= 0 || ($now - $lastSent) >= $this->alertCooldownSeconds) {
+                        $shouldSend = true;
+                        rewind($fp);
+                        ftruncate($fp, 0);
+                        fwrite($fp, (string)$now);
+                        fflush($fp);
+                    }
+                    @flock($fp, LOCK_UN);
+                }
+                @fclose($fp);
+
+                if (!$shouldSend) {
+                    return;
+                }
+            }
+        }
+
+        try {
+            ($this->alertCallback)($eventKey, $context);
+        } catch (\Throwable $e) {
+            // Nunca derruba a resposta 429/503 se o envio de e-mail falhar
+        }
     }
 }
