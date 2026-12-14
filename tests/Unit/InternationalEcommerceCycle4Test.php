@@ -217,6 +217,104 @@ final class InternationalEcommerceCycle4Test extends TestCase
         $this->assertSame('Desc congelada', $saved->description);
     }
 
+    public function testLiveStockGuardBlocksRemovedSkuEvenWhenOtherSkusHaveStock(): void
+    {
+        $repo = $this->createMock(DropshipCatalogRepositoryInterface::class);
+        $prod = new DropshipProductDto(
+            aliexpressId: '100500777888',
+            title: 'Jaqueta Inverno',
+            slug: 'jaqueta-inverno',
+            costPriceUsd: 20.0,
+            salePriceBrl: 199.0,
+            mainImageUrl: 'https://cdn.example.com/j.jpg',
+            images: [],
+            category: 'Moda',
+            description: 'Desc',
+            rating: 4.8,
+            ordersCount: 30,
+            attributes: [],
+            status: 'published',
+            id: 91
+        );
+        $repo->method('findById')->with(91)->willReturn($prod);
+
+        $api = $this->createMock(AliExpressApiClientInterface::class);
+        $api->method('getProductDetails')->willReturn([
+            'aliexpress_ds_product_get_response' => [
+                'result' => [
+                    'ae_item_base_info_dto' => ['product_status_type' => 'onSelling'],
+                    'ae_item_sku_info_dtos' => [
+                        'ae_item_sku_info_d_t_o' => [
+                            ['sku_id' => 'SKU_PRETO_M', 'sku_available_stock' => 25],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $guard = new \DomainSystem\Plugins\domain_drop\Services\LiveStockGuardService($repo, $api);
+        // Cliente pede SKU_VERMELHO_G que foi removido do anúncio; deve bloquear em vez de aprovar via totalStock=25
+        $res = $guard->checkAvailability(91, 'SKU_VERMELHO_G', 1);
+        $this->assertFalse($res['available']);
+        $this->assertSame(0, $res['available_stock']);
+    }
+
+    public function testAliExpressDispatchDetectsRiskControlAndPersistsPayUrlInDossier(): void
+    {
+        $orderRepo = $this->createMock(DropshipOrderRepositoryInterface::class);
+        $orderRepo->method('findByOrderRef')->with('ORD_RISK_1')->willReturn([
+            'order_ref'             => 'ORD_RISK_1',
+            'status'                => 'paid',
+            'customer_name'         => 'Maria Silva',
+            'customer_email'        => 'maria@example.com',
+            'customer_document'     => '12345678909',
+            'aliexpress_product_id' => '100500123456',
+            'quantity'              => 1,
+            'shipping_type'         => 'CAINIAO_STANDARD',
+            'shipping_address'      => json_encode([
+                'country' => 'BR',
+                'street'  => 'Av Paulista',
+                'number'  => '100',
+                'city'    => 'Sao Paulo',
+                'state'   => 'SP',
+                'zip'     => '01310100',
+                'dossier' => ['customer' => ['phone' => '11999998888']],
+            ]),
+        ]);
+        $orderRepo->method('claimForDispatch')->with('ORD_RISK_1')->willReturn(true);
+        $orderRepo->method('markDispatched')->willReturn(true);
+
+        $captured = new \stdClass();
+        $captured->payload = null;
+        $api = new class ($captured) extends AliExpressApiClient {
+            public function __construct(private \stdClass $box)
+            {
+                parent::__construct('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok', 'BR', 'BRL', 'pt', 'pt_BR');
+            }
+            public function createDropshipOrder(array $logisticsAddress, array $productItems, bool $tryToPay = true, ?string $payCurrency = null): array
+            {
+                $this->box->payload = ['logistics' => $logisticsAddress, 'items' => $productItems, 'tryToPay' => $tryToPay];
+                return [
+                    'result' => [
+                        'is_success'   => true,
+                        'order_list'   => ['819988776655'],
+                        'order_status' => 'RISK_CONTROL',
+                    ],
+                ];
+            }
+        };
+
+        $svc = new AliExpressOrderDispatchService($api, $orderRepo);
+        $res = $svc->dispatchOrder('ORD_RISK_1', true);
+
+        $this->assertTrue($res['success']);
+        $this->assertSame('supplier_payment_pending', $res['supplier_status']);
+        $this->assertStringContainsString('819988776655', $res['aliexpress_pay_url']);
+        // Confirma que telefone foi recuperado do dossiê e logistics_service_name foi enviado
+        $this->assertSame('11999998888', $captured->payload['logistics']['mobile_no'] ?? '');
+        $this->assertSame('CAINIAO_STANDARD', $captured->payload['items'][0]['logistics_service_name'] ?? '');
+    }
+
     public function testRegionalLogisticsGuardAcceptsSpainWhenConfiguredForEs(): void
     {
         $guard = new RegionalLogisticsGuard('ES');
