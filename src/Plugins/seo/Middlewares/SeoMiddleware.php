@@ -65,6 +65,9 @@ class SeoMiddleware implements MiddlewareInterface
 
         // Se retornou uma Response, aplica a mágica
         if ($response instanceof Response) {
+            if ($this->isNoIndexRoute($uri, $request)) {
+                $response->setHeader('X-Robots-Tag', 'noindex, nofollow');
+            }
             $content = $response->getContent();
             
             // 2. Verifica se o HTML retornado é apenas um fragmento (não tem tag <html>)
@@ -124,6 +127,11 @@ class SeoMiddleware implements MiddlewareInterface
                     ob_start();
                     require $mainLayout;
                     $content = ob_get_clean();
+
+                    // 2.1. SEO Internacional (DomainMultiLang): ajusta <html lang> e injeta hreflang
+                    if (isset($layoutData['i18n']) && is_array($layoutData['i18n'])) {
+                        $content = $this->applyInternationalSeo((string)$content, $layoutData['i18n'], $originUrl, $uri);
+                    }
                 }
             }
 
@@ -133,5 +141,66 @@ class SeoMiddleware implements MiddlewareInterface
         }
 
         return $response;
+    }
+
+    private function isNoIndexRoute(string $uri, Request $request): bool
+    {
+        $path = '/' . ltrim(strtolower($uri), '/');
+        foreach ([
+            '/entrar',
+            '/login',
+            '/cadastro',
+            '/sair',
+            '/checkout',
+            '/carrinho',
+            '/minha-conta',
+            '/meus-pedidos',
+            '/conta',
+            '/rastrear',
+            '/desejos',
+            '/aluno',
+            '/i18n',
+        ] as $prefix) {
+            if ($path === $prefix || str_starts_with($path, $prefix . '/')) {
+                return true;
+            }
+        }
+
+        if (trim((string)$request->input('redirect', '')) !== '') {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Ajusta `<html lang="...">` conforme o idioma ativo do DomainMultiLang (`$layoutData['i18n']`).
+     * Nota SEO: tags `hreflang` só devem ser emitidas quando houver URLs distintas por idioma,
+     * nunca apontando idiomas diferentes para a mesma URL canônica.
+     *
+     * @param array<string, mixed> $i18n
+     */
+    private function applyInternationalSeo(string $html, array $i18n, string $originUrl, string $uri): string
+    {
+        $locale = preg_replace('/[^a-zA-Z-]/', '', (string)($i18n['locale'] ?? '')) ?: '';
+        if ($locale !== '') {
+            if (preg_match('/<html\b[^>]*\blang=["\'][^"\']*["\']/i', $html) === 1) {
+                $html = (string)preg_replace(
+                    '/(<html\b[^>]*\blang=["\'])[^"\']*(["\'])/i',
+                    '${1}' . htmlspecialchars($locale, ENT_QUOTES, 'UTF-8') . '${2}',
+                    $html,
+                    1
+                );
+            } else {
+                $html = (string)preg_replace(
+                    '/<html\b/i',
+                    '<html lang="' . htmlspecialchars($locale, ENT_QUOTES, 'UTF-8') . '"',
+                    $html,
+                    1
+                );
+            }
+        }
+
+        return $html;
     }
 }
