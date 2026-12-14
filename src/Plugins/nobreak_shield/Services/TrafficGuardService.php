@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DomainSystem\Plugins\nobreak_shield\Services;
 
 use DomainSystem\Core\Http\Response;
+use DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface;
 use DomainSystem\Plugins\nobreak_shield\Contracts\TrafficGuardInterface;
 
 /**
@@ -64,6 +65,7 @@ class TrafficGuardService implements TrafficGuardInterface
     /** @var callable|null */
     private $alertCallback;
     private int $alertCooldownSeconds;
+    private BotIdentityVerifierInterface $botVerifier;
 
     public function __construct(
         ?string $storageDir = null,
@@ -73,7 +75,8 @@ class TrafficGuardService implements TrafficGuardInterface
         int $botMaxConcurrentSlots = 8,
         int $anonMaxConcurrentSlots = 16,
         ?callable $alertCallback = null,
-        int $alertCooldownSeconds = 900
+        int $alertCooldownSeconds = 900,
+        ?BotIdentityVerifierInterface $botVerifier = null
     ) {
         if ($storageDir !== null && $storageDir !== '') {
             $this->storageDir = rtrim($storageDir, '/\\');
@@ -90,6 +93,7 @@ class TrafficGuardService implements TrafficGuardInterface
         $this->anonMaxConcurrentSlots = max(1, $anonMaxConcurrentSlots);
         $this->alertCallback = $alertCallback;
         $this->alertCooldownSeconds = max(60, $alertCooldownSeconds);
+        $this->botVerifier = $botVerifier ?? new BotIdentityVerifier($this->storageDir);
     }
 
     public function __destruct()
@@ -123,14 +127,19 @@ class TrafficGuardService implements TrafficGuardInterface
             ]);
         }
 
-        $isGoodBot = $this->matchesAny($uaLower, self::GOOD_BOT_SIGNATURES);
         $safeIp = preg_replace('/[^a-fA-F0-9:\.]/', '', trim($ip)) ?: '0.0.0.0';
 
+        // Validação real de identidade de Googlebot / Bingbot (CIDR oficial + rDNS/fDNS cacheado)
+        $botStatus = $this->botVerifier->verify($safeIp, $userAgent);
+        $isSpoofedBot = ($botStatus === BotIdentityVerifierInterface::STATUS_SPOOFED_BOT);
+        $isGoodBot = ($botStatus === BotIdentityVerifierInterface::STATUS_VERIFIED_GOOD_BOT)
+            || ($botStatus === BotIdentityVerifierInterface::STATUS_NONE && $this->matchesAny($uaLower, self::GOOD_BOT_SIGNATURES));
+
         // Camada 2: Rate Limiter em janela de 60s (zero MySQL)
-        // Rotas sensíveis (/admin, /entrar, /login, /checkout, /api) têm precedência sobre UA "Googlebot"
+        // Rotas sensíveis (/admin, /entrar, /login, /checkout, /api) e bots falsificados (spoofed) recebem o limite mais restrito
         $isSensitive = $this->isSensitivePath($cleanPath);
-        if ($isSensitive) {
-            $bucket = 'sens_' . md5($safeIp);
+        if ($isSensitive || $isSpoofedBot) {
+            $bucket = ($isSpoofedBot ? 'spoof_' : 'sens_') . md5($safeIp);
             $limit = $this->sensitiveLimitPerMin;
             $retryAfter = 30;
         } elseif ($isGoodBot) {

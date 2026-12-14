@@ -9,7 +9,9 @@ use DomainSystem\Core\Contracts\OsExtensionInterface;
 use DomainSystem\Core\Contracts\OsConnectorInterface;
 use DomainSystem\Core\Contracts\OsRuntimeInterface;
 use DomainSystem\Core\Exceptions\HttpResponseException;
+use DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface;
 use DomainSystem\Plugins\nobreak_shield\Contracts\TrafficGuardInterface;
+use DomainSystem\Plugins\nobreak_shield\Services\BotIdentityVerifier;
 use DomainSystem\Plugins\nobreak_shield\Services\TrafficGuardService;
 
 class Plugin extends AbstractPlugin implements OsExtensionInterface
@@ -33,7 +35,9 @@ class Plugin extends AbstractPlugin implements OsExtensionInterface
     // ==========================================
     public function osBoot(OsRuntimeInterface $runtime): void
     {
-        $runtime->singleton(TrafficGuardInterface::class, function () use ($runtime): TrafficGuardService {
+        $runtime->singleton(BotIdentityVerifierInterface::class, static fn () => new BotIdentityVerifier());
+
+        $runtime->singleton(TrafficGuardInterface::class, function ($container) use ($runtime): TrafficGuardService {
             $alertCallback = function (string $eventKey, array $ctx) use ($runtime): void {
                 $to = $this->resolveAlertEmail();
                 if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
@@ -84,7 +88,7 @@ class Plugin extends AbstractPlugin implements OsExtensionInterface
                 $mailer->send($to, $subject, $body);
             };
 
-            return new TrafficGuardService(
+            $guard = new TrafficGuardService(
                 null,
                 25,
                 60,
@@ -92,8 +96,14 @@ class Plugin extends AbstractPlugin implements OsExtensionInterface
                 8,
                 16,
                 $alertCallback,
-                900
+                900,
+                $container->make(BotIdentityVerifierInterface::class)
             );
+
+            // Garante liberação do slot de concorrência (flock) em qualquer encerramento ou exceção fatal
+            register_shutdown_function([$guard, 'releaseSlot']);
+
+            return $guard;
         });
 
         // Executa em Ring 1 (prioridade -100), ANTES de qualquer middleware de banco ou controller

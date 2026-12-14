@@ -225,4 +225,107 @@ class NoBreakTrafficGuardAndCrawlResilienceTest extends TestCase
         $this->assertSame('concurrency_503', $alerts[1]['event']);
         $this->assertSame(503, $alerts[1]['ctx']['status']);
     }
+
+    public function testBotIdentityVerifierValidatesLegitimateAndSpoofedGooglebotAndBingbot(): void
+    {
+        $rdns = static function (string $ip): string {
+            return match ($ip) {
+                '35.190.10.5'  => 'crawl-35-190-10-5.googlebot.com',
+                '20.15.10.8'   => 'msnbot-20-15-10-8.search.msn.com',
+                '45.10.20.99'  => 'vps-attacker.example.net',
+                '185.10.20.99' => 'crawl-fake.googlebot.com', // rDNS falso sem forward match!
+                default        => $ip,
+            };
+        };
+        $fdns = static function (string $host): array {
+            return match ($host) {
+                'crawl-35-190-10-5.googlebot.com' => ['35.190.10.5'],
+                'msnbot-20-15-10-8.search.msn.com' => ['20.15.10.8'],
+                'crawl-fake.googlebot.com' => ['66.249.66.1'], // Não bate com 185.10.20.99!
+                default => [],
+            };
+        };
+
+        $verifier = new \DomainSystem\Plugins\nobreak_shield\Services\BotIdentityVerifier(
+            $this->tmpDir . '/bot_id',
+            86400,
+            $rdns,
+            $fdns,
+            true
+        );
+
+        // 1. Googlebot legítimo (CIDR oficial e FCrDNS)
+        $this->assertSame(
+            \DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface::STATUS_VERIFIED_GOOD_BOT,
+            $verifier->verify('66.249.73.237', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')
+        );
+        $this->assertSame(
+            \DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface::STATUS_VERIFIED_GOOD_BOT,
+            $verifier->verify('35.190.10.5', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')
+        );
+
+        // 2. Bingbot legítimo (CIDR oficial e FCrDNS)
+        $this->assertSame(
+            \DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface::STATUS_VERIFIED_GOOD_BOT,
+            $verifier->verify('40.77.167.42', 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)')
+        );
+        $this->assertSame(
+            \DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface::STATUS_VERIFIED_GOOD_BOT,
+            $verifier->verify('20.15.10.8', 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)')
+        );
+
+        // 3. Googlebot falsificado (IP comum e IP com rDNS forjado sem forward match)
+        $this->assertSame(
+            \DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface::STATUS_SPOOFED_BOT,
+            $verifier->verify('45.10.20.99', 'Mozilla/5.0 (compatible; Googlebot/2.1)')
+        );
+        $this->assertSame(
+            \DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface::STATUS_SPOOFED_BOT,
+            $verifier->verify('185.10.20.99', 'Mozilla/5.0 (compatible; Googlebot/2.1)')
+        );
+
+        // 4. Bingbot falsificado
+        $this->assertSame(
+            \DomainSystem\Plugins\nobreak_shield\Contracts\BotIdentityVerifierInterface::STATUS_SPOOFED_BOT,
+            $verifier->verify('45.10.20.99', 'Mozilla/5.0 (compatible; bingbot/2.0)')
+        );
+
+        // 5. Spoofed Googlebot recebe limite estrito (sensitiveLimit=1), não goodBotLimit (25), e não rouba slot de bot legítimo!
+        $guardSpoof = new TrafficGuardService($this->tmpDir . '/spoof', 25, 60, 1, 1, 2, null, 900, $verifier);
+        $guardReal  = new TrafficGuardService($this->tmpDir . '/spoof', 25, 60, 1, 1, 2, null, 900, $verifier);
+
+        $this->assertNull($guardSpoof->inspect('/produto/a', 'GET', '45.10.20.99', 'Googlebot/2.1'));
+        // Enquanto o spoofed segura um slot anônimo, o Googlebot REAL consegue seu slot de bot sem sofrer 503!
+        $this->assertNull($guardReal->inspect('/produto/b', 'GET', '66.249.73.237', 'Googlebot/2.1'));
+        $guardReal->releaseSlot();
+        $guardSpoof->releaseSlot();
+
+        // 2ª requisição do spoofed estoura sensitiveLimitPerMin=1 com 429
+        $throttledSpoof = $guardSpoof->inspect('/produto/c', 'GET', '45.10.20.99', 'Googlebot/2.1');
+        $this->assertNotNull($throttledSpoof);
+        $this->assertSame(429, $throttledSpoof->getStatusCode());
+    }
+
+    public function testSemaphoreReleasesSlotOnExceptionAndFailsOpenWhenStorageUnavailable(): void
+    {
+        $guard1 = new TrafficGuardService($this->tmpDir . '/exc', 25, 60, 15, 1, 1);
+        $guard2 = new TrafficGuardService($this->tmpDir . '/exc', 25, 60, 15, 1, 1);
+
+        try {
+            $this->assertNull($guard1->inspect('/produto/x', 'GET', '189.30.30.1', 'Mozilla/5.0 Chrome/120.0'));
+            throw new \RuntimeException('Simulated controller exception');
+        } catch (\RuntimeException $e) {
+            $guard1->releaseSlot();
+        }
+
+        // Após exceção + releaseSlot(), o próximo visitante adquire o slot normalmente
+        $this->assertNull($guard2->inspect('/produto/x', 'GET', '189.30.30.2', 'Mozilla/5.0 Chrome/120.0'));
+        $guard2->releaseSlot();
+
+        // Diretório de proteção indisponível (caminho aponta para um arquivo, não diretório) faz fail-open seguro
+        $blockingFile = $this->tmpDir . '/not_a_dir';
+        file_put_contents($blockingFile, 'x');
+        $guardFailOpen = new TrafficGuardService($blockingFile, 25, 60, 15, 1, 1);
+        $this->assertNull($guardFailOpen->inspect('/produto/y', 'GET', '189.30.30.3', 'Mozilla/5.0 Chrome/120.0'));
+    }
 }
