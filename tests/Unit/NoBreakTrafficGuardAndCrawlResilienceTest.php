@@ -328,4 +328,111 @@ class NoBreakTrafficGuardAndCrawlResilienceTest extends TestCase
         $guardFailOpen = new TrafficGuardService($blockingFile, 25, 60, 15, 1, 1);
         $this->assertNull($guardFailOpen->inspect('/produto/y', 'GET', '189.30.30.3', 'Mozilla/5.0 Chrome/120.0'));
     }
+
+    public function testStatusNoneDoesNotReceiveVerifiedGoodBotPrivilege(): void
+    {
+        // goodBotLimit=1, anonLimit=3 -> STATUS_NONE ("Applebot") deve usar anonLimit=3, nunca gbot=1!
+        $guard = new TrafficGuardService($this->tmpDir . '/none_priv', 1, 3, 1, 1, 3);
+        $ua = 'Mozilla/5.0 (compatible; Applebot/0.1)';
+
+        $this->assertNull($guard->inspect('/produto/1', 'GET', '17.58.10.1', $ua));
+        $guard->releaseSlot();
+        $this->assertNull($guard->inspect('/produto/2', 'GET', '17.58.10.1', $ua));
+        $guard->releaseSlot();
+        $this->assertNull($guard->inspect('/produto/3', 'GET', '17.58.10.1', $ua));
+        $guard->releaseSlot();
+
+        $r4 = $guard->inspect('/produto/4', 'GET', '17.58.10.1', $ua);
+        $this->assertNotNull($r4);
+        $this->assertSame(429, $r4->getStatusCode());
+        $this->assertSame('15', $r4->getHeader('Retry-After')); // Retry-After de anônimo (15s), não de bot verificado (30s)
+    }
+
+    public function testCircuitBreakerPersistsRouteFailureThresholdAcrossPhpRequests(): void
+    {
+        $cfgDir = $this->tmpDir . '/cb_persist';
+        mkdir($cfgDir, 0777, true);
+        $configPath = $cfgDir . '/plugins.json';
+        $disarmedPath = $cfgDir . '/disarmed.json';
+        file_put_contents($configPath, json_encode(['buggy_mod' => true]));
+        file_put_contents($disarmedPath, json_encode([]));
+
+        $makeEx = static function (): \Exception {
+            $ex = new \Exception('Functional bug in route');
+            $prop = new \ReflectionProperty(\Exception::class, 'file');
+            $prop->setValue($ex, '/var/www/src/Plugins/buggy_mod/Controllers/DemoController.php');
+            return $ex;
+        };
+
+        // 3 instâncias distintas de CircuitBreaker (simulando 3 requisições PHP separadas na mesma janela de 60s)
+        $cb1 = new \DomainSystem\Core\Error\CircuitBreaker($configPath, $disarmedPath, new \DomainSystem\Core\Storage\AtomicJsonStore());
+        $this->assertNull($cb1->recordRouteException($makeEx(), 3), '1ª falha isolada não pode desarmar plugin');
+
+        $cb2 = new \DomainSystem\Core\Error\CircuitBreaker($configPath, $disarmedPath, new \DomainSystem\Core\Storage\AtomicJsonStore());
+        $this->assertNull($cb2->recordRouteException($makeEx(), 3), '2ª falha ainda não atingiu limiar 3');
+
+        $cb3 = new \DomainSystem\Core\Error\CircuitBreaker($configPath, $disarmedPath, new \DomainSystem\Core\Storage\AtomicJsonStore());
+        $this->assertSame('buggy_mod', $cb3->recordRouteException($makeEx(), 3), '3ª falha na janela de 60s deve desarmar');
+    }
+
+    public function testSeoRedirectRepositoryDiskCacheAndInvalidation(): void
+    {
+        if (!class_exists(\DomainSystem\Plugins\seo\Repositories\PdoRedirectRepository::class)) {
+            $this->markTestSkipped('Plugin seo não presente no ambiente core-isolated.');
+        }
+
+        $pdo = new \PDO('sqlite::memory:');
+        $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        $cacheFile = $this->tmpDir . '/redirects_map.json';
+
+        $repo = new \DomainSystem\Plugins\seo\Repositories\PdoRedirectRepository($pdo, $cacheFile, 300);
+        $repo->save('/antigo', '/novo', 301);
+
+        $first = $repo->findBySourcePath('/antigo');
+        $this->assertNotNull($first);
+        $this->assertSame('/novo', $first['target_url']);
+        $this->assertFileExists($cacheFile, 'Mapa de redirecionamentos deve ser gravado em disco');
+
+        // Atualiza regra -> cache deve ser invalidado e refletir novo destino imediatamente
+        $repo->save('/antigo', '/novo-v2', 301);
+        $updated = $repo->findBySourcePath('/antigo');
+        $this->assertSame('/novo-v2', $updated['target_url']);
+
+        // Deleta regra -> cache invalidado
+        $repo->delete((int)$updated['id']);
+        $this->assertNull($repo->findBySourcePath('/antigo'));
+    }
+
+    public function testStorefrontHomeProviderCachesReadAndInvalidatesOnCatalogChange(): void
+    {
+        if (!class_exists(\DomainSystem\Plugins\domain_drop\Services\Storefront\StorefrontHomeProvider::class)) {
+            $this->markTestSkipped('Plugin domain_drop não presente no ambiente core-isolated.');
+        }
+
+        $catalog = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DropshipCatalogRepositoryInterface::class);
+        $mining  = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\ProductMiningServiceInterface::class);
+        $catalog->expects($this->exactly(2))->method('list')->willReturn([]);
+
+        $cacheDir = $this->tmpDir . '/drop_home_cache';
+        $provider = new \DomainSystem\Plugins\domain_drop\Services\Storefront\StorefrontHomeProvider(
+            $catalog,
+            $mining,
+            new \DomainSystem\Plugins\domain_drop\Services\Storefront\ProductCardPresenter(),
+            null,
+            null,
+            $cacheDir,
+            60
+        );
+
+        // 1ª chamada consulta o catálogo e grava cache; 2ª chamada lê do disco sem chamar list()!
+        $res1 = $provider->build(12, 'https://rachidd.com');
+        $res2 = $provider->build(12, 'https://rachidd.com');
+        $this->assertSame('empty', $res1['state']);
+        $this->assertSame($res1, $res2);
+
+        // Invalidação limpa o cache e força nova leitura na 3ª chamada (total list() = 2)
+        $removed = \DomainSystem\Plugins\domain_drop\Services\Storefront\StorefrontHomeProvider::invalidateCache($cacheDir);
+        $this->assertGreaterThanOrEqual(1, $removed);
+        $provider->build(12, 'https://rachidd.com');
+    }
 }

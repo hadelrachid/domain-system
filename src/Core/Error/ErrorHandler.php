@@ -33,7 +33,21 @@ class ErrorHandler
     public function handleException(Throwable $e): void
     {
         $this->logger->log($e);
-        $disarmedPlugin = $this->circuitBreaker->analyzeAndDisarm($e);
+        $isFatalError = ($e instanceof \Error)
+            || ($e instanceof ErrorException && in_array($e->getSeverity(), [
+                E_ERROR,
+                E_PARSE,
+                E_CORE_ERROR,
+                E_COMPILE_ERROR,
+                E_USER_ERROR,
+                E_RECOVERABLE_ERROR,
+            ], true));
+
+        // Apenas erros fatais de engine/sintaxe desarmam na 1ª ocorrência; exceções comuns exigem limiar persistido (3 em 60s)
+        $disarmedPlugin = $isFatalError
+            ? $this->circuitBreaker->analyzeAndDisarm($e)
+            : $this->circuitBreaker->recordRouteException($e, 3);
+
         $this->renderer->render($e, $disarmedPlugin);
     }
 

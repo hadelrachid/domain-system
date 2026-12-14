@@ -130,10 +130,10 @@ class TrafficGuardService implements TrafficGuardInterface
         $safeIp = preg_replace('/[^a-fA-F0-9:\.]/', '', trim($ip)) ?: '0.0.0.0';
 
         // Validação real de identidade de Googlebot / Bingbot (CIDR oficial + rDNS/fDNS cacheado)
+        // Somente STATUS_VERIFIED_GOOD_BOT recebe privilégio de buscador; STATUS_NONE segue política normal de anônimo.
         $botStatus = $this->botVerifier->verify($safeIp, $userAgent);
         $isSpoofedBot = ($botStatus === BotIdentityVerifierInterface::STATUS_SPOOFED_BOT);
-        $isGoodBot = ($botStatus === BotIdentityVerifierInterface::STATUS_VERIFIED_GOOD_BOT)
-            || ($botStatus === BotIdentityVerifierInterface::STATUS_NONE && $this->matchesAny($uaLower, self::GOOD_BOT_SIGNATURES));
+        $isGoodBot = ($botStatus === BotIdentityVerifierInterface::STATUS_VERIFIED_GOOD_BOT);
 
         // Camada 2: Rate Limiter em janela de 60s (zero MySQL)
         // Rotas sensíveis (/admin, /entrar, /login, /checkout, /api) e bots falsificados (spoofed) recebem o limite mais restrito

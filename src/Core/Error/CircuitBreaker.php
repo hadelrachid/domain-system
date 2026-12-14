@@ -114,9 +114,10 @@ class CircuitBreaker
 
     /**
      * Registra uma falha durante o despacho de uma rota HTTP de plugin (Pilar 2 v2.4).
-     * Só desarma o plugin quando o número de falhas atinge o threshold configurado.
+     * Persiste a janela de 60s em disco para funcionar entre requisições PHP distintas.
+     * Só desarma o plugin quando o número de falhas na janela atinge o threshold configurado.
      */
-    public function recordRouteException(Throwable $e, int $threshold = 3): ?string
+    public function recordRouteException(Throwable $e, int $threshold = 3, int $windowSeconds = 60): ?string
     {
         $pluginName = $this->detectCulpritPlugin($e);
         if ($pluginName === null || in_array($pluginName, self::PROTECTED_PLUGINS, true)) {
@@ -124,9 +125,42 @@ class CircuitBreaker
         }
 
         $threshold = max(1, $threshold);
-        $this->routeFailureCounts[$pluginName] = ($this->routeFailureCounts[$pluginName] ?? 0) + 1;
+        $windowSeconds = max(10, $windowSeconds);
+        $now = time();
 
-        if ($this->routeFailureCounts[$pluginName] >= $threshold) {
+        $count = ($this->routeFailureCounts[$pluginName] ?? 0) + 1;
+        $counterFile = dirname($this->disarmedPath) . '/cb_route_counts.json';
+        if (is_dir(dirname($counterFile))) {
+            $persistedCount = $count;
+            $this->jsonStore->update($counterFile, static function (array $data) use ($pluginName, $now, $windowSeconds, &$persistedCount): array {
+                $entry = $data[$pluginName] ?? null;
+                $windowStart = is_array($entry) && isset($entry['window_start']) ? (int)$entry['window_start'] : $now;
+                $prevCount = is_array($entry) && isset($entry['count']) ? (int)$entry['count'] : 0;
+
+                if (($now - $windowStart) >= $windowSeconds) {
+                    $windowStart = $now;
+                    $prevCount = 0;
+                }
+
+                $persistedCount = $prevCount + 1;
+                $data[$pluginName] = [
+                    'window_start' => $windowStart,
+                    'count'        => $persistedCount,
+                ];
+                return $data;
+            });
+            $count = $persistedCount;
+        }
+
+        $this->routeFailureCounts[$pluginName] = $count;
+
+        if ($count >= $threshold) {
+            if (is_dir(dirname($counterFile))) {
+                $this->jsonStore->update($counterFile, static function (array $data) use ($pluginName): array {
+                    unset($data[$pluginName]);
+                    return $data;
+                });
+            }
             return $this->disarmPlugin($pluginName);
         }
 
