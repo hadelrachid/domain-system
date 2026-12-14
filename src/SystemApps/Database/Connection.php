@@ -31,7 +31,7 @@ class Connection implements DatabaseConnectionInterface
         ];
         
         $this->options = array_replace($defaultOptions, $options);
-        $this->connect();
+        // Conexão estritamente lazy: só abre PDO no primeiro getPdo(), evitando abrir MySQL em requisições bloqueadas pelo No-Break Shield.
     }
 
     private function connect(): void

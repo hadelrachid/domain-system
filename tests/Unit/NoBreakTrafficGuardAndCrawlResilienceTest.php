@@ -105,8 +105,33 @@ class NoBreakTrafficGuardAndCrawlResilienceTest extends TestCase
         $this->assertNull($guard->inspect('/webhook/stripe', 'POST', '54.187.174.169', 'Stripe/1.0'));
         $this->assertNull($guard->inspect('/webhook/stripe', 'POST', '54.187.174.169', 'Stripe/1.0'));
         $this->assertNull($guard->inspect('/robots.txt', 'GET', '66.249.73.237', 'Bytespider'));
-        $this->assertNull($guard->inspect('/sitemap.xml', 'GET', '66.249.73.237', 'Googlebot/2.1'));
         $this->assertNull($guard->inspect('/produto/abc', 'GET', '10.0.0.1', 'Bytespider', true));
+
+        // Red-Team C-4: /webhook/fake e /admin/login (não autenticado) NÃO são isentos!
+        $fakeWebhook = $guard->inspect('/webhook/fake', 'POST', '45.10.10.1', 'Bytespider');
+        $this->assertNotNull($fakeWebhook);
+        $this->assertSame(403, $fakeWebhook->getStatusCode());
+
+        // Red-Team H-3: Spoofing "Bytespider Googlebot" continua bloqueado com 403
+        $spoofedBad = $guard->inspect('/produto/x', 'GET', '45.10.10.2', 'Bytespider Googlebot/2.1');
+        $this->assertNotNull($spoofedBad);
+        $this->assertSame(403, $spoofedBad->getStatusCode());
+
+        // Red-Team H-3: Spoofing "Googlebot" em /admin/login respeita sensitiveLimitPerMin (1), não goodBotLimit (25)
+        $guardSensitive = new TrafficGuardService($this->tmpDir . '/sens', 25, 60, 1, 8, 16);
+        $this->assertNull($guardSensitive->inspect('/admin/login', 'GET', '45.10.10.3', 'Googlebot/2.1'));
+        $guardSensitive->releaseSlot();
+        $rSens2 = $guardSensitive->inspect('/admin/login', 'GET', '45.10.10.3', 'Googlebot/2.1');
+        $this->assertNotNull($rSens2);
+        $this->assertSame(429, $rSens2->getStatusCode());
+
+        // Red-Team H-2: Garbage collection remove arquivos rl_*.dat expirados
+        $oldFile = $this->tmpDir . '/rl_expired_test.dat';
+        file_put_contents($oldFile, '100:1');
+        touch($oldFile, time() - 600);
+        $pruned = $guard->pruneExpiredRateFiles(300, 100);
+        $this->assertGreaterThanOrEqual(1, $pruned);
+        $this->assertFileDoesNotExist($oldFile);
     }
 
     public function testRobotsTxtAndSitemapFileCacheWith304NotModified(): void

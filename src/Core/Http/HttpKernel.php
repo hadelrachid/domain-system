@@ -154,7 +154,9 @@ class HttpKernel
         $response = $this->cachePolicy->apply($request, $response);
 
         try {
-            if ($this->container->has(RequestMetricsRecorder::class)) {
+            $statusCode = $response->getStatusCode();
+            // Não grava métricas (LOCK_EX em disco) em respostas bloqueadas pelo No-Break Shield (403/429/503)
+            if (!in_array($statusCode, [403, 429, 503], true) && $this->container->has(RequestMetricsRecorder::class)) {
                 $metricsRecorder = $this->container->make(RequestMetricsRecorder::class);
                 $metricsRecorder->record($uri, $request->method());
             }

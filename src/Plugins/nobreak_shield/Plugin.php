@@ -55,7 +55,9 @@ class Plugin extends AbstractPlugin implements OsExtensionInterface
                 $label = $status === 503
                     ? 'Sala de Espera / Pico de Concorrência (HTTP 503)'
                     : 'Limite de Requisições Atingido (HTTP 429)';
-                $host = trim((string)($_SERVER['HTTP_HOST'] ?? 'rachidd.com'));
+                $rawHost = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
+                $appUrlHost = (string)(parse_url((string)($_ENV['APP_URL'] ?? getenv('APP_URL') ?: ''), PHP_URL_HOST) ?? '');
+                $host = preg_replace('/[^a-zA-Z0-9.\-:]/', '', $appUrlHost !== '' ? $appUrlHost : $rawHost) ?: 'rachidd.com';
                 $subject = "[No-Break Shield] {$label} em {$host}";
 
                 $ip = htmlspecialchars((string)($ctx['ip'] ?? '0.0.0.0'), ENT_QUOTES, 'UTF-8');
@@ -101,10 +103,14 @@ class Plugin extends AbstractPlugin implements OsExtensionInterface
             }
 
             $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-            $ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP']
-                ?? $_SERVER['HTTP_X_REAL_IP']
-                ?? $_SERVER['REMOTE_ADDR']
-                ?? '0.0.0.0');
+            $trustProxy = in_array(
+                strtolower(trim((string)($_ENV['TRUST_PROXY_HEADERS'] ?? getenv('TRUST_PROXY_HEADERS') ?: '0'))),
+                ['1', 'true', 'yes', 'on'],
+                true
+            );
+            $ip = $trustProxy
+                ? (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0')
+                : (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
             if (str_contains($ip, ',')) {
                 $ip = trim(explode(',', $ip)[0]);
             }

@@ -112,10 +112,10 @@ class TrafficGuardService implements TrafficGuardInterface
         }
 
         $uaLower = strtolower(trim($userAgent));
-        $isGoodBot = $this->matchesAny($uaLower, self::GOOD_BOT_SIGNATURES);
 
-        // Camada 1: Bloqueio imediato de scrapers/bots abusivos (nunca afeta Googlebot/Bingbot)
-        if (!$isGoodBot && $uaLower !== '' && $this->matchesAny($uaLower, self::BAD_BOT_SIGNATURES)) {
+        // Camada 1: Bloqueio imediato de scrapers/bots abusivos ANTES de checar bots bons
+        // (impede bypass por spoofing como "Bytespider Googlebot" ou "sqlmap Googlebot")
+        if ($uaLower !== '' && $this->matchesAny($uaLower, self::BAD_BOT_SIGNATURES)) {
             return new Response('Access denied for automated scraper.', 403, [
                 'Content-Type'  => 'text/plain; charset=UTF-8',
                 'Cache-Control' => 'no-store',
@@ -123,17 +123,19 @@ class TrafficGuardService implements TrafficGuardInterface
             ]);
         }
 
+        $isGoodBot = $this->matchesAny($uaLower, self::GOOD_BOT_SIGNATURES);
         $safeIp = preg_replace('/[^a-fA-F0-9:\.]/', '', trim($ip)) ?: '0.0.0.0';
 
         // Camada 2: Rate Limiter em janela de 60s (zero MySQL)
+        // Rotas sensíveis (/admin, /entrar, /login, /checkout, /api) têm precedência sobre UA "Googlebot"
         $isSensitive = $this->isSensitivePath($cleanPath);
-        if ($isGoodBot) {
-            $bucket = 'gbot_' . md5($safeIp);
-            $limit = $this->goodBotLimitPerMin;
-            $retryAfter = 30;
-        } elseif ($isSensitive) {
+        if ($isSensitive) {
             $bucket = 'sens_' . md5($safeIp);
             $limit = $this->sensitiveLimitPerMin;
+            $retryAfter = 30;
+        } elseif ($isGoodBot) {
+            $bucket = 'gbot_' . md5($safeIp);
+            $limit = $this->goodBotLimitPerMin;
             $retryAfter = 30;
         } else {
             $bucket = 'anon_' . md5($safeIp);
@@ -197,25 +199,28 @@ class TrafficGuardService implements TrafficGuardInterface
     public function isBadBot(string $userAgent): bool
     {
         $ua = strtolower(trim($userAgent));
-        return $ua !== '' && !$this->matchesAny($ua, self::GOOD_BOT_SIGNATURES) && $this->matchesAny($ua, self::BAD_BOT_SIGNATURES);
+        return $ua !== '' && $this->matchesAny($ua, self::BAD_BOT_SIGNATURES);
     }
 
     private function isExemptPath(string $cleanPath): bool
     {
-        if ($cleanPath === '/robots.txt' || $cleanPath === '/sitemap.xml' || $cleanPath === '/dropship/cron-tick') {
+        if ($cleanPath === '/robots.txt' || str_starts_with($cleanPath, '/assets/')) {
             return true;
         }
-        foreach (['/webhook', '/admin', '/assets/', '/feed/'] as $prefix) {
-            if ($cleanPath === $prefix || str_starts_with($cleanPath, $prefix . '/') || str_starts_with($cleanPath, $prefix)) {
-                return true;
-            }
-        }
-        return false;
+        // Apenas endpoints exatos de webhooks de pagamento são isentos (evita flood em /webhook/fake, /admin/login, /sitemap.xml ou /feed/)
+        $allowedWebhooks = [
+            '/webhook/mercadopago',
+            '/webhook/stripe',
+            '/webhook/paypal',
+            '/webhook/hotmart',
+            '/webhook/kiwify',
+        ];
+        return in_array(strtolower($cleanPath), $allowedWebhooks, true);
     }
 
     private function isSensitivePath(string $cleanPath): bool
     {
-        foreach (['/entrar', '/login', '/cadastro', '/checkout', '/api'] as $prefix) {
+        foreach (['/admin', '/entrar', '/login', '/cadastro', '/checkout', '/api', '/dropship/cron-tick'] as $prefix) {
             if ($cleanPath === $prefix || str_starts_with($cleanPath, $prefix . '/')) {
                 return true;
             }
@@ -285,7 +290,57 @@ class TrafficGuardService implements TrafficGuardInterface
         }
 
         @fclose($fp);
+
+        // Coleta de lixo probabilística (1%) para evitar exaustão de inodes em botnets com IPs rotativos
+        if (mt_rand(1, 100) === 1) {
+            $this->pruneExpiredRateFiles(300, 500);
+        }
+
         return $allowed;
+    }
+
+    public function pruneExpiredRateFiles(int $maxAgeSeconds = 300, int $maxDeletes = 500): int
+    {
+        if (!is_dir($this->storageDir)) {
+            return 0;
+        }
+
+        $gcLock = @fopen($this->storageDir . '/gc.lock', 'c+');
+        if ($gcLock === false || !@flock($gcLock, LOCK_EX | LOCK_NB)) {
+            if (is_resource($gcLock)) {
+                @fclose($gcLock);
+            }
+            return 0;
+        }
+
+        $deleted = 0;
+        $cutoff = time() - max(60, $maxAgeSeconds);
+        try {
+            foreach (new \DirectoryIterator($this->storageDir) as $entry) {
+                if ($deleted >= $maxDeletes) {
+                    break;
+                }
+                if (!$entry->isFile()) {
+                    continue;
+                }
+                $name = $entry->getFilename();
+                if (!str_starts_with($name, 'rl_') || !str_ends_with($name, '.dat')) {
+                    continue;
+                }
+                if ($entry->getMTime() < $cutoff) {
+                    if (@unlink($entry->getPathname())) {
+                        $deleted++;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignora erro de I/O na limpeza
+        } finally {
+            @flock($gcLock, LOCK_UN);
+            @fclose($gcLock);
+        }
+
+        return $deleted;
     }
 
     private function acquireSlot(string $prefix, int $maxSlots): bool

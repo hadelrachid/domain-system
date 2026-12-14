@@ -35,6 +35,11 @@ class CircuitBreaker
 
     public function isInfrastructureException(Throwable $e): bool
     {
+        return self::isTransientInfrastructureError($e);
+    }
+
+    public static function isTransientInfrastructureError(Throwable $e): bool
+    {
         $current = $e;
         $depth = 0;
 

@@ -332,6 +332,10 @@ class ProcessRegistry
             $this->basePath = $basePath;
         }
         $file = rtrim($basePath, '/\\') . '/temp/process_stack.json';
+        // Em tráfego web, evita reescrever process_stack.json a cada requisição (throttle de 30s contra rajadas de bots)
+        if (PHP_SAPI !== 'cli' && is_file($file) && (time() - (int)@filemtime($file)) < 30) {
+            return;
+        }
         $dir = dirname($file);
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);

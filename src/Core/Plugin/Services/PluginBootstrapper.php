@@ -311,7 +311,8 @@ class PluginBootstrapper
 
         // 1. Quarentena: Desativa APENAS se for Ring 3 (UserPlugin).
         //    Ring 0 é protegido e NUNCA pode ser desligado.
-        if (!$isSystemApp) {
+        $isInfraError = \DomainSystem\Core\Error\CircuitBreaker::isTransientInfrastructureError($e);
+        if (!$isSystemApp && !$isInfraError) {
             try {
                 $this->stateManager->disable($pluginName);
             } catch (\Throwable $disableEx) {
