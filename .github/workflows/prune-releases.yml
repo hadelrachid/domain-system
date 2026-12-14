@@ -1,0 +1,70 @@
+name: Prune Old Releases & Orphan Tags (Keep Latest 3)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: 'Quantidade de releases mais recentes a manter'
+        required: true
+        default: '3'
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Manter apenas as N releases mais recentes e limpar releases/tags antigas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP_COUNT: ${{ github.event.inputs.keep || '3' }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          KEEP="${KEEP_COUNT:-3}"
+          if [ "$KEEP" -lt 1 ]; then
+            echo "KEEP precisa ser >= 1"
+            exit 1
+          fi
+
+          RELEASES_JSON=$(gh release list --repo "$REPO" --limit 200 --json tagName,createdAt,isLatest)
+
+          # Tags protegidas: TOP $KEEP mais recentes por createdAt DESC + isLatest
+          KEEP_TAGS=$(echo "$RELEASES_JSON" | jq -r --argjson keep "$KEEP" '
+            (sort_by(.createdAt) | reverse) as $s
+            | (($s[:$keep] | map(.tagName)) + ($s | map(select(.isLatest == true) | .tagName)))
+            | unique | .[]
+          ')
+
+          if [ -z "$KEEP_TAGS" ]; then
+            echo "Nenhuma release encontrada em $REPO; abortando limpeza."
+            exit 0
+          fi
+
+          # 1. Remove releases antigas
+          OLD_RELEASES=$(echo "$RELEASES_JSON" | jq -r --argjson keep "$KEEP" '
+            sort_by(.createdAt) | reverse
+            | .[$keep:]
+            | map(select(.isLatest != true))
+            | .[].tagName
+          ')
+
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "Removendo release antiga: $tag"
+            gh release delete "$tag" --repo "$REPO" --yes --cleanup-tag || true
+          done <<< "$OLD_RELEASES"
+
+          # 2. Remove tags órfãs que não estão em KEEP_TAGS
+          ALL_TAGS=$(gh api "repos/$REPO/git/matching-refs/tags" --paginate --jq '.[].ref' | sed 's#^refs/tags/##')
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            if echo "$KEEP_TAGS" | grep -Fxq "$tag"; then
+              continue
+            fi
+            echo "Removendo tag órfã: $tag"
+            gh api -X DELETE "repos/$REPO/git/refs/tags/$tag" >/dev/null 2>&1 || true
+          done <<< "$ALL_TAGS"
