@@ -35,16 +35,53 @@ class Connection implements DatabaseConnectionInterface
 
     private function connect(): void
     {
-        try {
-            $this->pdo = new PDO($this->dsn, $this->user, $this->pass, $this->options);
-            if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
-                try {
-                    $this->pdo->exec("SET SESSION wait_timeout = 28800, interactive_timeout = 28800");
-                } catch (\Throwable $e) {}
+        $maxAttempts = 2;
+        $lastException = null;
+
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            try {
+                $this->pdo = new PDO($this->dsn, $this->user, $this->pass, $this->options);
+                if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+                    try {
+                        $this->pdo->exec("SET SESSION wait_timeout = 28800, interactive_timeout = 28800");
+                    } catch (\Throwable $e) {}
+                }
+                return;
+            } catch (PDOException $e) {
+                $lastException = $e;
+                if ($attempt < $maxAttempts && $this->isTransientConnectionError($e)) {
+                    usleep(150000);
+                    continue;
+                }
+                throw new Exception("Connection failed: " . $e->getMessage(), 0, $e);
             }
-        } catch (PDOException $e) {
-            throw new Exception("Connection failed: " . $e->getMessage());
         }
+
+        if ($lastException !== null) {
+            throw new Exception("Connection failed: " . $lastException->getMessage(), 0, $lastException);
+        }
+    }
+
+    private function isTransientConnectionError(PDOException $e): bool
+    {
+        $msg = strtolower($e->getMessage());
+        foreach ([
+            '[2002]',
+            '[2006]',
+            '[1040]',
+            '[1203]',
+            '[2013]',
+            'server has gone away',
+            'too many connections',
+            'max_user_connections',
+            'operation not permitted',
+            'connection refused',
+        ] as $needle) {
+            if (str_contains($msg, $needle)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function getPdo(): PDO

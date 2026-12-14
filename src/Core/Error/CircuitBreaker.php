@@ -33,8 +33,56 @@ class CircuitBreaker
         $this->notifications = $notifications;
     }
 
+    public function isInfrastructureException(Throwable $e): bool
+    {
+        $current = $e;
+        $depth = 0;
+
+        while ($current !== null && $depth < 6) {
+            if ($current instanceof \PDOException) {
+                return true;
+            }
+
+            $file = $current->getFile();
+            if (preg_match('/src[\/\\\\]SystemApps[\/\\\\]Database[\/\\\\]Connection\.php$/i', $file)) {
+                return true;
+            }
+
+            $msg = strtolower($current->getMessage());
+            $transientSignatures = [
+                'connection failed:',
+                'sqlstate[hy000] [2002]',
+                'sqlstate[hy000] [2006]',
+                'sqlstate[hy000] [1040]',
+                'sqlstate[hy000] [1203]',
+                'sqlstate[hy000] [2013]',
+                'sqlstate[08004]',
+                'sqlstate[08s01]',
+                'mysql server has gone away',
+                'lost connection to mysql server',
+                'too many connections',
+                'max_user_connections',
+            ];
+
+            foreach ($transientSignatures as $signature) {
+                if (str_contains($msg, $signature)) {
+                    return true;
+                }
+            }
+
+            $current = $current->getPrevious();
+            $depth++;
+        }
+
+        return false;
+    }
+
     public function detectCulpritPlugin(Throwable $e): ?string
     {
+        if ($this->isInfrastructureException($e)) {
+            return null;
+        }
+
         $file = $e->getFile();
         $trace = $e->getTraceAsString();
 

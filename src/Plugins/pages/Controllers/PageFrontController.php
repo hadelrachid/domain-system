@@ -17,16 +17,16 @@ class PageFrontController
 {
     private PageRepositoryInterface $pageRepo;
     private ShortcodeManager $shortcodes;
-    private SeoManagerInterface $seo;
-    private ThemeManagerInterface $themeManager;
+    private ?SeoManagerInterface $seo;
+    private ?ThemeManagerInterface $themeManager;
     private ?PageTreeRendererInterface $treeRenderer;
     private ?SiteStateInterface $siteState;
 
     public function __construct(
         PageRepositoryInterface $pageRepo,
         ShortcodeManager $shortcodes,
-        SeoManagerInterface $seo,
-        ThemeManagerInterface $themeManager,
+        ?SeoManagerInterface $seo = null,
+        ?ThemeManagerInterface $themeManager = null,
         ?PageTreeRendererInterface $treeRenderer = null,
         ?SiteStateInterface $siteState = null
     ) {
@@ -46,8 +46,10 @@ class PageFrontController
             return new Response("<h1>404 - Página não encontrada</h1><p>Buscando pelo slug: [" . htmlspecialchars($slug) . "]</p>", 404);
         }
 
-        $this->seo->setTitle($page['title'] . ' | Rachid');
-        $this->seo->setDescription(mb_substr(strip_tags($page['content'] ?? ''), 0, 150) . '...');
+        if ($this->seo !== null) {
+            $this->seo->setTitle($page['title'] . ' | Rachid');
+            $this->seo->setDescription(mb_substr(strip_tags($page['content'] ?? ''), 0, 150) . '...');
+        }
 
         $html = null;
 
@@ -56,7 +58,7 @@ class PageFrontController
             $themesBaseDir = DOMAIN_SYSTEM_ROOT . '/src/Plugins/flextheme/themes';
             $resolver = new SafeThemeResolver($themesBaseDir);
             $fallbackThemeRoot = $resolver->resolveThemePath((string)$page['theme']);
-            $activeThemePath = $this->themeManager->getActiveThemePath();
+            $activeThemePath = $this->themeManager !== null ? $this->themeManager->getActiveThemePath() : '';
 
             $candidateThemeRoots = [];
             if ($this->siteState !== null) {
@@ -129,7 +131,9 @@ class PageFrontController
                         && str_starts_with($realCandidate, rtrim($candidateRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
                     ) {
                         try {
-                            $html = $this->themeManager->render($templateName, ['page' => $page], $templatesDir);
+                            $html = $this->themeManager !== null
+                                ? $this->themeManager->render($templateName, ['page' => $page], $templatesDir)
+                                : null;
                         } catch (\Throwable $e) {
                             $html = null;
                         }
