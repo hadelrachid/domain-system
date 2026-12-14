@@ -140,6 +140,83 @@ final class InternationalEcommerceCycle4Test extends TestCase
         $this->assertSame('EUR', $saved->attributes['store_currency'] ?? '');
     }
 
+    public function testPriceSyncPreservesCustomProductMarkupAndPromoDiscountPercent(): void
+    {
+        $repo = $this->createMock(DropshipCatalogRepositoryInterface::class);
+        $saved = null;
+        // Produto editado pelo lojista com 30% de margem (custo R$ 100 -> venda R$ 130) e 20% de desconto promocional
+        $prod = new DropshipProductDto(
+            aliexpressId: '100500888999',
+            title: 'Calça Jacquard Premium',
+            slug: 'calca-jacquard-premium',
+            costPriceUsd: 17.24,
+            salePriceBrl: 130.00,
+            mainImageUrl: 'https://cdn.example.com/calca.jpg',
+            images: ['https://cdn.example.com/calca.jpg'],
+            category: 'Moda & Roupas',
+            description: 'Desc congelada',
+            rating: 4.9,
+            ordersCount: 120,
+            attributes: [
+                'cost_price_brl'         => 100.00,
+                'promo_discount_percent' => 20,
+                'preco_original_brl'     => 162.50,
+                'subtitle'               => 'Subtítulo congelado',
+                'stock_quantity'         => 5,
+            ],
+            status: 'published',
+            id: 88
+        );
+        $repo->method('findById')->with(88)->willReturn($prod);
+        $repo->method('save')->willReturnCallback(static function (DropshipProductDto $dto) use (&$saved): int {
+            $saved = $dto;
+            return 88;
+        });
+
+        // Fornecedor AliExpress subiu o custo de R$ 100,00 para R$ 110,00, estoque foi para 42 e prazo 15 dias
+        $api = new class ('k', 's', 'https://api-sg.aliexpress.com/sync', 5, 'tok', 'BR', 'BRL', 'pt', 'pt_BR') extends AliExpressApiClient {
+            public function getProductDetails(string|int $productId, ?string $targetLanguage = null, ?string $targetCurrency = null): array
+            {
+                return [
+                    'aliexpress_ds_product_get_response' => [
+                        'result' => [
+                            'target_sale_price_currency' => 'BRL',
+                            'ae_item_base_info_dto' => ['product_status_type' => 'onSelling', 'currency_code' => 'BRL'],
+                            'ae_item_logistics_info_dto' => ['delivery_time' => 15],
+                            'ae_item_sku_info_dtos' => [
+                                'ae_item_sku_info_d_t_o' => [
+                                    ['sku_id' => 'SKU_M', 'sku_available_stock' => 42, 'offer_sale_price' => '110.00', 'currency_code' => 'BRL'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ];
+            }
+        };
+
+        // Mesmo com markup global de 100% e margem mínima de R$ 80, deve manter os 30% individuais!
+        $sync = new ProductPriceSyncService($repo, $api);
+        $res = $sync->syncSingleProduct(88, ['default_markup_percent' => 100.0, 'min_profit_margin_brl' => 80.0]);
+
+        $this->assertTrue($res['success']);
+        $this->assertSame('updated', $res['action']);
+        // R$ 110,00 * 1.30 = R$ 143,00 (NÃO R$ 220,00!)
+        $this->assertSame(143.00, $res['new_price_brl']);
+        $this->assertSame(110.00, $res['cost_brl']);
+        $this->assertSame(42, $res['stock']);
+        $this->assertInstanceOf(DropshipProductDto::class, $saved);
+        $this->assertSame(143.00, $saved->salePriceBrl);
+        $this->assertSame(30.0, (float)($saved->attributes['custom_markup_percent'] ?? 0.0));
+        // Desconto promocional de 20% preservado: 143 / 0.80 = 178.75
+        $this->assertSame(20, (int)($saved->attributes['promo_discount_percent'] ?? 0));
+        $this->assertSame(178.75, (float)($saved->attributes['preco_original_brl'] ?? 0.0));
+        // Estoque e prazo atualizados; demais campos congelados
+        $this->assertSame(42, (int)($saved->attributes['stock_quantity'] ?? 0));
+        $this->assertSame('Entrega estimada em até 15 dias', (string)($saved->attributes['delivery_estimate'] ?? ''));
+        $this->assertSame('Subtítulo congelado', (string)($saved->attributes['subtitle'] ?? ''));
+        $this->assertSame('Desc congelada', $saved->description);
+    }
+
     public function testRegionalLogisticsGuardAcceptsSpainWhenConfiguredForEs(): void
     {
         $guard = new RegionalLogisticsGuard('ES');
