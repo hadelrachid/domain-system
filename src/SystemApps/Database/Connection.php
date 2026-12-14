@@ -12,6 +12,7 @@ use Exception;
 class Connection implements DatabaseConnectionInterface
 {
     private ?PDO $pdo = null;
+    private float $lastActivityAt = 0.0;
     private string $dsn;
     private string $user;
     private string $pass;
@@ -41,6 +42,7 @@ class Connection implements DatabaseConnectionInterface
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             try {
                 $this->pdo = new PDO($this->dsn, $this->user, $this->pass, $this->options);
+                $this->lastActivityAt = microtime(true);
                 if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
                     try {
                         $this->pdo->exec("SET SESSION wait_timeout = 28800, interactive_timeout = 28800");
@@ -88,9 +90,10 @@ class Connection implements DatabaseConnectionInterface
     {
         if ($this->pdo === null) {
             $this->connect();
-        } else {
+        } elseif ((microtime(true) - $this->lastActivityAt) >= 30.0) {
             try {
                 @$this->pdo->query('SELECT 1');
+                $this->lastActivityAt = microtime(true);
             } catch (\Throwable $e) {
                 $this->connect();
             }
