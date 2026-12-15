@@ -184,6 +184,36 @@ O Cockpit/Builder Flex poderá oferecer **receitas-base** copiáveis em 1 clique
 | **Assets ausentes (Logo/Banner)** | O Blueprint declara o caminho esperado + dimensões recomendadas (`240x64px`), e a UI mostra um checklist visual dos arquivos que o dono do site precisa subir na pasta `/uploads/brand/`. |
 | **JSON parcial ou malformado** | Validação seção por seção com relatório claro de erros (ex.: *"Seção #4 ignorada: tipo desconhecido"*), preservando todas as seções válidas. |
 
+### 3.4. Arquitetura de Plugues do Ecossistema (Contratos Macho/Fêmea — O Site Nunca é uma Ilha)
+
+Um site montado pelo **Site Blueprint** no **Builder Flex** **não pode ser uma ilha isolada**. Ele deve nascer com **plugues padronizados (contratos/interfaces)** para se conectar automaticamente a todos os plugins do ecossistema DomainSystem — vendendo produtos físicos/dropshipping, informando via blog, rastreando pedidos, traduzindo idiomas e medindo conversão:
+
+```mermaid
+flowchart TB
+    SITE["Site Blueprint / Builder Flex<br/>(Plugues Fêmea — Slots & Contratos)"]
+    SITE ---|"SiteShowcaseSlotInterface"| DROP["domain_drop<br/>(Vitrine, Ofertas, Estoque Próprio, /rastrear)"]
+    SITE ---|"SiteCheckoutSlotInterface"| COMM["commerce<br/>(Carrinho, Pix/Cartão/Stripe/PayPal, Pedidos)"]
+    SITE ---|"SiteEditorialSlotInterface"| BLOG["domain_blog<br/>(Artigos, Categorias, Landing Pages, Reviews)"]
+    SITE ---|"SiteI18nSlotInterface"| LANG["multilang<br/>(Seletor de Idioma, Moeda, hreflang)"]
+    SITE ---|"SiteSeoSlotInterface"| SEO["seo<br/>(Meta Tags, JSON-LD, Sitemap, Google Shopping)"]
+    SITE ---|"SiteTelemetrySlotInterface"| ANA["analytics + cookie_consent<br/>(Métricas, Eventos, LGPD/GDPR)"]
+```
+
+#### Matriz de Plugues (Fêmea no Site ↔ Macho nos Plugins)
+| Plugue Fêmea (Slot no Site Blueprint) | Plugue Macho (Plugin Provedor) | O que entrega quando conectado | Se o plugin estiver ausente/desativado |
+|---|---|---|---|
+| `ecosystem.catalog` (`product_showcase`, `flash_deals`, `categories_grid`) | **`domain_drop`** (Drop + Estoque Próprio `OWN_*`) | Cards com preço ao vivo, desconto, estoque, filtros e links `/produto/{slug}` | Degrada graciosamente (oculta seção sem erro 500) |
+| `ecosystem.commerce` (`cart_drawer`, `checkout_cta`, `order_tracking`) | **`commerce`** | Botões Comprar, Carrinho, Checkout (Mercado Pago / Stripe / PayPal), `/minha-conta` | Oculta botões transacionais mantendo o site institucional no ar |
+| `ecosystem.blog` (`blog_highlights`, `blog_categories`) | **`domain_blog`** | Últimos artigos publicados, destaque editorial e links `/blog/{slug}` | Oculta vitrine do blog sem quebrar a Home |
+| `ecosystem.i18n` (`language_currency_switcher`) | **`multilang`** | Troca de idioma (`pt-BR`, `es-ES`, `en-US`) e moeda (`BRL`, `EUR`, `USD`) | Usa idioma/moeda padrão da loja |
+| `ecosystem.seo` (`head_metadata`, `structured_data`) | **`seo`** | Canonical, OpenGraph, JSON-LD, `/sitemap.xml` e `/feed/google-shopping.xml` | Fallback limpo de `<title>` e `<meta description>` |
+| `ecosystem.compliance_analytics` (`cookie_banner`, `event_tracker`) | **`cookie_consent` + `analytics`** | Aviso LGPD/GDPR e métricas de conversão | Site continua operando normalmente |
+
+#### Regras de Ouro dos Plugues do Ecossistema
+1. **Descoberta Dinâmica no Prompt Kit:** ao clicar em **`📋 Copiar Prompt Kit do Site`**, o Builder Flex consulta o `SiteEcosystemRegistryInterface` para listar exatamente **quais plugues/plugins estão ativos** naquela instalação — assim a IA monta a receita já conectada às lojas, rotas e vitrines reais disponíveis.
+2. **Desacoplamento Total (DIP / Ring Isolation):** o `flextheme` nunca importa classes concretas de `domain_drop`, `commerce` ou `domain_blog`; ele conversa apenas com os contratos/slots (`SiteSectionProviderInterface` / hooks `flextheme.ecosystem.register`).
+3. **Visibilidade no Cockpit:** na tela do Blueprint no Builder Flex, o dono do site vê um painel **"🔌 Conexões do Ecossistema"** mostrando em verde os plugues conectados (`DomainDrop`, `Commerce`, `DomainBlog`, `SEO`, `Multilang`) e permitindo ligar/desligar cada integração na receita do site.
+
 ---
 
 ## 4. Arquitetura SOLID da Solução Completa
