@@ -2,7 +2,7 @@
 
 **Projeto:** DomainSystem (3 Pilares — Core OS + Ecossistema de Plugins)  
 **Plugin Proposto:** `src/Plugins/domain_mcp` (Ring 3 — Opcional e Desacoplado)  
-**Protocolo:** Model Context Protocol (MCP) — JSON-RPC 2.0 sobre HTTP (`POST /mcp`)  
+**Protocolo:** Model Context Protocol (MCP) — JSON-RPC 2.0 sobre HTTP (`POST /api/mcp`)  
 **Compatibilidade:** PHP 8.2+ em hospedagem compartilhada (Hostinger) — **sem daemon externo**  
 **Versão do Documento:** `1.0.0`
 
@@ -133,14 +133,14 @@ Como hospedagens PHP compartilhadas operam em modelo request/response (sem proce
 
 ## 6. Roadmap Incremental
 
-- [ ] **Fase 1 — Núcleo `domain_mcp v1.0.0` (Protocolo + Segurança + Painel Admin):**
-  - [ ] Contratos (`McpToolInterface`, `McpResourceInterface`, `McpPromptInterface`, `McpRegistryInterface`, `McpTokenStoreInterface`);
-  - [ ] `McpJsonRpcDispatcher` (`initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`);
-  - [ ] `McpTokenStore` (SHA-256, escopos, expiração, revogação, proteção contra JSON corrompido) + `McpRateLimiter` + `McpAuditLogger`;
-  - [ ] Painel `/admin/mcp` para criar/revogar tokens, visualizar log de auditoria e copiar o JSON de configuração pronto para Antigravity / Claude Desktop / Cursor.
-- [ ] **Fase 2 — Plugues Oficiais no Ecossistema (`domain_blog` + `domain_drop`):**
-  - [ ] `domain_blog` registra via `domain_mcp.register`: `blog_list_posts`, `blog_create_draft`, `blog_toggle_pause` e resources `block-schema` / `categories`;
-  - [ ] `domain_drop` registra via `domain_mcp.register`: `catalog_list_products`, `catalog_get_product` e resource `product/{slug}`.
+- [x] **Fase 1 — Núcleo `domain_mcp v1.0.0` (Protocolo + Segurança + Painel Admin):**
+  - [x] Contratos (`McpToolInterface`, `McpResourceInterface`, `McpPromptInterface`, `McpRegistryInterface`, `McpTokenStoreInterface`);
+  - [x] `McpJsonRpcDispatcher` (`initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`);
+  - [x] `McpTokenStore` (SHA-256, escopos, expiração, revogação, proteção contra JSON corrompido) + `McpRateLimiter` + `McpAuditLogger`;
+  - [x] Painel `/admin/mcp` para criar/revogar tokens, visualizar log de auditoria e copiar o JSON de configuração pronto para Antigravity / Claude Desktop / Cursor.
+- [x] **Fase 2 — Plugues Oficiais no Ecossistema (`domain_blog` + `domain_drop`):**
+  - [x] `domain_blog` registra via `domain_mcp.register`: `blog_list_posts`, `blog_create_draft`, `blog_toggle_pause` e resources `block-schema` / `categories`;
+  - [x] `domain_drop` registra via `domain_mcp.register`: `catalog_list_products`, `catalog_get_product` e resource `product/{slug}`.
 - [ ] **Fase 3 — Integração com `flextheme` / Builder Flex:**
   - [ ] `flextheme` registra `site_preview_blueprint` + resource `site/blueprint-schema` com snapshot e rollback automático.
 
