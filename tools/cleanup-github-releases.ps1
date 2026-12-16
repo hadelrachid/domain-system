@@ -43,6 +43,7 @@ $repos = @(
     'hadelrachid/seo',
     'hadelrachid/flextheme',
     'hadelrachid/domain_blog',
+    'hadelrachid/domain_mcp',
     'hadelrachid/multilang',
     'hadelrachid/analytics',
     'hadelrachid/dropship_sandbox',

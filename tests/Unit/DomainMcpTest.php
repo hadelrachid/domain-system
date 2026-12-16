@@ -321,5 +321,56 @@ final class DomainMcpTest extends TestCase
         $decoded = json_decode($resRead['body']['result']['contents'][0]['text'], true);
         $this->assertTrue($decoded['found']);
         $this->assertSame('calca-montaria-jacquard', $decoded['product']['slug']);
+
+        // Resource template aparece em resources/templates/list e NÃO em resources/list
+        $concreteList = $dispatcher->dispatch(['jsonrpc' => '2.0', 'id' => 12, 'method' => 'resources/list'], $ctx);
+        $this->assertSame([], $concreteList['body']['result']['resources']);
+        $tplList = $dispatcher->dispatch(['jsonrpc' => '2.0', 'id' => 13, 'method' => 'resources/templates/list'], $ctx);
+        $this->assertCount(1, $tplList['body']['result']['resourceTemplates']);
+        $this->assertSame('domainsystem://catalog/product/{slug}', $tplList['body']['result']['resourceTemplates'][0]['uriTemplate']);
+    }
+
+    public function testOwaspStealthErrorsBatchRequestsAndPriceShielding(): void
+    {
+        $store = new McpTokenStore($this->tempDir . '/tokens_owasp.json');
+        $tok = $store->createToken('Batch Agent', ['ecosystem:read']);
+        $limiter = new McpRateLimiter(60, 60, $this->tempDir . '/rate_owasp');
+        $audit = new McpAuditLogger($this->tempDir . '/audit_owasp.jsonl');
+        $registry = new McpRegistry();
+        $registry->registerResource(new EcosystemPlugsResource($registry), 'domain_mcp');
+        $controller = new McpEndpointController($store, $limiter, new McpJsonRpcDispatcher($registry, $audit), $audit);
+
+        // GET /api/mcp -> 405 sem vazar prefixo dsmcp_
+        $res405 = $controller->methodNotAllowed(new Request([], [], ['REQUEST_METHOD' => 'GET']));
+        $this->assertSame(405, $res405->getStatusCode());
+        $this->assertStringNotContainsString('dsmcp_', $res405->getContent());
+
+        // 401 sem vazar prefixo dsmcp_
+        $res401 = $controller->handle((new Request([], [], ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '10.1.1.1']))
+            ->withJsonBody(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping']));
+        $this->assertSame(401, $res401->getStatusCode());
+        $this->assertStringNotContainsString('dsmcp_', $res401->getContent());
+
+        // Batch JSON-RPC válido + notificação sem id (omitida do array de resposta)
+        $batchJson = json_encode([
+            ['jsonrpc' => '2.0', 'id' => 'a', 'method' => 'ping'],
+            ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
+            ['jsonrpc' => '2.0', 'id' => 'b', 'method' => 'resources/list'],
+        ]);
+        $batchReq = new Request(
+            [],
+            [],
+            ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_AUTHORIZATION' => 'Bearer ' . $tok['token']],
+            [],
+            [],
+            [],
+            (string)$batchJson
+        );
+        $batchRes = $controller->handle($batchReq);
+        $this->assertSame(200, $batchRes->getStatusCode());
+        $batchData = json_decode($batchRes->getContent(), true);
+        $this->assertCount(2, $batchData);
+        $this->assertSame('a', $batchData[0]['id']);
+        $this->assertSame('b', $batchData[1]['id']);
     }
 }
