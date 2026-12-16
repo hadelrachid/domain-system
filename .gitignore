@@ -46,6 +46,7 @@ config/plugins/
 /src/Plugins/dropship_sandbox/
 /src/Plugins/store_customizer/
 /src/Plugins/domain_blog/
+/src/Plugins/domain_mcp/
 
 # Temas Agregados Externos (mantidos e versionados no repositório domain-system-themes)
 /src/Plugins/flextheme/themes/dropstore_theme/
