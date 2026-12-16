@@ -254,6 +254,59 @@ final class DomainMcpTest extends TestCase
         $saved = $postRepo->findById((int)$structured['id']);
         $this->assertNotNull($saved);
         $this->assertSame(BlogPostDto::STATUS_DRAFT, $saved->status);
+
+        // blog_update_draft insere vídeo após heading no rascunho e bloqueia edição de post publicado
+        $registry->registerTool(new \DomainSystem\Plugins\domain_blog\Mcp\BlogGetPostTool($postRepo), 'domain_blog');
+        $registry->registerTool(new \DomainSystem\Plugins\domain_blog\Mcp\BlogUpdateDraftTool($postRepo, $validator), 'domain_blog');
+
+        $updRes = $dispatcher->dispatch([
+            'jsonrpc' => '2.0',
+            'id'      => 4,
+            'method'  => 'tools/call',
+            'params'  => [
+                'name'      => 'blog_update_draft',
+                'arguments' => [
+                    'id'               => (int)$structured['id'],
+                    'after_block_type' => 'heading',
+                    'insert_block'     => [
+                        'type' => 'video',
+                        'data' => ['url' => 'https://cdn.rachidd.com/demo.mp4', 'caption' => 'Vídeo demonstrativo'],
+                    ],
+                ],
+            ],
+        ], $draftCtx);
+        $this->assertSame(200, $updRes['http_status']);
+        $this->assertTrue($updRes['body']['result']['structuredContent']['success']);
+        $this->assertSame(3, $updRes['body']['result']['structuredContent']['blocks_count']);
+
+        $getRes = $dispatcher->dispatch([
+            'jsonrpc' => '2.0',
+            'id'      => 5,
+            'method'  => 'tools/call',
+            'params'  => ['name' => 'blog_get_post', 'arguments' => ['id' => (int)$structured['id']]],
+        ], $readCtx);
+        $blocksAfter = $getRes['body']['result']['structuredContent']['post']['blocks'];
+        $this->assertSame('heading', $blocksAfter[0]['type']);
+        $this->assertSame('video', $blocksAfter[1]['type']);
+        $this->assertSame('paragraph', $blocksAfter[2]['type']);
+
+        // Publica um post e garante que blog_update_draft recusa alterá-lo
+        $pubId = $postRepo->save(new BlogPostDto(
+            title: 'Post Publicado',
+            slug: 'post-publicado-mcp-guard',
+            status: BlogPostDto::STATUS_PUBLISHED,
+            blocks: $validator->validateAndHydrate([['type' => 'paragraph', 'data' => ['text' => 'Ok']]])
+        ));
+        $blockedUpd = $dispatcher->dispatch([
+            'jsonrpc' => '2.0',
+            'id'      => 6,
+            'method'  => 'tools/call',
+            'params'  => [
+                'name'      => 'blog_update_draft',
+                'arguments' => ['id' => $pubId, 'title' => 'Tentativa de alteração'],
+            ],
+        ], $draftCtx);
+        $this->assertTrue($blockedUpd['body']['result']['isError']);
     }
 
     public function testCatalogToolsExposePublicFieldsOnlyAndNeverCostPrice(): void
