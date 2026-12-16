@@ -143,6 +143,10 @@ Como hospedagens PHP compartilhadas operam em modelo request/response (sem proce
   - [x] `domain_drop` registra via `domain_mcp.register`: `catalog_list_products`, `catalog_get_product` e resource `product/{slug}`.
 - [ ] **Fase 3 — Integração com `flextheme` / Builder Flex:**
   - [ ] `flextheme` registra `site_preview_blueprint` + resource `site/blueprint-schema` com snapshot e rollback automático.
+- [ ] **Fase 4 — Atendimento Inteligente (`domain_support`: E-mail SMTP + WhatsApp Cloud API + Pedidos/RMA):**
+  - [ ] Plugin Ring 3 opcional (`domain_support`) integrado ao `core.mailer`, `commerce`, `domain_drop` (rastreio/disputas RMA) e **WhatsApp Cloud API oficial (Meta)** com webhook de entrada;
+  - [ ] Plugues via `domain_mcp.register` com escopos dedicados (`support:read`, `support:draft_reply`): diagnóstico automático de pedido + rastreio ao vivo + geração de **rascunhos de resposta** (E-mail/WhatsApp) para aprovação humana (Human-in-the-Loop);
+  - [ ] Resposta automática opcional apenas para consultas objetivas de rastreio (`/rastrear?codigo=...`), mantendo **Hard-Deny** para estornos, reembolsos e decisões financeiras (sempre escaladas para aprovação humana).
 
 ---
 
