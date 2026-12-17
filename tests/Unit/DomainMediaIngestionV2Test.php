@@ -310,7 +310,7 @@ final class DomainMediaIngestionV2Test extends TestCase
         $pdo = new PDO('sqlite::memory:');
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $repo = new PdoMediaAssetRepository($pdo);
-        $policy = new MediaHostPolicy();
+        $policy = new MediaHostPolicy([], static fn (string $h): array => ['104.18.10.20']);
         $gen = new GdMediaVariantGenerator(forceDisableGd: true);
 
         $pngBin = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', true);
