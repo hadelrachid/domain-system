@@ -182,4 +182,48 @@ final class DomainMediaPluginTest extends TestCase
         $this->assertSame(200, $res->getStatusCode());
         $this->assertStringContainsString('DomainMedia', (string)$res->getContent());
     }
+
+    public function testLocalizedProductPresenterRewritesStorefrontImagesViaMediaPlugAndFallsBackCleanly(): void
+    {
+        if (
+            !class_exists(\DomainSystem\Plugins\domain_drop\Services\LocalizedProductPresenter::class)
+            || !class_exists(\DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto::class)
+        ) {
+            $this->markTestSkipped('domain_drop indisponível no modo Core OS Isolado.');
+        }
+
+        $product = new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '100501',
+            title: 'Calça Montaria',
+            slug: 'calca-montaria',
+            costPriceUsd: 5.0,
+            salePriceBrl: 89.90,
+            mainImageUrl: 'https://ae01.alicdn.com/kf/main.jpg',
+            images: [
+                'https://ae01.alicdn.com/kf/main.jpg',
+                'https://ae01.alicdn.com/kf/gallery2.jpg',
+            ],
+            attributes: [
+                'variants' => [
+                    ['sku' => 'SKU1', 'image' => 'https://ae01.alicdn.com/kf/var1.jpg'],
+                ],
+            ],
+            status: 'published',
+            id: 50
+        );
+
+        // 1. Sem DomainMedia ativo (resolver = null): mantém URLs originais intactas
+        $presenterOff = new \DomainSystem\Plugins\domain_drop\Services\LocalizedProductPresenter();
+        $outOff = $presenterOff->presentDto($product);
+        $this->assertSame('https://ae01.alicdn.com/kf/main.jpg', $outOff->mainImageUrl);
+
+        // 2. Com DomainMedia ativo: reescreve main, galeria e variantes para /media/cache/{hash}
+        $presenterOn = new \DomainSystem\Plugins\domain_drop\Services\LocalizedProductPresenter(
+            mediaUrlResolver: static fn (string $u): string => 'https://rachidd.com/media/cache/' . substr(hash('sha256', $u), 0, 24)
+        );
+        $outOn = $presenterOn->presentDto($product);
+        $this->assertStringStartsWith('https://rachidd.com/media/cache/', $outOn->mainImageUrl);
+        $this->assertStringStartsWith('https://rachidd.com/media/cache/', $outOn->images[1]);
+        $this->assertStringStartsWith('https://rachidd.com/media/cache/', (string)$outOn->attributes['variants'][0]['image']);
+    }
 }
