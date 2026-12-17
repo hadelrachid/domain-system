@@ -34,12 +34,21 @@ class CachePolicy
         '/checkout',
     ];
 
+    private const PUBLIC_IMMUTABLE_MEDIA_PREFIXES = [
+        '/api/media/',
+        '/media/cache/',
+    ];
+
     /**
      * Aplica os cabeçalhos apropriados à resposta antes do envio.
      */
     public function apply(RequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $uri = '/' . ltrim(strtok($request->uri(), '?'), '/');
+
+        if ($this->isPublicImmutableMediaPath($uri)) {
+            return $response;
+        }
 
         if ($this->isSensitivePath($uri) || $this->hasActiveSession()) {
             return $this->applyStrictNoCache($response, $uri);
@@ -57,8 +66,21 @@ class CachePolicy
         return $response;
     }
 
+    public function isPublicImmutableMediaPath(string $uri): bool
+    {
+        foreach (self::PUBLIC_IMMUTABLE_MEDIA_PREFIXES as $prefix) {
+            if (str_starts_with($uri, $prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function isSensitivePath(string $uri): bool
     {
+        if ($this->isPublicImmutableMediaPath($uri)) {
+            return false;
+        }
         foreach (self::SENSITIVE_PREFIXES as $prefix) {
             if ($uri === $prefix || str_starts_with($uri, $prefix . '/')) {
                 return true;

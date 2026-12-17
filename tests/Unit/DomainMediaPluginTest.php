@@ -245,6 +245,32 @@ final class DomainMediaPluginTest extends TestCase
         }
     }
 
+    public function testRobotsTxtAllowsApiMediaAndCachePolicyPreservesImmutableMediaHeaders(): void
+    {
+        if (class_exists(\DomainSystem\Plugins\seo\Services\RobotsTxtGenerator::class)) {
+            $robots = (new \DomainSystem\Plugins\seo\Services\RobotsTxtGenerator())->generate('https://rachidd.com');
+            $this->assertStringContainsString("Allow: /api/media/\n", $robots);
+            $this->assertStringContainsString("Disallow: /api\n", $robots);
+        }
+
+        $policy = new \DomainSystem\Core\Http\CachePolicy();
+
+        // /api/media/{hash} preserva Cache-Control público imutável (30 dias)
+        $mediaReq = new Request([], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/api/media/3de39bad0c075be66c7cf85e']);
+        $mediaRes = new \DomainSystem\Core\Http\Response('img', 200, [
+            'Content-Type'  => 'image/webp',
+            'Cache-Control' => 'public, max-age=2592000, immutable',
+        ]);
+        $mediaOut = $policy->apply($mediaReq, $mediaRes);
+        $this->assertSame('public, max-age=2592000, immutable', $mediaOut->getHeader('Cache-Control'));
+
+        // /api/mcp continua recebendo no-store estrito
+        $mcpReq = new Request([], [], ['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/api/mcp']);
+        $mcpRes = new \DomainSystem\Core\Http\Response('{}', 200, ['Content-Type' => 'application/json']);
+        $mcpOut = $policy->apply($mcpReq, $mcpRes);
+        $this->assertStringContainsString('no-store', (string)$mcpOut->getHeader('Cache-Control'));
+    }
+
     public function testLocalizedProductPresenterRewritesStorefrontImagesViaMediaPlugAndFallsBackCleanly(): void
     {
         if (
