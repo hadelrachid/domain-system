@@ -44,7 +44,7 @@ $baseUrl = defined('BASE_URL') ? rtrim((string) BASE_URL, '/') : '';
                 Operamos com envio direto a partir de centros de distribuição parceiros no <strong>Brasil 🇧🇷</strong> (prazo médio de ~7 dias úteis) e centros logísticos internacionais verificados <strong>🇨🇳</strong>, conectados via integração oficial de pedidos e rastreamento (Correios / Cainiao).
             </p>
         </article>
-        <article class="rachidd-about-card">
+        <article id="contato" class="rachidd-about-card">
             <h2>Suporte Humanizado em Português</h2>
             <p>
                 Comprou e ficou com dúvida sobre prazo, rastreio ou troca? Nossa equipe acompanha o pedido de ponta a ponta pelo e-mail <strong>contato@rachidd.com</strong>, sem você precisar lidar com fornecedores no exterior.

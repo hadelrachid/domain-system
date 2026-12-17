@@ -101,4 +101,52 @@ final class AgentReadinessEndpointsTest extends TestCase
         $this->assertSame('bearer', $data['authentication']['type'] ?? '');
         $this->assertStringNotContainsString('dsmcp_', $resp->getContent());
     }
+
+    public function testSeoMiddlewareAdvertisesLinkHeadersOnHomeAndServesMarkdownWhenRequested(): void
+    {
+        if (
+            !class_exists(\DomainSystem\Plugins\seo\Middlewares\SeoMiddleware::class)
+            || !interface_exists(\DomainSystem\Plugins\seo\Contracts\HtmlOptimizerInterface::class)
+            || !interface_exists(\DomainSystem\Plugins\seo\Contracts\SeoManagerInterface::class)
+        ) {
+            $this->markTestSkipped('Plugin seo indisponível no modo Core OS Isolado.');
+        }
+
+        $optimizer = $this->createMock(\DomainSystem\Plugins\seo\Contracts\HtmlOptimizerInterface::class);
+        $optimizer->method('compressHtml')->willReturnCallback(static fn (string $h): string => $h);
+        $seoMgr = $this->createMock(\DomainSystem\Plugins\seo\Contracts\SeoManagerInterface::class);
+
+        $mw = new \DomainSystem\Plugins\seo\Middlewares\SeoMiddleware($optimizer, $seoMgr);
+
+        // 1. Navegador normal recebe HTML + header Link + Vary: Accept
+        $htmlReq = new Request([], [], [
+            'REQUEST_METHOD' => 'GET',
+            'REQUEST_URI'    => '/',
+            'HTTP_HOST'      => 'rachidd.com',
+            'HTTPS'          => 'on',
+            'HTTP_ACCEPT'    => 'text/html,application/xhtml+xml,*/*;q=0.8',
+        ]);
+        $htmlResp = $mw->handle($htmlReq, static fn (): \DomainSystem\Core\Http\Response =>
+            new \DomainSystem\Core\Http\Response('<!DOCTYPE html><html><body>Home</body></html>', 200, ['Content-Type' => 'text/html; charset=UTF-8'])
+        );
+        $this->assertSame(200, $htmlResp->getStatusCode());
+        $this->assertStringContainsString('</llms.txt>; rel="describedby"', (string)$htmlResp->getHeader('Link'));
+        $this->assertSame('Accept', (string)$htmlResp->getHeader('Vary'));
+
+        // 2. Agente pedindo Accept: text/markdown recebe Markdown limpo
+        $mdReq = new Request([], [], [
+            'REQUEST_METHOD' => 'GET',
+            'REQUEST_URI'    => '/',
+            'HTTP_HOST'      => 'rachidd.com',
+            'HTTPS'          => 'on',
+            'HTTP_ACCEPT'    => 'text/markdown',
+        ]);
+        $mdResp = $mw->handle($mdReq, static fn (): \DomainSystem\Core\Http\Response =>
+            new \DomainSystem\Core\Http\Response('<html>Should not be called</html>', 200)
+        );
+        $this->assertSame(200, $mdResp->getStatusCode());
+        $this->assertStringContainsString('text/markdown', (string)$mdResp->getHeader('Content-Type'));
+        $this->assertStringContainsString('# ', $mdResp->getContent());
+        $this->assertStringContainsString('/llms.txt', $mdResp->getContent());
+    }
 }

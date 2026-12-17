@@ -21,29 +21,37 @@ $baseUrl = isset($baseUrl) && is_string($baseUrl)
                     Loja online com curadoria especializada e logística integrada a fornecedores parceiros no Brasil e no exterior — produtos selecionados por reputação real, pagamento protegido em Reais e garantia total de entrega.
                 </p>
                 <div class="footer-contact" style="color: #D4AF37; font-weight: 700;">
-                    ✦ Atendimento: contato@rachidd.com
+                    ✦ Atendimento: <a href="mailto:contato@rachidd.com" style="color: #F0D060; text-decoration: none;">contato@rachidd.com</a>
                 </div>
             </div>
 
             <!-- Col 2: Navegação Rápida -->
             <div class="footer-col">
                 <h4 style="color: #fff; font-size: 15px; font-weight: 700; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.5px;">Atendimento ao Cliente</h4>
+<?php
+$fI18n = (isset($layoutData['i18n']) && is_array($layoutData['i18n'])) ? $layoutData['i18n'] : [];
+$fTFn = is_callable($fI18n['t'] ?? null) ? $fI18n['t'] : null;
+$ftr = static fn (string $k, string $fb): string => $fTFn !== null ? (string)$fTFn($k, [], $fb) : $fb;
+?>
                 <ul class="footer-links" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
-                    <li><a href="<?= $baseUrl ?>/minha-conta" class="footer-link-highlight">Minha Conta &amp; Reclamações</a></li>
-                    <li><a href="<?= $baseUrl ?>/cadastro">Criar Conta de Cliente</a></li>
-                    <li><a href="<?= $baseUrl ?>/rastrear">Rastrear Meu Pedido</a></li>
-                    <li><a href="<?= $baseUrl ?>/termos">Termos de Uso &amp; Compra</a></li>
-                    <li><a href="<?= $baseUrl ?>/privacidade">Política de Privacidade</a></li>
+                    <li><a href="<?= $baseUrl ?>/minha-conta" class="footer-link-highlight"><?= htmlspecialchars($ftr('footer.account_claims', 'Minha Conta & Reclamações'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <li><a href="<?= $baseUrl ?>/cadastro"><?= htmlspecialchars($ftr('footer.create_account', 'Criar Conta de Cliente'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <li><a href="<?= $baseUrl ?>/rastrear"><?= htmlspecialchars($ftr('footer.track_order', 'Rastrear Meu Pedido'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <li><a href="<?= $baseUrl ?>/termos"><?= htmlspecialchars($ftr('footer.terms', 'Termos de Uso & Compra'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <li><a href="<?= $baseUrl ?>/privacidade"><?= htmlspecialchars($ftr('footer.privacy', 'Política de Privacidade'), ENT_QUOTES, 'UTF-8') ?></a></li>
                     <li><button type="button" class="footer-link-btn" data-cookie-settings>Preferências de Cookies</button></li>
-                    <li><a href="<?= $baseUrl ?>/politica-de-envio">Política de Envio &amp; Prazos</a></li>
-                    <li><a href="<?= $baseUrl ?>/sobre">Sobre a RachidD.com</a></li>
+                    <li><a href="<?= $baseUrl ?>/politica-de-envio"><?= htmlspecialchars($ftr('footer.shipping_policy', 'Política de Envio & Prazos'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <li><a href="<?= $baseUrl ?>/sobre"><?= htmlspecialchars($ftr('footer.about', 'Sobre a RachidD.com'), ENT_QUOTES, 'UTF-8') ?></a></li>
+                    <li><a href="<?= $baseUrl ?>/sobre#contato"><?= htmlspecialchars($ftr('footer.contact', 'Contato & Suporte'), ENT_QUOTES, 'UTF-8') ?></a></li>
                 </ul>
             </div>
 
-            <!-- Col 3: Categorias em Alta (acompanha departamentos habilitados no DomainDrop) -->
+            <!-- Col 3: Categorias em Alta (recebe via contrato theme.layout.data) -->
             <?php
-            $footerDepartments = [];
-            if (class_exists(\DomainSystem\Plugins\domain_drop\Services\Storefront\StorefrontDepartmentVisibilityService::class)) {
+            $footerDepartments = (isset($layoutData['visible_departments']) && is_array($layoutData['visible_departments']))
+                ? array_slice($layoutData['visible_departments'], 0, 4)
+                : [];
+            if ($footerDepartments === [] && class_exists(\DomainSystem\Plugins\domain_drop\Services\Storefront\StorefrontDepartmentVisibilityService::class)) {
                 try {
                     $footerDepartments = array_slice(
                         (new \DomainSystem\Plugins\domain_drop\Services\Storefront\StorefrontDepartmentVisibilityService())->getVisibleDepartments(),
@@ -72,7 +80,7 @@ $baseUrl = isset($baseUrl) && is_string($baseUrl)
                     ?>
                         <li><a href="<?= $baseUrl ?>/loja?cat=<?= urlencode($fName) ?>"><?= htmlspecialchars($fName, ENT_QUOTES, 'UTF-8') ?></a></li>
                     <?php endforeach; ?>
-                    <li><a href="<?= $baseUrl ?>/loja" class="footer-link-highlight">Ver Catálogo Completo ➔</a></li>
+                    <li><a href="<?= $baseUrl ?>/loja" class="footer-link-highlight"><?= htmlspecialchars($ftr('footer.full_catalog', 'Ver Catálogo Completo ➔'), ENT_QUOTES, 'UTF-8') ?></a></li>
                 </ul>
             </div>
 
