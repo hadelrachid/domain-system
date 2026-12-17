@@ -54,3 +54,4 @@ config/plugins/
 
 public/assets/cache/*
 !public/assets/cache/.gitkeep
+public/assets/media/
