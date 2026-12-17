@@ -115,6 +115,19 @@ MD;
         $this->assertStringNotContainsString('javascript:', $html);
     }
 
+    public function testMarkdownRendererConvertsExplicitBrTagsToRealLineBreaksWhileEscapingMathLessThan(): void
+    {
+        $renderer = new MarkdownRendererService();
+
+        $md = 'O comprimento do pé não corresponde ao comprimento da palmilha.<br>O comprimento do pé não corresponde ao comprimento da sola.<br/>Comprimento do pé < Comprimento da palmilha < Comprimento da sola exterior';
+        $html = $renderer->render($md);
+
+        $this->assertStringNotContainsString('&lt;br&gt;', $html);
+        $this->assertStringNotContainsString('&lt;br/&gt;', $html);
+        $this->assertStringContainsString('palmilha.<br>O comprimento', $html);
+        $this->assertStringContainsString('sola.<br>Comprimento do pé &lt; Comprimento da palmilha &lt; Comprimento da sola exterior', $html);
+    }
+
     public function testVoltageVariationAxisIntegratesWithSkuMatrix(): void
     {
         $variantsData = [
