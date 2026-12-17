@@ -35,6 +35,23 @@ Você escolhe o que precisa e instala ou atualiza com 1 clique direto pelo paine
 
 ---
 
+## 🧬 A Anatomia do Domain System (Um Organismo Modular)
+
+Para visualizar como o **Domain System** cresce sem virar um monolito frágil, pense nele como um **organismo vivo**, onde cada órgão tem uma função isolada e se comunica por sinais (hooks) sem ficar costurado dentro de outro:
+
+| Órgão / Sistema | Quem é no Domain System | Papel no Organismo |
+|---|---|---|
+| **❤️ Coração** | **Core OS (Ring 0)** (`HttpKernel`, `Router`, `Container`) | Bombeia cada requisição e mantém o fluxo vital rodando sem depender de nenhum plugin. |
+| **🛡️ Sistema Imunológico** | **Disjuntor (Circuit Breaker)** + `Csrf`, `Auth`, `MediaHostPolicy` (SSRF) | Isola qualquer órgão (plugin) que falhar ou sofrer sobrecarga antes que derrube o organismo inteiro. |
+| **🧠 Cérebro** | **[DomainMCP](https://github.com/hadelrachid/domain_mcp)** + **[DomainBlog](https://github.com/hadelrachid/domain_blog) / IA** | Raciocina, escreve, analisa catálogo e pedidos via protocolo MCP e apoia decisões editoriais e operacionais. |
+| **🫘 Rins** | **[DomainMedia](https://github.com/hadelrachid/domain_media)** | Filtra links externos, valida segurança (whitelist/SSRF/magic bytes), purifica imagens pesadas em WebP leve e entrega direto pelo servidor com o domínio próprio. |
+| **🫀 Fígado** | **[DomainDrop](https://github.com/hadelrachid/domain_drop)** (Mineração & Fulfillment) | Processa matéria-prima bruta de fornecedores, limpa dados, calcula margens, sincroniza estoque e despacha pedidos. |
+| **🩸 Circulação & Metabolismo** | **[DomainCommerce](https://github.com/hadelrachid/commerce)** (Gateways, Webhooks & Reconciler) | Faz o valor circular (Pix, Cartão, Stripe, PayPal), reconcilia pagamentos e dispara entregas com idempotência. |
+| **⚡ Hormônios & Sistema Nervoso** | **EventDispatcher & Hooks** (`media.resolve_url`, `commerce.order.paid`, etc.) | Transmite sinais entre órgãos de forma desacoplada — se um órgão é pausado ou removido, o resto continua operando com fallback seguro. |
+| **🗣️ Voz & Sentidos** | **[DomainMultiLang](https://github.com/hadelrachid/multilang)** + **[SEO](https://github.com/hadelrachid/seo)** + **Temas** (`rachidd_store`) | Fala vários idiomas e moedas, conversa com o Google (`sitemap`, `robots.txt`, feeds) e apresenta o rosto da marca. |
+
+---
+
 ## 🤝 Preciso da sua ajuda: Junte-se ao projeto!
 
 Como programo sozinho a maior parte do tempo, uso inteligências artificiais como assistentes de bancada para varrer o código atrás de detalhes que os olhos cansam de ver. Hoje o projeto já conta com uma suíte sólida de **1.021 testes automatizados no PHPUnit (6.493+ asserções)** rodando em CI paralela (3 matrices no GitHub Actions) e desempenho medido em produção de **100/100/100/100 + 2/2 no Mobile e 100 no Desktop** no Google PageSpeed Insights.

@@ -35,6 +35,23 @@ You pick what your project needs and install or update it with a single click in
 
 ---
 
+## 🧬 The Anatomy of Domain System (A Modular Organism)
+
+To picture how **Domain System** scales without turning into a fragile monolith, think of it as a **living organism**, where every organ has an isolated responsibility and communicates through signals (hooks) instead of tight coupling:
+
+| Organ / System | Module in Domain System | Role in the Organism |
+|---|---|---|
+| **❤️ Heart** | **Core OS (Ring 0)** (`HttpKernel`, `Router`, `Container`) | Pumps every HTTP request and keeps the platform alive without depending on any plugin. |
+| **🛡️ Immune System** | **Circuit Breaker** + `Csrf`, `Auth`, `MediaHostPolicy` (SSRF) | Isolates any failing or overloaded organ (plugin) before it can bring down the whole system. |
+| **🧠 Brain** | **[DomainMCP](https://github.com/hadelrachid/domain_mcp)** + **[DomainBlog](https://github.com/hadelrachid/domain_blog) / AI** | Reasons, drafts content, inspects catalog and orders via the MCP protocol, and assists editorial and operational workflows. |
+| **🫘 Kidneys** | **[DomainMedia](https://github.com/hadelrachid/domain_media)** | Filters external image links, enforces security (host allowlist, SSRF guard, magic bytes), purifies heavy assets into lightweight WebP variants, and serves them statically from your own domain. |
+| **🫀 Liver** | **[DomainDrop](https://github.com/hadelrachid/domain_drop)** (Mining & Fulfillment) | Processes raw supplier feeds, sanitizes product data, computes margins, syncs inventory, and dispatches orders. |
+| **🩸 Circulation & Metabolism** | **[DomainCommerce](https://github.com/hadelrachid/commerce)** (Gateways, Webhooks & Reconciler) | Keeps payments flowing (Pix, Cards, Stripe, PayPal), reconciles webhooks, and triggers fulfillment with idempotency. |
+| **⚡ Hormones & Nervous System** | **EventDispatcher & Hooks** (`media.resolve_url`, `commerce.order.paid`, etc.) | Sends decoupled signals across organs — if one organ is paused or removed, the rest keeps running with safe fallbacks. |
+| **🗣️ Voice & Senses** | **[DomainMultiLang](https://github.com/hadelrachid/multilang)** + **[SEO](https://github.com/hadelrachid/seo)** + **Themes** (`rachidd_store`) | Speaks multiple languages and currencies, talks to search engines (`sitemap`, `robots.txt`, merchant feeds), and presents the brand's storefront. |
+
+---
+
 ## 🤝 I need your help: Join the project!
 
 Because I work on this by myself most days, I use AI tools as assistant auditors to comb through lines of code looking for things human eyes might miss after midnight. Today, the project has a suite of **1,021 automated tests in PHPUnit (6,493+ assertions)** running on 3-way parallel GitHub Actions CI and live production performance scored at **100/100/100/100 + 2/2 Mobile and 100 Desktop** on Google PageSpeed Insights.
