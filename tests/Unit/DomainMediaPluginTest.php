@@ -9,6 +9,7 @@ use DomainSystem\Core\Http\Request;
 use DomainSystem\Core\Http\Responses\ViewResponse;
 use DomainSystem\Plugins\domain_media\Controllers\MediaAdminController;
 use DomainSystem\Plugins\domain_media\Controllers\MediaProxyController;
+use DomainSystem\Plugins\domain_media\DTO\MediaCacheResult;
 use DomainSystem\Plugins\domain_media\Services\MediaCacheService;
 use DomainSystem\Plugins\domain_media\Services\MediaConfigStore;
 use DomainSystem\Plugins\domain_media\Services\MediaHostPolicy;
@@ -54,8 +55,10 @@ final class DomainMediaPluginTest extends TestCase
             ['cdn.parceiro.com'],
             static function (string $host): array {
                 return match ($host) {
-                    'ae01.alicdn.com'  => ['104.18.10.20'],
+                    'ae01.alicdn.com'  => ['104.18.10.20', '2606:4700::6812:a14'],
                     'evil.private.tld' => ['127.0.0.1'],
+                    'ipv6.loop.tld'    => ['::1'],
+                    'ipv6.ula.tld'     => ['104.18.10.20', 'fc00::1'],
                     'aws.meta.tld'     => ['169.254.169.254'],
                     default            => ['93.184.216.34'],
                 };
@@ -70,8 +73,11 @@ final class DomainMediaPluginTest extends TestCase
         $this->assertFalse($policy->isAllowedUrl('https://user:pass@ae01.alicdn.com/a.jpg'));
 
         $this->assertTrue($policy->isPublicHost('ae01.alicdn.com'));
+        $this->assertSame(['104.18.10.20', '2606:4700::6812:a14'], $policy->resolvePublicIps('ae01.alicdn.com'));
         $this->assertFalse($policy->isPublicHost('localhost'));
         $this->assertFalse($policy->isPublicHost('evil.private.tld'));
+        $this->assertFalse($policy->isPublicHost('ipv6.loop.tld'));
+        $this->assertFalse($policy->isPublicHost('ipv6.ula.tld')); // Fail-closed se qualquer AAAA for ULA privada
         $this->assertFalse($policy->isPublicHost('aws.meta.tld'));
     }
 
@@ -86,14 +92,18 @@ final class DomainMediaPluginTest extends TestCase
         );
         $calls = 0;
 
+        $pinnedIpsSeen = [];
         $service = new MediaCacheService(
             urlIndex: $index,
             hostPolicy: $policy,
             cacheDir: $this->tempDir . '/cache',
             maxCacheMb: 20,
             ttlDays: 30,
-            httpFetcher: static function (string $url) use (&$calls, $validPng): array {
+            httpFetcher: static function (string $url, ?string $pinnedIp = null) use (&$calls, &$pinnedIpsSeen, $validPng): array {
                 $calls++;
+                if ($pinnedIp !== null) {
+                    $pinnedIpsSeen[] = $pinnedIp;
+                }
                 if (str_contains($url, 'not-an-image')) {
                     return ['status' => 200, 'body' => '<html><body>not an image</body></html>'];
                 }
@@ -103,26 +113,28 @@ final class DomainMediaPluginTest extends TestCase
 
         // Hash não registrado -> 404 (bloqueia open proxy)
         $unreg = $service->fetchOrCache(str_repeat('a', 24), 'png');
-        $this->assertSame(404, $unreg['status']);
+        $this->assertInstanceOf(MediaCacheResult::class, $unreg);
+        $this->assertSame(404, $unreg->status);
         $this->assertSame(0, $calls);
 
-        // Registra URL válida -> 1ª chamada MISS, 2ª chamada HIT sem novo download
+        // Registra URL válida -> 1ª chamada MISS com DNS pin, 2ª chamada HIT sem novo download
         $entry = $index->registerUrl('https://ae01.alicdn.com/kf/test-item.png');
         $miss = $service->fetchOrCache($entry['hash'], $entry['ext']);
-        $this->assertSame(200, $miss['status']);
-        $this->assertSame('MISS', $miss['cache']);
-        $this->assertSame('image/png', $miss['mime']);
+        $this->assertSame(200, $miss->status);
+        $this->assertSame('MISS', $miss->cache);
+        $this->assertSame('image/png', $miss->mime);
         $this->assertSame(1, $calls);
+        $this->assertSame(['104.18.10.20'], $pinnedIpsSeen);
 
         $hit = $service->fetchOrCache($entry['hash'], $entry['ext']);
-        $this->assertSame(200, $hit['status']);
-        $this->assertSame('HIT', $hit['cache']);
+        $this->assertSame(200, $hit->status);
+        $this->assertSame('HIT', $hit->cache);
         $this->assertSame(1, $calls);
 
         // Conteúdo HTML disfarçado de .png -> 415 Unsupported Media Type
         $badEntry = $index->registerUrl('https://ae01.alicdn.com/kf/not-an-image.png');
         $rejected = $service->fetchOrCache($badEntry['hash'], $badEntry['ext']);
-        $this->assertSame(415, $rejected['status']);
+        $this->assertSame(415, $rejected->status);
 
         // Controller serve 200 + ETag e 304 Not Modified quando If-None-Match bate
         $controller = new MediaProxyController($service);
@@ -173,6 +185,7 @@ final class DomainMediaPluginTest extends TestCase
 
         $session = $this->createMock(SessionManagerInterface::class);
         $session->method('get')->willReturn('');
+        $session->method('getCsrfToken')->willReturn('csrf_test_token_123');
 
         $admin = new MediaAdminController($store, $cache, $index, $policy, $session);
         $req = new Request([], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin/media']);
@@ -181,6 +194,41 @@ final class DomainMediaPluginTest extends TestCase
         $this->assertInstanceOf(ViewResponse::class, $res);
         $this->assertSame(200, $res->getStatusCode());
         $this->assertStringContainsString('DomainMedia', (string)$res->getContent());
+        $this->assertStringContainsString('csrf_test_token_123', (string)$res->getContent());
+    }
+
+    public function testPurgeDuringInFlightDownloadDoesNotResurrectStaleFile(): void
+    {
+        $index = new MediaUrlIndex($this->tempDir . '/map_race.json');
+        $policy = new MediaHostPolicy([], static fn (string $h): array => ['104.18.10.20']);
+        $validPng = (string)base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+        );
+
+        $serviceRef = null;
+        $service = new MediaCacheService(
+            urlIndex: $index,
+            hostPolicy: $policy,
+            cacheDir: $this->tempDir . '/cache_race',
+            maxCacheMb: 20,
+            ttlDays: 30,
+            httpFetcher: static function () use (&$serviceRef, $validPng): array {
+                // Simula um purgeAll() ocorrendo no meio do download remoto
+                usleep(5000);
+                if ($serviceRef instanceof MediaCacheService) {
+                    $serviceRef->purgeAll();
+                }
+                return ['status' => 200, 'body' => $validPng];
+            }
+        );
+        $serviceRef = $service;
+
+        $entry = $index->registerUrl('https://ae01.alicdn.com/kf/race.png');
+        $res = $service->fetchOrCache($entry['hash']);
+
+        // Resposta ainda é entregue ao cliente, mas o arquivo NÃO ressuscita em disco após purgeAll()
+        $this->assertSame(200, $res->status);
+        $this->assertSame(0, $service->getStats()['files']);
     }
 
     public function testLocalizedProductPresenterRewritesStorefrontImagesViaMediaPlugAndFallsBackCleanly(): void
