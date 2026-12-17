@@ -318,8 +318,8 @@ final class DomainMediaIngestionV2Test extends TestCase
             assetRepo: $repo,
             hostPolicy: $policy,
             variantGenerator: $gen,
-            publicRoot: $this->tmpDir . '/public',
-            locksDir: $this->tmpDir . '/locks',
+            publicRoot: $this->tempDir . '/public',
+            locksDir: $this->tempDir . '/locks',
             httpFetcher: static fn (string $url, ?string $ip): array => ['status' => 200, 'body' => (string)$pngBin]
         );
         $service->enqueue('https://ae01.alicdn.com/kf/ajax_drain.png', 'p77');
@@ -329,9 +329,9 @@ final class DomainMediaIngestionV2Test extends TestCase
         $session->method('validateCsrfToken')->willReturn(true);
 
         $controller = new \DomainSystem\Plugins\domain_media\Controllers\MediaAdminController(
-            configStore: new \DomainSystem\Plugins\domain_media\Services\MediaConfigStore($this->tmpDir . '/cfg.json'),
-            cacheService: new MediaCacheService(new MediaUrlIndex($this->tmpDir . '/map.json'), $policy, $this->tmpDir . '/cache'),
-            urlIndex: new MediaUrlIndex($this->tmpDir . '/map.json'),
+            configStore: new \DomainSystem\Plugins\domain_media\Services\MediaConfigStore($this->tempDir . '/cfg.json'),
+            cacheService: new MediaCacheService(new MediaUrlIndex($this->tempDir . '/map.json'), $policy, $this->tempDir . '/cache'),
+            urlIndex: new MediaUrlIndex($this->tempDir . '/map.json'),
             hostPolicy: $policy,
             session: $session,
             ingestionService: $service
