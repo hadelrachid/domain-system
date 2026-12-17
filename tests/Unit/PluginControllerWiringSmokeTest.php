@@ -48,6 +48,13 @@ final class PluginControllerWiringSmokeTest extends TestCase
                     'DomainSystem\\Plugins\\domain_blog\\Controllers\\BlogFrontController',
                 ],
             ],
+            [
+                'plugin_file' => $root . '/src/Plugins/domain_media/Plugin.php',
+                'controllers' => [
+                    'DomainSystem\\Plugins\\domain_media\\Controllers\\MediaProxyController',
+                    'DomainSystem\\Plugins\\domain_media\\Controllers\\MediaAdminController',
+                ],
+            ],
         ];
 
         $checkedFactories = 0;
