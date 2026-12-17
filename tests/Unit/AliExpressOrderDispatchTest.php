@@ -176,7 +176,7 @@ final class AliExpressOrderDispatchTest extends TestCase
             ->willReturn(true);
         $orderRepo->expects($this->once())
             ->method('releaseDispatchClaim')
-            ->with('ORD_ERR', 'paid')
+            ->with('ORD_ERR', 'stock_conflict')
             ->willReturn(true);
         $orderRepo->expects($this->never())->method('markDispatched');
 
@@ -193,6 +193,7 @@ final class AliExpressOrderDispatchTest extends TestCase
 
         $res = (new AliExpressOrderDispatchService($apiClient, $orderRepo))->dispatchOrder('ORD_ERR');
         $this->assertFalse($res['success']);
+        $this->assertTrue($res['stock_conflict'] ?? false);
         $this->assertSame('INVENTORY_HOLD_ERROR', $res['error_code']);
         $this->assertStringContainsString('SKU out of stock', $res['message']);
     }

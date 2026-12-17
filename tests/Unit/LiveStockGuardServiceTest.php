@@ -150,7 +150,7 @@ final class LiveStockGuardServiceTest extends TestCase
         $this->assertTrue($second['available']);
     }
 
-    public function testApiTimeoutFailsOpenSafelyWithoutBreakingCheckout(): void
+    public function testApiTimeoutFailsClosedToPreventOversellingWithoutConfirmation(): void
     {
         $target = $this->makeProduct(40, 'Fone Bluetooth', 'eletronicos', '100500404040');
 
@@ -163,6 +163,8 @@ final class LiveStockGuardServiceTest extends TestCase
         $guard = new LiveStockGuardService($catalogRepo, $apiClient, 180, '');
         $res = $guard->checkAvailability(40, 'SKU_40', 1);
 
-        $this->assertTrue($res['available']);
+        $this->assertFalse($res['available']);
+        $this->assertTrue($res['transient_error'] ?? false);
+        $this->assertStringContainsString('Não foi possível confirmar', (string)$res['message']);
     }
 }
