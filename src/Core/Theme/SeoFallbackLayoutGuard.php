@@ -134,7 +134,7 @@ final class SeoFallbackLayoutGuard
         }
 
         $uri = strtok($request->uri(), '?') ?: '/';
-        foreach (['/admin', '/api', '/webhook', '/checkout/process', '/feed/'] as $prefix) {
+        foreach (['/admin', '/api', '/webhook', '/checkout/process', '/feed/', '/media/'] as $prefix) {
             if (str_starts_with($uri, $prefix)) {
                 return true;
             }
@@ -144,6 +144,9 @@ final class SeoFallbackLayoutGuard
         }
 
         $contentType = strtolower((string)$response->getHeader('Content-Type'));
+        if ($contentType !== '' && !str_contains($contentType, 'text/html')) {
+            return true;
+        }
         foreach (['application/json', 'application/xml', 'text/xml', 'text/plain'] as $nonHtml) {
             if (str_contains($contentType, $nonHtml)) {
                 return true;

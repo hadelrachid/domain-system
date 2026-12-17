@@ -231,6 +231,20 @@ final class DomainMediaPluginTest extends TestCase
         $this->assertSame(0, $service->getStats()['files']);
     }
 
+    public function testSeoFallbackLayoutGuardNeverWrapsBinaryImageResponses(): void
+    {
+        $guard = new \DomainSystem\Core\Theme\SeoFallbackLayoutGuard(dirname(__DIR__, 2));
+        $binary = "RIFF\x00\x00\x00\x00WEBPVP8 ";
+
+        foreach (['/media/cache/3de39bad0c075be66c7cf85e', '/api/media/3de39bad0c075be66c7cf85e'] as $uri) {
+            $req = new Request([], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => $uri]);
+            $res = new \DomainSystem\Core\Http\Response($binary, 200, ['Content-Type' => 'image/webp']);
+            $out = $guard->wrapIfUnwrapped($req, $res);
+            $this->assertSame($binary, $out->getContent());
+            $this->assertStringNotContainsString('<!DOCTYPE', (string)$out->getContent());
+        }
+    }
+
     public function testLocalizedProductPresenterRewritesStorefrontImagesViaMediaPlugAndFallsBackCleanly(): void
     {
         if (
