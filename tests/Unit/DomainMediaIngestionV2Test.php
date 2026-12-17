@@ -217,4 +217,132 @@ final class DomainMediaIngestionV2Test extends TestCase
         $this->assertStringEndsWith('_thumb.webp', (string)$out->attributes['thumb_images'][0]);
         $this->assertStringEndsWith('_thumb.webp', (string)$out->attributes['thumb_images'][1]);
     }
+
+    public function testSharedImagePreservesManyToManyProductLinks(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $repo = new PdoMediaAssetRepository($pdo);
+
+        $url = 'https://ae01.alicdn.com/kf/shared_nn_photo.jpg';
+        $hash = substr(hash('sha256', $url), 0, 24);
+
+        $repo->upsertPending($hash, $url, 'prod_101');
+        $repo->upsertPending($hash, $url, 'prod_202');
+        $repo->upsertPending($hash, $url, 'prod_101'); // duplicado idempotente
+
+        $counts = $repo->getStatusCounts();
+        $this->assertSame(1, $counts['total'], 'Deve manter apenas 1 ativo físico deduplicado por source_hash');
+
+        $linked = $repo->getLinkedProductIds($hash);
+        $this->assertSame(['prod_101', 'prod_202'], $linked, 'Relação N:N deve preservar todos os produtos que compartilham a mesma imagem');
+    }
+
+    public function testDomainDropCatalogSaveTriggersMediaEnqueueIncludingVariantImageUrlAndPresenterResolvesIt(): void
+    {
+        if (
+            !class_exists(\DomainSystem\Plugins\domain_drop\Repositories\PdoDropshipCatalogRepository::class)
+            || !class_exists(\DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto::class)
+            || !class_exists(\DomainSystem\Plugins\domain_drop\Services\LocalizedProductPresenter::class)
+        ) {
+            $this->markTestSkipped('domain_drop indisponível no modo Core OS Isolado.');
+        }
+
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+
+        $captured = [];
+        $repo = new \DomainSystem\Plugins\domain_drop\Repositories\PdoDropshipCatalogRepository(
+            $pdo,
+            null,
+            null,
+            static function (int $productId, \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto $product) use (&$captured): void {
+                $captured[] = [
+                    'product_id' => $productId,
+                    'urls'       => \DomainSystem\Plugins\domain_drop\Repositories\PdoDropshipCatalogRepository::extractProductImageUrls($product),
+                ];
+            }
+        );
+
+        $product = new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '1005998877',
+            title: 'Jaqueta Térmica',
+            slug: 'jaqueta-termica',
+            costPriceUsd: 18.0,
+            salePriceBrl: 219.90,
+            mainImageUrl: 'https://ae01.alicdn.com/kf/jacket_main.jpg',
+            images: [
+                'https://ae01.alicdn.com/kf/jacket_main.jpg',
+                'https://ae01.alicdn.com/kf/jacket_back.jpg',
+            ],
+            attributes: [
+                'variants' => [
+                    ['sku' => 'BLK', 'image_url' => 'https://ae01.alicdn.com/kf/jacket_black.jpg'],
+                    ['sku' => 'RED', 'image' => 'https://ae01.alicdn.com/kf/jacket_red.jpg'],
+                ],
+            ],
+            status: 'published'
+        );
+
+        $savedId = $repo->save($product);
+        $this->assertGreaterThan(0, $savedId);
+        $this->assertCount(1, $captured);
+        $this->assertSame($savedId, $captured[0]['product_id']);
+        $this->assertSame([
+            'https://ae01.alicdn.com/kf/jacket_main.jpg',
+            'https://ae01.alicdn.com/kf/jacket_back.jpg',
+            'https://ae01.alicdn.com/kf/jacket_black.jpg',
+            'https://ae01.alicdn.com/kf/jacket_red.jpg',
+        ], $captured[0]['urls']);
+
+        $presenter = new \DomainSystem\Plugins\domain_drop\Services\LocalizedProductPresenter(
+            mediaUrlResolver: static fn (string $u, string $variant = 'gallery'): string =>
+                'https://rachidd.com/assets/media/products/' . substr(hash('sha256', $u), 0, 24) . '_' . $variant . '.webp'
+        );
+        $presented = $presenter->presentDto($product);
+        $this->assertStringEndsWith('_gallery.webp', (string)$presented->attributes['variants'][0]['image_url']);
+        $this->assertStringEndsWith('_thumb.webp', (string)$presented->attributes['variants'][0]['thumb_image']);
+        $this->assertStringEndsWith('_gallery.webp', (string)$presented->attributes['variants'][1]['image']);
+    }
+
+    public function testMediaAdminControllerRunIngestBatchSupportsJsonAutoDrain(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $repo = new PdoMediaAssetRepository($pdo);
+        $policy = new MediaHostPolicy();
+        $gen = new GdMediaVariantGenerator(forceDisableGd: true);
+
+        $pngBin = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', true);
+        $service = new MediaIngestionService(
+            assetRepo: $repo,
+            hostPolicy: $policy,
+            variantGenerator: $gen,
+            publicRoot: $this->tmpDir . '/public',
+            locksDir: $this->tmpDir . '/locks',
+            httpFetcher: static fn (string $url, ?string $ip): array => ['status' => 200, 'body' => (string)$pngBin]
+        );
+        $service->enqueue('https://ae01.alicdn.com/kf/ajax_drain.png', 'p77');
+
+        $session = $this->createMock(\DomainSystem\Core\Contracts\SessionManagerInterface::class);
+        $session->method('getCsrfToken')->willReturn('tok_test');
+        $session->method('validateCsrfToken')->willReturn(true);
+
+        $controller = new \DomainSystem\Plugins\domain_media\Controllers\MediaAdminController(
+            configStore: new \DomainSystem\Plugins\domain_media\Services\MediaConfigStore($this->tmpDir . '/cfg.json'),
+            cacheService: new MediaCacheService(new MediaUrlIndex($this->tmpDir . '/map.json'), $policy, $this->tmpDir . '/cache'),
+            urlIndex: new MediaUrlIndex($this->tmpDir . '/map.json'),
+            hostPolicy: $policy,
+            session: $session,
+            ingestionService: $service
+        );
+
+        $req = new \DomainSystem\Core\Http\Request([], ['format' => 'json', 'limit' => '10'], ['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/admin/media/ingest']);
+        $resp = $controller->runIngestBatch($req);
+        $this->assertSame(200, $resp->getStatusCode());
+        $data = json_decode($resp->getContent(), true);
+        $this->assertTrue($data['success'] ?? false);
+        $this->assertSame(1, $data['batch']['ready'] ?? 0);
+        $this->assertSame(0, $data['stats']['pending'] ?? -1);
+    }
 }
