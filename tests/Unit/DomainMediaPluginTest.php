@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use DomainSystem\Core\Contracts\SessionManagerInterface;
 use DomainSystem\Core\Http\Request;
+use DomainSystem\Core\Http\Responses\ViewResponse;
+use DomainSystem\Plugins\domain_media\Controllers\MediaAdminController;
 use DomainSystem\Plugins\domain_media\Controllers\MediaProxyController;
 use DomainSystem\Plugins\domain_media\Services\MediaCacheService;
 use DomainSystem\Plugins\domain_media\Services\MediaConfigStore;
@@ -159,5 +162,24 @@ final class DomainMediaPluginTest extends TestCase
 
         $reloaded = $store->load();
         $this->assertSame($saved, $reloaded);
+    }
+
+    public function testAdminControllerRendersViewResponseWithoutTypeError(): void
+    {
+        $store = new MediaConfigStore($this->tempDir . '/domain_media.json');
+        $index = new MediaUrlIndex($this->tempDir . '/map.json');
+        $policy = new MediaHostPolicy();
+        $cache = new MediaCacheService($index, $policy, $this->tempDir . '/cache');
+
+        $session = $this->createMock(SessionManagerInterface::class);
+        $session->method('get')->willReturn('');
+
+        $admin = new MediaAdminController($store, $cache, $index, $policy, $session);
+        $req = new Request([], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin/media']);
+        $res = $admin->index($req);
+
+        $this->assertInstanceOf(ViewResponse::class, $res);
+        $this->assertSame(200, $res->getStatusCode());
+        $this->assertStringContainsString('DomainMedia', (string)$res->getContent());
     }
 }
