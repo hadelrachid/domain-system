@@ -169,4 +169,18 @@ final class DomainBlogExtendedBlocksTest extends TestCase
         $this->assertSame(7, $res['blocks_accepted']);
         $this->assertSame(0, $res['blocks_discarded']);
     }
+
+    public function testValidatorRejectsMoreThan30Steps(): void
+    {
+        $validator = new ContentBlockValidator();
+        $steps = [];
+        for ($i = 1; $i <= 31; $i++) {
+            $steps[] = ['title' => "Passo {$i}", 'description' => 'Detalhe'];
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $validator->validateAndHydrate([
+            ['type' => 'steps', 'data' => ['items' => $steps]],
+        ]);
+    }
 }
