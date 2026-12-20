@@ -1762,8 +1762,8 @@ class DomainDropHubTest extends TestCase
         $respP1 = $front->storefront($reqP1);
         $htmlP1 = $respP1->getContent();
         $this->assertSame(200, $respP1->getStatusCode());
-        $this->assertStringContainsString('rel="canonical"', $htmlP1);
-        $this->assertStringContainsString('rel="next"', $htmlP1);
+        $this->assertStringNotContainsString('<link rel="canonical"', $htmlP1);
+        $this->assertStringContainsString('page=2', $htmlP1);
         $this->assertStringContainsString('Página 1 de 2', $htmlP1);
 
         // Resposta AJAX do Palco
