@@ -81,4 +81,16 @@ final class DomainDropOrganicSeoAuditFixesTest extends TestCase
         $this->assertStringContainsString('<g:price>1299.90 BRL</g:price>', $xml);
         $this->assertStringContainsString('<g:sale_price>999.90 BRL</g:sale_price>', $xml);
     }
+
+    public function testReturnPolicyPageReturnsHttp200WithCdcPolicy(): void
+    {
+        $repo = $this->createMock(DropshipCatalogRepositoryInterface::class);
+        $controller = new DropshipFrontController($repo);
+        $req = new Request([], [], [], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/politica-de-devolucao']);
+        $resp = $controller->returnPolicy($req);
+
+        $this->assertSame(200, $resp->getStatusCode());
+        $this->assertStringContainsString('7 (sete) dias corridos', $resp->getContent());
+        $this->assertStringContainsString('contato@rachidd.com', $resp->getContent());
+    }
 }

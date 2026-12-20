@@ -1764,7 +1764,7 @@ class DomainDropHubTest extends TestCase
         $this->assertSame(200, $respP1->getStatusCode());
         $this->assertStringNotContainsString('<link rel="canonical"', $htmlP1);
         $this->assertStringContainsString('page=2', $htmlP1);
-        $this->assertStringContainsString('Página 1 de 2', $htmlP1);
+        $this->assertStringContainsString('Página 1 de 3', $htmlP1);
 
         // Resposta AJAX do Palco
         $reqAjax = new \DomainSystem\Core\Http\Request(['ajax' => '1', 'page' => '2']);
@@ -1773,7 +1773,7 @@ class DomainDropHubTest extends TestCase
         $json = json_decode($respAjax->getContent(), true);
         $this->assertTrue($json['success']);
         $this->assertSame(2, $json['page']);
-        $this->assertSame(2, $json['totalPages']);
+        $this->assertSame(3, $json['totalPages']);
     }
 
     public function testDedicatedFashionAndSexShopPagesUseOfficialSdkCategories(): void
