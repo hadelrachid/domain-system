@@ -137,7 +137,7 @@ class DomainDropMediaSyncTest extends TestCase
         // 3. Valida que a imagem foi substituída pelas fotos reais do link
         $this->assertSame('https://ae-pic-a1.aliexpress-media.com/kf/S034dd953aa8d4e5c9744115de0efc991x.jpg', $updated->mainImageUrl);
         $this->assertCount(2, $updated->images);
-        $this->assertStringContainsString('Pulseira Homem De Ferro', $updated->title);
+        $this->assertStringContainsString('Pulseira Homem de Ferro', $updated->title);
 
         @unlink($tmpCache);
     }

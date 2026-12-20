@@ -247,7 +247,7 @@ class DomainDropHubTest extends TestCase
         $dto = $miningService->importSingleProduct('1005013345247302');
 
         $this->assertSame('1005013345247302', $dto->aliexpressId);
-        $this->assertStringContainsString('Pulseira Homem De Ferro', $dto->title);
+        $this->assertStringContainsString('Pulseira Homem de Ferro', $dto->title);
         $this->assertSame('https://ae-pic-a1.aliexpress-media.com/kf/S034dd953aa8d4e5c9744115de0efc991x.jpg', $dto->mainImageUrl);
         // Galeria deve conter as 3 imagens do multimedia + 1 do SKU
         $this->assertCount(4, $dto->images);
