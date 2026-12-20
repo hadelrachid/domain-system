@@ -98,4 +98,16 @@ final class DomainDropTitleAndMcpUpdateTest extends TestCase
         $this->assertSame('mini-pc-mllse-m2-intel', $savedDto->slug);
         $this->assertSame('published', $savedDto->status);
     }
+
+    public function testGenerateSalesCopyPreservesTagLineBreaksAndAvoidsMidWordTruncation(): void
+    {
+        $enricher = new AiProductEnricherService();
+        $rawHtml = '<h3>Disfarça Celulites</h3><p>Esta calça é projetada para conforto total.</p><h3>Barriga Chapa</h3><p>Design moderno com cintura alta.</p>';
+        $copy = $enricher->generateSalesCopy($rawHtml, []);
+
+        $this->assertStringNotContainsString('CelulitesEsta', $copy);
+        $this->assertStringNotContainsString('total.Barriga', $copy);
+        $this->assertStringContainsString('Disfarça Celulites<br>', $copy);
+        $this->assertStringContainsString('Barriga Chapa<br>', $copy);
+    }
 }
