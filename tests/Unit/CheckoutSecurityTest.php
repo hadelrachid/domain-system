@@ -182,12 +182,19 @@ final class CheckoutSecurityTest extends TestCase
         );
 
         $request = new Request([], [
-            'csrf_token'     => 'valid_csrf',
-            'course_id'      => 99,
-            'gateway'        => 'mercadopago',
-            'payment_method' => 'pix',
-            'payer_cpf'      => '12345678901',
-            'quantity'       => 2,
+            'csrf_token'            => 'valid_csrf',
+            'course_id'             => 99,
+            'gateway'               => 'mercadopago',
+            'payment_method'        => 'pix',
+            'payer_cpf'             => '12345678901',
+            'payer_phone'           => '11999998888',
+            'shipping_zip'          => '01001-000',
+            'shipping_street'       => 'Praça da Sé',
+            'shipping_number'       => '100',
+            'shipping_neighborhood' => 'Sé',
+            'shipping_city'         => 'São Paulo',
+            'shipping_state'        => 'SP',
+            'quantity'              => 2,
         ], ['REQUEST_METHOD' => 'POST']);
 
         $response = $controller->process($request);

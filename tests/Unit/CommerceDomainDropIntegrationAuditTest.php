@@ -301,13 +301,21 @@ final class CommerceDomainDropIntegrationAuditTest extends TestCase
 
         // 4. Compra válida com cartão aprovado imediatamente + listener falhando -> NÃO devolve HTTP 500 ao cliente cobrado!
         $resApproved = $controller->process(new Request([], [
-            'csrf_token'     => 'valid_csrf_token',
-            'item_type'      => 'dropship_product',
-            'item_id'        => '10',
-            'sku'            => 'SKU-BLUE',
-            'quantity'       => '2',
-            'gateway'        => 'mercadopago',
-            'payment_method' => 'credit_card',
+            'csrf_token'            => 'valid_csrf_token',
+            'item_type'             => 'dropship_product',
+            'item_id'               => '10',
+            'sku'                   => 'SKU-BLUE',
+            'quantity'              => '2',
+            'gateway'               => 'mercadopago',
+            'payment_method'        => 'credit_card',
+            'payer_cpf'             => '12345678901',
+            'payer_phone'           => '11999998888',
+            'shipping_zip'          => '01310100',
+            'shipping_street'       => 'Av Paulista',
+            'shipping_number'       => '1000',
+            'shipping_neighborhood' => 'Bela Vista',
+            'shipping_city'         => 'São Paulo',
+            'shipping_state'        => 'SP',
         ]));
         $this->assertSame(200, $resApproved->getStatusCode());
         $body = json_decode($resApproved->getContent(), true);
