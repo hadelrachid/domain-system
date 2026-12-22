@@ -136,4 +136,34 @@ final class DomainDropMediaDedupAndFeedMarkdownTest extends TestCase
         // Deduplicação de espelhos AliExpress na montagem de $allImages com mainImageUrl em primeiro lugar
         $this->assertStringContainsString("dedupKey = 'ae_kf:' . strtolower(\$kfMatch[1])", $content);
     }
+
+    public function testMerchantFeedPrioritizesChosenMainImageAndOmitsRawSupplierThumbnails(): void
+    {
+        $product = new DropshipProductDto(
+            aliexpressId: '1005012968648409',
+            title: 'Headset Gamer Picun G3',
+            slug: 'headset-gamer-picun-g3',
+            costPriceUsd: 18.0,
+            salePriceBrl: 200.19,
+            mainImageUrl: 'https://ae01.alicdn.com/kf/S_CLEAN_COVER.jpg',
+            images: [
+                'https://ae-pic-a1.aliexpress-media.com/kf/S_PROMO_BADGE.jpg',
+                'https://ae01.alicdn.com/kf/S_INFOGRAPHIC_TEXT.jpg',
+                'https://ae01.alicdn.com/kf/S_CLEAN_COVER.jpg',
+            ],
+            category: 'Eletrônicos',
+            description: 'Headset gamer sem fio com microfone removível.',
+            rating: 4.9,
+            ordersCount: 45,
+            attributes: ['frete_gratis' => true],
+            status: 'published',
+            id: 1309
+        );
+
+        $item = (new MerchantFeedItemBuilder())->build($product, 'https://rachidd.com');
+
+        $this->assertIsArray($item);
+        $this->assertSame('https://ae01.alicdn.com/kf/S_CLEAN_COVER.jpg', $item['image_link']);
+        $this->assertSame([], $item['additional_image_links']);
+    }
 }

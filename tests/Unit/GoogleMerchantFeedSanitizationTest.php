@@ -68,7 +68,8 @@ HTML;
         $this->assertSame('no', $item['identifier_exists']);
         $this->assertSame(0.0, $item['shipping_price']);
         $this->assertSame('BR', $item['shipping_country']);
-        $this->assertCount(2, $item['additional_image_links']);
+        $this->assertSame('https://ae-pic-a1.aliexpress-media.com/kf/main.jpg', $item['image_link']);
+        $this->assertSame([], $item['additional_image_links']);
 
         $desc = (string)$item['description'];
         $this->assertStringContainsString('Calça montaria feminina', $desc);
@@ -86,7 +87,8 @@ HTML;
         ]);
 
         $this->assertStringContainsString('<g:identifier_exists>no</g:identifier_exists>', $xml);
-        $this->assertStringContainsString('<g:additional_image_link>https://ae-pic-a1.aliexpress-media.com/kf/extra1.jpg</g:additional_image_link>', $xml);
+        $this->assertStringContainsString('<g:image_link>https://ae-pic-a1.aliexpress-media.com/kf/main.jpg</g:image_link>', $xml);
+        $this->assertStringNotContainsString('<g:additional_image_link>', $xml);
         $this->assertStringContainsString('<g:shipping>', $xml);
         $this->assertStringContainsString('<g:country>BR</g:country>', $xml);
         $this->assertStringContainsString('<g:price>0.00 BRL</g:price>', $xml);
