@@ -78,6 +78,7 @@ final class DomainDropOrderRecipientEditAndFullNameTest extends TestCase
                 'order_ref'         => 'ORD_RECIP_01',
                 'customer_name'     => 'Hadel Rachid Daher Neto',
                 'customer_document' => '111.222.333-44',
+                'birth_date'        => '1985-08-25',
                 'phone'             => '(12) 99642-1820',
                 'street'            => 'Rua Antonio Vaz Santoro',
                 'number'            => '84',
@@ -104,10 +105,12 @@ final class DomainDropOrderRecipientEditAndFullNameTest extends TestCase
         $this->assertIsArray($addr);
         $this->assertSame('Hadel Rachid Daher Neto', $addr['name']);
         $this->assertSame('11122233344', $addr['cpf']);
+        $this->assertSame('1985-08-25', $addr['birth_date']);
         $this->assertSame('Preto', $addr['selected_color']);
         $this->assertSame('SP', $addr['state']);
         $this->assertArrayNotHasKey('formatted_clipboard', $addr);
         $this->assertSame('Hadel Rachid Daher Neto', $addr['dossier']['customer']['name']);
+        $this->assertSame('1985-08-25', $addr['dossier']['customer']['birth_date']);
     }
 
     public function testUpdateRecipientRejectsSingleWordName(): void
@@ -159,5 +162,54 @@ final class DomainDropOrderRecipientEditAndFullNameTest extends TestCase
         $this->assertStringContainsString('Receita Federal', $ctrlSrc);
         $this->assertStringContainsString('Nome Completo (igual ao CPF)', $viewSrc);
         $this->assertStringContainsString('Receita Federal', $viewSrc);
+    }
+
+    public function testAliExpressDispatchSendsBirthdayInDsExtendRequestTradeExtraParam(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $repo = new PdoDropshipOrderRepository($pdo);
+        $repo->create([
+            'order_ref'             => 'ORD_BIRTH_01',
+            'customer_name'         => 'Maria Aparecida Oliveira',
+            'customer_email'        => 'maria@example.com',
+            'customer_document'     => '12345678901',
+            'aliexpress_product_id' => '100500999999',
+            'product_title'         => 'Microfone USB',
+            'quantity'              => 1,
+            'shipping_address'      => [
+                'country'      => 'BR',
+                'birth_date'   => '1985-08-25',
+                'phone'        => '12999998888',
+                'street'       => 'Rua Teste',
+                'number'       => '100',
+                'neighborhood' => 'Centro',
+                'city'         => 'Sao Paulo',
+                'state'        => 'SP',
+                'zip'          => '01310100',
+            ],
+            'status'         => 'paid',
+            'total_paid_brl' => 47.61,
+        ]);
+
+        $capturedBirthday = null;
+        $api = $this->createMock(\DomainSystem\Plugins\domain_drop\Services\AliExpressApiClient::class);
+        $api->expects($this->once())
+            ->method('createDropshipOrder')
+            ->willReturnCallback(static function (
+                array $logisticsAddress,
+                array $productItems,
+                bool $tryToPay = true,
+                ?string $payCurrency = null
+            ) use (&$capturedBirthday): array {
+                $capturedBirthday = $logisticsAddress['_trade_birthday'] ?? null;
+                return ['result' => ['is_success' => true, 'order_list' => ['819912345678']]];
+            });
+
+        $dispatcher = new \DomainSystem\Plugins\domain_drop\Services\AliExpressOrderDispatchService($api, $repo);
+        $res = $dispatcher->dispatchOrder('ORD_BIRTH_01', true);
+
+        $this->assertTrue($res['success']);
+        $this->assertSame('25081985', $capturedBirthday);
     }
 }
