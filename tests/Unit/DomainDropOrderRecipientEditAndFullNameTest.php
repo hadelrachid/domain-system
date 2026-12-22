@@ -212,4 +212,53 @@ final class DomainDropOrderRecipientEditAndFullNameTest extends TestCase
         $this->assertTrue($res['success']);
         $this->assertSame('25081985', $capturedBirthday);
     }
+
+    public function testAliExpressDispatchTransliteratesAccentsAndUppercasesRecipientName(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $repo = new PdoDropshipOrderRepository($pdo);
+        $api = $this->createMock(\DomainSystem\Plugins\domain_drop\Services\AliExpressApiClient::class);
+        $dispatcher = new \DomainSystem\Plugins\domain_drop\Services\AliExpressOrderDispatchService($api, $repo);
+
+        $this->assertSame('Sao Jose dos Campos', $dispatcher->toAliExpressAscii('São José dos Campos', false));
+        $this->assertSame('JOSE JOAO DA CONCEICAO', $dispatcher->toAliExpressAscii('José João da Conceição', true));
+        $this->assertSame('Rua Sao Bento, N 84 Apto 2', $dispatcher->toAliExpressAscii('Rua São Bento, Nº 84 #Apto 2', false));
+    }
+
+    public function testOrderDetailRendersDedicatedOrderAndCustomerPage(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $repo = new PdoDropshipOrderRepository($pdo);
+        $id = $repo->create([
+            'order_ref'         => 'ORD_DETAIL_01',
+            'customer_name'     => 'MAURA PEREIRA DE AZEVEDO',
+            'customer_email'    => 'maura@example.com',
+            'customer_document' => '16106911649',
+            'product_title'     => 'Microfone USB de Mesa',
+            'shipping_address'  => [
+                'city'       => 'Sao Jose dos Campos',
+                'state'      => 'SP',
+                'birth_date' => '1980-05-10',
+            ],
+            'status'         => 'paid',
+            'total_paid_brl' => 47.61,
+        ]);
+
+        $session = $this->createMock(SessionManagerInterface::class);
+        $session->method('getCsrfToken')->willReturn('tok_detail');
+        $session->method('getFlash')->willReturn(null);
+
+        $controller = new DropshipOrderAdminController(session: $session, orderRepo: $repo);
+        $response = $controller->orderDetail(new Request([], [], ['REQUEST_METHOD' => 'GET']), (string)$id);
+        $html = $response->getContent();
+
+        $this->assertStringContainsString('ORD_DETAIL_01', $html);
+        $this->assertStringContainsString('MAURA PEREIRA DE AZEVEDO', $html);
+        $this->assertStringContainsString('10/05/1980', $html);
+        $this->assertStringContainsString('1. Produto, Despacho AliExpress', $html);
+        $this->assertStringContainsString('2. Cliente, Endereço', $html);
+        $this->assertStringContainsString('3. Pós-Venda, Disputas', $html);
+    }
 }

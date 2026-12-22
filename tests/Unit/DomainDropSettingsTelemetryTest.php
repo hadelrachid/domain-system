@@ -153,9 +153,9 @@ class DomainDropSettingsTelemetryTest extends TestCase
         $this->assertStringContainsString("'profitBrl'", $adminIndex);
         $this->assertStringContainsString('item.aliexpressUrl || item.directAeUrl', $adminIndex);
 
-        $ordersView = (string)file_get_contents($pluginRoot . '/views/admin/orders.php');
-        $this->assertStringContainsString('name="aliexpress_order_id"', $ordersView);
-        $this->assertStringContainsString('name="expected_delivery_days"', $ordersView);
+        $orderDetailView = (string)file_get_contents($pluginRoot . '/views/admin/order_detail.php');
+        $this->assertStringContainsString('name="aliexpress_order_id"', $orderDetailView);
+        $this->assertStringContainsString('name="expected_delivery_days"', $orderDetailView);
 
         $loginView = (string)file_get_contents($pluginRoot . '/views/front/customer_login.php');
         $this->assertStringContainsString('minlength="8"', $loginView);
