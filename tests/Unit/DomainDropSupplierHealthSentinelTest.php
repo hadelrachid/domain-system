@@ -296,4 +296,46 @@ final class DomainDropSupplierHealthSentinelTest extends TestCase
         $this->assertSame('transient_error', $res2['action']);
         $this->assertSame('published', $res2['status']);
     }
+
+    public function testDetectsHiddenOrDelistedProductsViaIopRspEnvelope(): void
+    {
+        $repo = $this->createMock(DropshipCatalogRepositoryInterface::class);
+        $repo->method('save')->willReturn(90);
+
+        $p = new DropshipProductDto(
+            aliexpressId: '100500888777',
+            title: 'Produto Ocultado no Fornecedor',
+            slug: 'produto-ocultado',
+            costPriceUsd: 10.0,
+            salePriceBrl: 99.00,
+            mainImageUrl: 'https://rachidd.com/img.webp',
+            status: 'published',
+            id: 90
+        );
+
+        // Caso 1: IOP retorna rsp_code=200 com result vazio [] (anúncio ocultado/removido para BR)
+        $apiEmpty200 = $this->createMock(AliExpressApiClientInterface::class);
+        $apiEmpty200->method('getProductDetails')->willReturn([
+            'aliexpress_ds_product_get_response' => [
+                'rsp_code' => '200',
+                'rsp_msg'  => 'Call succeeds',
+                'result'   => [],
+            ],
+        ]);
+        $r1 = (new SupplierHealthSentinelService($repo, $apiEmpty200))->checkProduct($p);
+        $this->assertSame('paused_offline', $r1['action']);
+        $this->assertSame('paused', $r1['status']);
+
+        // Caso 2: IOP retorna rsp_code != 200 com rsp_msg indicando produto indisponível
+        $apiNotAvail = $this->createMock(AliExpressApiClientInterface::class);
+        $apiNotAvail->method('getProductDetails')->willReturn([
+            'aliexpress_ds_product_get_response' => [
+                'rsp_code' => '400',
+                'rsp_msg'  => 'Product is not available',
+            ],
+        ]);
+        $r2 = (new SupplierHealthSentinelService($repo, $apiNotAvail))->checkProduct($p);
+        $this->assertSame('paused_offline', $r2['action']);
+        $this->assertSame('paused', $r2['status']);
+    }
 }
