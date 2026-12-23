@@ -77,8 +77,18 @@ final class DomainDropConveyorNotificationsAndOutboxLeaseTest extends TestCase
 
         $this->assertCount(4, $sentLog);
         $this->assertStringContainsString('ETAPA 1 DE 4', $sentLog[0]['html']);
+        $this->assertStringContainsString('Separação e postagem:', $sentLog[0]['html']);
+        $this->assertStringContainsString('1 a 3 dias úteis', $sentLog[0]['html']);
+        $this->assertStringContainsString('Previsão de entrega:', $sentLog[0]['html']);
+
         $this->assertStringContainsString('ETAPA 2 DE 4', $sentLog[1]['html']);
+        $this->assertStringContainsString('Separação e postagem:', $sentLog[1]['html']);
+        $this->assertStringContainsString('Previsão de entrega:', $sentLog[1]['html']);
+
         $this->assertStringContainsString('ETAPA 3 DE 4', $sentLog[2]['html']);
+        $this->assertStringNotContainsString('Separação e postagem:', $sentLog[2]['html']);
+        $this->assertStringContainsString('Previsão de entrega:', $sentLog[2]['html']);
+
         $this->assertStringContainsString('ETAPA 4 DE 4', $sentLog[3]['html']);
 
         $snapshot = $outbox->getSnapshot();
