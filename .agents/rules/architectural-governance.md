@@ -26,7 +26,7 @@ Não criar mecanismos paralelos sem justificativa arquitetural documentada.
 - Não contornar contratos por meio de chamadas diretas a implementações concretas.
 - Evitar dependências circulares.
 - Não introduzir acoplamento indevido entre plugins Ring 3.
-- Preservar compatibilidade dos consumidores (preferir parâmetros opcionais ao final ou interfaces segregadas).
+- Toda alteração de assinatura em interface pública (inclusive adicionar parâmetro opcional, que em PHP exige atualização de todas as classes implementadoras) deve avaliar não apenas consumidores, mas também **todas as implementações, mocks, decorators, adapters e contratos dependentes** — preferindo nova interface segregada (ISP) ou DTO de contexto para preservar 100% o contrato anterior.
 - Documentar alterações incompatíveis e seus impactos antes de aplicá-las.
 
 ## 4. Governança em duas escalas
@@ -34,7 +34,7 @@ Não criar mecanismos paralelos sem justificativa arquitetural documentada.
 Toda auditoria e implementação deve considerar:
 
 - **Microarquitetura:** classes, métodos, responsabilidades (SRP/OCP/LSP/ISP/DIP), interfaces e dependências.
-- **Macroarquitetura:** plugins, Core OS isolado (`Pilar 1`), eventos, contratos, fluxos de negócio, resiliência (idempotência, `flock`/claim atômico com lease, ponto único de Cron) e integrações externas.
+- **Macroarquitetura:** plugins, Core OS isolado (`Pilar 1`), eventos, contratos, fluxos de negócio, resiliência (idempotência, bloqueio de arquivo `flock` ou claim atômico em banco conforme o armazenamento, e lease com expiração/recuperação de jobs abandonados — sem tratar mecanismos distintos como equivalentes sem evidência, além de ponto único de Cron) e integrações externas.
 - Desativar ou remover qualquer plugin Ring 3 não pode derrubar o Core OS nem outros módulos independentes.
 
 ## 5. Critérios obrigatórios para alterações
@@ -56,7 +56,8 @@ Toda alteração relevante deve apresentar de forma objetiva:
 ## 7. Validação independente
 
 - Nenhuma implementação deve ser considerada concluída somente porque a IA declara que terminou.
-- É obrigatório apresentar evidências verificáveis: `php -l` com zero erros, suíte PHPUnit completa sem filtros (`0 falhas, 0 erros`), verificação `SHA256_DIFFS=0` nos Hubs e commits/tags publicados na ordem estrita dos 3 Pilares.
+- É obrigatório apresentar evidências verificáveis e distinguir explicitamente o estado de cada verificação: **executado e aprovado**, **executado e reprovado**, **bloqueado por ambiente** ou **não executado**.
+- Para alterações em código PHP e releases nos 3 Pilares: `php -l` com zero erros, suíte PHPUnit completa sem filtros (`0 falhas, 0 erros`), verificação `SHA256_DIFFS=0` quando houver espelhamento de plugins/temas nos Hubs, e commits/tags publicados na ordem estrita definida em [release-checklist.md](release-checklist.md).
 
 ## 8. Objetivo de longo prazo
 
