@@ -20,3 +20,7 @@ Itens registrados pelo operador para execução com **Ciclo de Auditoria + Revis
      - Padrão de imagens limpas na capa (#1) para o Google Merchant Center + ativação de *Melhorias automáticas de imagem*;
      - Configuração do Auto Pay AliExpress + Mercado Pago + Crons (`dispatch_orders.php`, `sync_tracking.php`, `check_supplier_health.php`, `reconcile_fulfillment.php`);
      - Uso da Sentinela 12h (aba *Atenção / Prontos para Excluir*).
+
+6. **DomainPartners — Portal de Parceiros & Marketplace Curado com Split de Pagamento (20%–30%)**
+   - Blueprint completo em [BLUEPRINT_DOMAIN_PARTNERS_MARKETPLACE.md](BLUEPRINT_DOMAIN_PARTNERS_MARKETPLACE.md).
+   - Card *"Venda na RachidD / Seja Parceiro"* no site (`/parceiros` e/ou subdomínio `parceiros.rachidd.com`) para pessoas físicas ou lojistas cadastrarem produtos, fotos e vídeos via link externo (YouTube/Vimeo), com curadoria admin, comissão de 20% a 30% por venda e divisão automática via **Mercado Pago Split (`application_fee`)**.
