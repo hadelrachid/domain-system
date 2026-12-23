@@ -208,7 +208,8 @@ final class DropshipFulfillmentConveyorE2ETest extends TestCase
         // Confirma E-mail #1 (pagamento confirmado com texto honesto)
         $this->assertCount(1, $sentEmails);
         $this->assertSame('elena@example.com', $sentEmails[0]['to']);
-        $this->assertStringContainsString('em processamento com o fornecedor', $sentEmails[0]['body']);
+        $this->assertStringContainsString('ETAPA 1 DE 4', $sentEmails[0]['body']);
+        $this->assertStringContainsString('aprovado com sucesso', $sentEmails[0]['body']);
         $this->assertStringNotContainsString('nosso fornecedor já foi notificado', $sentEmails[0]['body']);
 
         // Confirma ID AliExpress persistido após Auto Dispatch + Auto Pay confirmado
