@@ -1,24 +1,63 @@
-# Governança Arquitetural Permanente (DomainSystem OS)
+# REGRA PERMANENTE — GOVERNANÇA E INTEGRIDADE ARQUITETURAL DO DOMAIN-SYSTEM
 
-> **Princípio-guia:** *"O DOMAIN-SYSTEM deve crescer em funcionalidades, não em desordem arquitetural."*
+## 1. Princípio fundamental
 
-Toda alteração, novo recurso ou refatoração no Core OS, plugins ou temas deve respeitar obrigatoriamente estas 5 diretrizes:
+> *"O DOMAIN-SYSTEM deve crescer em funcionalidades, não em desordem arquitetural."*
 
-1. **Reaproveitar antes de criar**
-   - Antes de introduzir qualquer classe, interface, serviço, modal, alerta, fila ou mecanismo novo, verificar se já existe uma abstração equivalente no Core OS ou em módulo autorizado.
-   - Na UI administrativa e pública do OS, usar sempre os componentes nativos do sistema (ex.: `MessageToast` e modais estilizados do OS) — **nunca** `window.alert()` ou `window.confirm()` nativos do navegador.
+Toda implementação deve preservar a arquitetura existente, respeitando SOLID, contratos, interfaces, injeção de dependência, coesão e baixo acoplamento.
 
-2. **SOLID nas duas escalas (Micro e Macro)**
-   - **Microarquitetura:** manter classes coesas (SRP), extensíveis sem reescrita (OCP) e dependentes de abstrações (DIP).
-   - **Macroarquitetura (entre plugins):** plugins Ring 3 devem se comunicar exclusivamente via contratos públicos, Container DI e eventos (`EventDispatcher`), nunca por acoplamento rígido a implementações concretas de outro plugin.
-   - Desativar ou remover qualquer plugin Ring 3 não pode derrubar o Core OS nem outros módulos independentes.
+## 2. Reutilização obrigatória de abstrações
 
-3. **Compatibilidade de Contratos Públicos**
-   - Nunca alterar assinaturas de interfaces públicas (`Contracts/*`) de forma incompatível sem auditar todos os consumidores e testes (preferir parâmetros opcionais ao final ou novos métodos/interfaces segregadas — ISP/LSP).
+Antes de criar qualquer classe, serviço, componente, mecanismo ou interface, a IA deve:
 
-4. **Resiliência e Idempotência em Fluxos Críticos**
-   - Operações de pagamento, despacho de fornecedor, sincronização de rastreio e notificações por e-mail devem ser idempotentes, protegidas contra concorrência (`flock`/claim atômico com lease) e resilientes a falhas transitórias de rede/API (nunca gerar duplicidade de cobrança, pedido ou e-mail).
-   - Sempre manter um único ponto de entrada canônico para rotinas de Cron/agendamento, sem locks divergentes.
+1. Investigar se já existe uma solução equivalente no Core OS.
+2. Verificar se algum plugin já oferece um contrato apropriado.
+3. Verificar se existem eventos, hooks ou serviços reutilizáveis.
+4. Avaliar se a solução existente atende integralmente à necessidade.
+5. Justificar tecnicamente qualquer nova abstração.
 
-5. **Rastreabilidade e Regressão**
-   - Toda correção relevante deve incluir teste de regressão na suíte `tests/Unit/` (com guarda `core-isolated` quando envolver classes Ring 3) e cumprir integralmente o [release-checklist.md](release-checklist.md) antes de qualquer commit, tag ou push.
+Exemplos: `MessageToast`, modais estilizados do OS (nunca `window.alert()` / `window.confirm()` nativos), contratos, eventos, serviços compartilhados e componentes administrativos.
+
+Não criar mecanismos paralelos sem justificativa arquitetural documentada.
+
+## 3. Integridade dos contratos
+
+- Respeitar interfaces e assinaturas existentes (`Contracts/*`).
+- Não contornar contratos por meio de chamadas diretas a implementações concretas.
+- Evitar dependências circulares.
+- Não introduzir acoplamento indevido entre plugins Ring 3.
+- Preservar compatibilidade dos consumidores (preferir parâmetros opcionais ao final ou interfaces segregadas).
+- Documentar alterações incompatíveis e seus impactos antes de aplicá-las.
+
+## 4. Governança em duas escalas
+
+Toda auditoria e implementação deve considerar:
+
+- **Microarquitetura:** classes, métodos, responsabilidades (SRP/OCP/LSP/ISP/DIP), interfaces e dependências.
+- **Macroarquitetura:** plugins, Core OS isolado (`Pilar 1`), eventos, contratos, fluxos de negócio, resiliência (idempotência, `flock`/claim atômico com lease, ponto único de Cron) e integrações externas.
+- Desativar ou remover qualquer plugin Ring 3 não pode derrubar o Core OS nem outros módulos independentes.
+
+## 5. Critérios obrigatórios para alterações
+
+Toda alteração relevante deve apresentar de forma objetiva:
+
+- Problema que pretende resolver e evidências no código existente.
+- Arquivos e componentes afetados.
+- Contratos utilizados ou modificados e eventuais dependências introduzidas.
+- Testes executados e respectivos resultados (cumprindo integralmente o [release-checklist.md](release-checklist.md)).
+- Riscos de regressão e justificativa para eventuais novas abstrações.
+
+## 6. Proibição de melhorias sem fundamentação
+
+- Não realizar refatorações meramente estéticas ou reestruturações desnecessárias fora do escopo solicitado.
+- Não substituir componentes estáveis apenas por preferência de implementação.
+- Toda mudança deve demonstrar benefício técnico concreto, preservação dos contratos e ausência de regressões.
+
+## 7. Validação independente
+
+- Nenhuma implementação deve ser considerada concluída somente porque a IA declara que terminou.
+- É obrigatório apresentar evidências verificáveis: `php -l` com zero erros, suíte PHPUnit completa sem filtros (`0 falhas, 0 erros`), verificação `SHA256_DIFFS=0` nos Hubs e commits/tags publicados na ordem estrita dos 3 Pilares.
+
+## 8. Objetivo de longo prazo
+
+O DOMAIN-SYSTEM deve permanecer evolutivo, modular, resiliente e sustentável por muitos anos. Novos plugins e funcionalidades devem poder ser incorporados sem exigir reconstruções desnecessárias do Core ou comprometer módulos existentes.
