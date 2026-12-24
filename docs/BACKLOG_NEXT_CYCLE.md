@@ -2,9 +2,9 @@
 
 Itens registrados pelo operador para execução com **Ciclo de Auditoria + Revisão + Release Checklist**:
 
-1. **DomainMCP — Zero `alert()` / `confirm()` nativos do navegador**
-   - Substituir todos os avisos/confirmações nativos de JavaScript em `src/Plugins/domain_mcp/views/admin/` pelo sistema unificado de notificações **`MessageToast`** e diálogos modais assíncronos (`OK` / `Sim` / `Não` / `Cancelar`) do DomainSystem OS.
-   - *(Regra geral: auditar também os demais plugins para garantir 100% de uso do `MessageToast` / modais do OS em vez de `alert()`/`confirm()`/`prompt()` nativos.)*
+1. **SystemAdmin (Ring 1) — Promover `MessageToast` + Modais (`confirm`/`prompt`) para Serviço Global do OS**
+   - Elevar o módulo unificado **`MessageToast`** (toasts `success`/`error`/`warning`/`info` + diálogos assíncronos `confirm`/`prompt`) para o layout global do `SystemAdmin` (Ring 1), integrado ao `NotificationManagerInterface` (Ring 0) via DI.
+   - Remover código duplicado de modais nos plugins Ring 3 (`domain_drop`, `domain_blog`) e substituir quaisquer `alert()` / `confirm()` / `prompt()` nativos restantes em `domain_mcp` e demais plugins para 100% de consistência visual sem depender de popups do navegador.
 
 2. **DomainDrop — Sanitizar marcação Markdown na `<meta name="description">`, JSON-LD e Feed XML**
    - Remover símbolos literais de Markdown (`**`, `__`, `###`, `- `) em `MerchantFeedItemBuilder::sanitizeDescription()` para que produtos com descrição em Markdown (ex.: `#1299`, `#1284`) tenham meta description e feed Google Shopping 100% limpos.
