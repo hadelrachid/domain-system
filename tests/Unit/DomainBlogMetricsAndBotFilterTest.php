@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use DomainSystem\Core\Contracts\SessionManagerInterface;
 use DomainSystem\Core\Http\Request;
 use DomainSystem\Plugins\domain_blog\Blocks\BlockRendererRegistry;
 use DomainSystem\Plugins\domain_blog\Controllers\BlogFrontController;
@@ -104,5 +105,23 @@ final class DomainBlogMetricsAndBotFilterTest extends TestCase
         $this->assertSame(4, $pubAfter->viewsCount);
         $this->assertSame(1, $pubAfter->offerClicksCount);
         $this->assertSame(25.0, $pubAfter->getOfferCtrPercent());
+
+        // 6. Visita do admin logado via SessionManagerInterface é ignorada automaticamente
+        $adminSession = $this->createMock(SessionManagerInterface::class);
+        $adminSession->method('get')->willReturnCallback(static fn (string $k, mixed $d = null): mixed => $k === 'role' ? 'admin' : $d);
+        $adminController = new BlogFrontController($repo, BlockRendererRegistry::createDefault(), null, null, null, null, $adminSession);
+        $adminRes = $adminController->trackEvent(new Request([], ['type' => 'view'], ['REQUEST_METHOD' => 'POST']), (string)$pubId);
+        $this->assertSame(204, $adminRes->getStatusCode());
+        $afterAdmin = $repo->findById($pubId);
+        $this->assertNotNull($afterAdmin);
+        $this->assertSame(4, $afterAdmin->viewsCount);
+
+        // 7. Reset de métricas zera leituras e cliques
+        $this->assertSame(1, $repo->resetMetrics());
+        $afterReset = $repo->findById($pubId);
+        $this->assertNotNull($afterReset);
+        $this->assertSame(0, $afterReset->viewsCount);
+        $this->assertSame(0, $afterReset->offerClicksCount);
+        $this->assertSame(0.0, $afterReset->getOfferCtrPercent());
     }
 }
