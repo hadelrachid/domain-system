@@ -1,4 +1,4 @@
-# Domain System (v2.9.5)
+# Domain System (v2.9.19)
 
 > **A lean, fast, and complete web operating platform written in clean modern PHP 8.2 — no bulky frameworks, no endless plugin bloat.**
 
@@ -17,7 +17,7 @@ No bloated vendor folders. No fragile house of cards made of 50 conflicting libr
 To keep this main repository lightweight and fast to clone, we separated the platform into three clean, decoupled pillars:
 
 1. **The Operating Core (Domain-System Cockpit OS — This Repository):**  
-   The solid foundation (`v2.9.5` with hardened Ring 0 Kernel against XSS, DoS, circular DI, infinite event recursion, and production stack leaks). It houses the system kernel, the administration cockpit, the user authentication engine, failure isolation (Circuit Breaker), the **Official Built-in Marketplace ([DomainMarketplace `v1.0.2`](https://github.com/hadelrachid/marketplace)) pre-installed and active out of the box**, and starter extensions (`clock_widget`, `radio_online`, `seo v2.9.16`, and the `flextheme v2.8.14` layout engine with `rachidd_store v1.0.24`).
+   The solid foundation (`v2.9.19` with hardened Ring 0 Kernel against XSS, DoS, circular DI, infinite event recursion, and production stack leaks + permanent Architectural Governance in `.agents/rules/architectural-governance.md` and `AGENTS.md`). It houses the system kernel, the administration cockpit, the user authentication engine, failure isolation (Circuit Breaker), the **Official Built-in Marketplace ([DomainMarketplace `v1.0.2`](https://github.com/hadelrachid/marketplace)) pre-installed and active out of the box**, and starter extensions (`clock_widget`, `radio_online`, `seo v2.9.28`, and the `flextheme v2.8.15` layout engine with `rachidd_store`).
 2. **The Extensions Hub ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
    The central directory and catalog router powering **DomainMarketplace** and pointing to individual repositories for each business module (**all stable & production-certified**):
    * **[DomainMarketplace (`v1.0.2`)](https://github.com/hadelrachid/marketplace):** Official Plugins & Themes Store built into the CockPit with search, 1-click installation, strict SHA-256 verification, and automatic dependency resolution.

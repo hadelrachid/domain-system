@@ -1,4 +1,4 @@
-# Roteiro de Desenvolvimento — Domain System (v2.9.5)
+# Roteiro de Desenvolvimento — Domain System (v2.9.19)
 
 Este documento acompanha passo a passo o crescimento do **Domain System**. Nosso objetivo é simples: manter o sistema leve, modular, fácil de entender e coberto por testes automatizados em PHP 8.2+.
 

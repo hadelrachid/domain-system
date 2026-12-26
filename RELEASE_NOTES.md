@@ -1,3 +1,15 @@
+## 🚀 Domain-System OS v2.9.19 — Governança Arquitetural, Esteira E2E AliExpress Auto Pay, Blog com Medidor Humano/CTR, Age Gate (+18) & DomainMedia GC
+
+A versão **v2.9.19** consolida a operação em produção do ecossistema nos **3 Pilares**, atingindo **1.200 testes automatizados (7.946+ asserções)** com **0 falhas e 0 erros**:
+
+- **Governança Arquitetural Permanente:** Regras obrigatórias versionadas em `.agents/rules/architectural-governance.md`, `.agents/rules/release-checklist.md` e `AGENTS.md` (integridade de contratos PHP 8.2, distinção formal `flock`/claim atômico/`lease` e checklist de 6 Gates).
+- **DomainDrop (`v2.24.1`):** Auto Pay AliExpress auditado ponta a ponta, Cron canônico unificado (6h) em `bin/sync_tracking.php`, 4 e-mails transacionais com cronograma/contagem regressiva, `/minha-conta` responsivo no celular, precificação individual por variação com checkbox inteligente, Sentinela de Saúde com pausa automática de artigos no Blog, limite de 3 unidades por pedido, fluxo manual de 5 etapas para Estoque Próprio e **Age Gate (+18)**.
+- **DomainBlog (`v2.10.1`):** Medidor nativo de **Leituras Humanas + Cliques nas Ofertas + CTR (%)** (filtro de robôs + exclusão automática do admin + botão *Zerar Visitas*), ponte desacoplada de auto-pausa com o `DomainDrop`, **Age Gate (+18)** compartilhado com a loja, normalização de Markdown e zero `confirm()`/`prompt()` nativos.
+- **DomainMedia (`v2.1.0`):** Entrega estática LiteSpeed WebP (~2 ms, zero PHP), anti-SSRF IPv4/IPv6 + DNS pinning, higiene automática de arquivos `.lock` (>24h) e **Garbage Collector de mídias órfãs**.
+- **DomainCommerce (`v2.11.7`) & DomainMCP (`v1.1.3`):** Trava server-side de 3 unidades dropship, guarda de estoque *fail-closed*, Refunds API 1-clique e servidor MCP nativo sobre HTTP (`POST /api/mcp`).
+
+---
+
 ## 🚀 Domain-System OS v2.9.5 — Blindagem Ring 0 Kernel, CI Paralela, DomainDrop Híbrido (`OWN_*`), White-Label & DomainBlog Editorial
 
 A versão **v2.9.5** eleva a resiliência do núcleo (**Ring 0**) ao padrão corporativo após 2 ciclos completos de auditoria de segurança e expande o ecossistema com loja híbrida, white-label e portal editorial:

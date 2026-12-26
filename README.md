@@ -1,4 +1,4 @@
-# Domain System (v2.9.5)
+# Domain System (v2.9.19)
 
 > **Um sistema web completo, ultraleve (~30 MB) e muito rápido feito em PHP 8.2 puro — sem frameworks pesados e sem dependências desnecessárias.**
 
@@ -17,7 +17,7 @@ Aqui não tem inchaço. Nada de instalar dezenas de bibliotecas pesadas de terce
 Para manter o sistema leve, modular e rápido de clonar no GitHub, organizamos o projeto em três pilares independentes e complementares:
 
 1. **O Núcleo (Domain-System Cockpit OS — Este Repositório):**  
-   É o alicerce do sistema (`v2.9.5` com Kernel Ring 0 blindado contra XSS, DoS, circular DI, recursão infinita de eventos e vazamento de stack em produção). Contém o motor central (Kernel), o painel administrativo (CockPit), o sistema de usuários, segurança contra falhas (Disjuntor / Circuit Breaker), a **Loja Oficial Integrada ([DomainMarketplace `v1.0.2`](https://github.com/hadelrachid/marketplace)) já embutida e ativa por padrão** e extensões de amostragem (`clock_widget`, `radio_online`, `seo v2.9.16` e o motor visual `flextheme v2.8.14` com o tema `rachidd_store v1.0.24`). É enxuto, rápido de clonar e resiliente.
+   É o alicerce do sistema (`v2.9.19` com Kernel Ring 0 blindado contra XSS, DoS, circular DI, recursão infinita de eventos e vazamento de stack em produção + Governança Arquitetural permanente em `.agents/rules/architectural-governance.md` e `AGENTS.md`). Contém o motor central (Kernel), o painel administrativo (CockPit), o sistema de usuários, segurança contra falhas (Disjuntor / Circuit Breaker), a **Loja Oficial Integrada ([DomainMarketplace `v1.0.2`](https://github.com/hadelrachid/marketplace)) já embutida e ativa por padrão** e extensões de amostragem (`clock_widget`, `radio_online`, `seo v2.9.28` e o motor visual `flextheme v2.8.15` com o tema `rachidd_store`). É enxuto, rápido de clonar e resiliente.
 2. **O Hub de Plugins ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
    O diretório central e intermediário de catálogo que alimenta o **DomainMarketplace** e direciona para os repositórios dedicados de cada módulo de negócio (**todos estáveis e homologados**):
    * **[DomainMarketplace (`v1.0.2`)](https://github.com/hadelrachid/marketplace):** Loja oficial de Plugins e Temas integrada ao CockPit com busca, instalação em 1 clique, verificação criptográfica estrita SHA-256 e resolução automática de dependências.
