@@ -193,7 +193,11 @@ class PhpMailSender implements EmailSenderInterface
             fwrite($socket, base64_encode($pass) . "\r\n");
             $this->expectSmtpCode($this->readSmtp($socket), ['235'], "Falha de autenticação SMTP para {$user}");
 
-            $senderMail = $fromAddress !== '' ? $fromAddress : $user;
+            $senderMail = preg_replace('/[\r\n]+/', '', $fromAddress !== '' ? $fromAddress : $user) ?? '';
+            $senderMail = trim($senderMail);
+            if ($senderMail === '' || filter_var($senderMail, FILTER_VALIDATE_EMAIL) === false) {
+                throw new RuntimeException('Endereço de remetente (MAIL FROM) inválido.');
+            }
             fwrite($socket, "MAIL FROM:<{$senderMail}>\r\n");
             $this->expectSmtpCode($this->readSmtp($socket), ['250'], 'MAIL FROM');
 
@@ -235,10 +239,17 @@ class PhpMailSender implements EmailSenderInterface
      */
     private function expectSmtpCode(string $response, array $expectedCodes, string $stage): void
     {
-        $trimmed = trim($response);
-        $code = substr($trimmed, 0, 3);
+        $lines = preg_split('/\r\n|\r|\n/', trim($response)) ?: [];
+        $lastLine = '';
+        foreach ($lines as $line) {
+            $t = trim($line);
+            if ($t !== '') {
+                $lastLine = $t;
+            }
+        }
+        $code = substr($lastLine, 0, 3);
         if (!in_array($code, $expectedCodes, true)) {
-            $detail = $trimmed !== '' ? $trimmed : 'sem resposta do servidor';
+            $detail = $lastLine !== '' ? $lastLine : 'sem resposta do servidor';
             throw new RuntimeException("Erro SMTP ({$stage}): {$detail}");
         }
     }
