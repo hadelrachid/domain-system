@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use DomainSystem\Plugins\domain_drop\Contracts\AliExpressOrderTrackingReaderInterface;
 use DomainSystem\Plugins\domain_drop\Services\AbstractTrackingContainer;
 use DomainSystem\Plugins\domain_drop\Services\AliExpressApiClient;
 use DomainSystem\Plugins\domain_drop\Services\Tracking\AliExpressTrackingProvider;
@@ -17,6 +18,15 @@ final class AliExpressOrderTrackingGetTest extends TestCase
         if (!class_exists(AliExpressTrackingProvider::class) || !class_exists(AliExpressApiClient::class)) {
             $this->markTestSkipped('Plugin domain_drop não está instalado no ambiente core-isolated.');
         }
+    }
+
+    public function testAliExpressApiClientImplementsFormalTrackingReaderContract(): void
+    {
+        $this->assertTrue(interface_exists(AliExpressOrderTrackingReaderInterface::class));
+        $this->assertTrue(is_subclass_of(AliExpressApiClient::class, AliExpressOrderTrackingReaderInterface::class));
+        $this->assertSame('aliexpress.ds.order.tracking.get', AliExpressOrderTrackingReaderInterface::ENDPOINT_ORDER_TRACKING);
+        $this->assertSame('aliexpress.trade.ds.order.get', AliExpressOrderTrackingReaderInterface::ENDPOINT_ORDER_GET);
+        $this->assertSame('aliexpress.ds.order.get', AliExpressOrderTrackingReaderInterface::ENDPOINT_ORDER_GET_LEGACY_FALLBACK);
     }
 
     public function testTrackingProviderDiscoversMailNoAndEventsViaOfficialDsOrderTrackingGet(): void
