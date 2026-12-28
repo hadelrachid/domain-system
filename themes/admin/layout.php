@@ -762,6 +762,9 @@
             btnCancel.onclick = function() {
                 overlay.style.opacity = '0';
                 box.style.transform = 'scale(0.92)';
+                if (typeof options.onCancel === 'function') {
+                    try { options.onCancel(); } catch (_) {}
+                }
                 setTimeout(() => overlay.remove(), 200);
             };
             
@@ -895,12 +898,15 @@
             if (!container) return;
 
             const isObj = (input !== null && typeof input === 'object');
-            const level = String(isObj ? (input.level || input.type || type || 'info') : (type || 'success')).toLowerCase();
+            const rawLevel = String(isObj ? (input.level || input.type || type || 'info') : (type || 'success')).toLowerCase();
+            const level = ['success', 'info', 'warning', 'error'].includes(rawLevel) ? rawLevel : 'info';
             const title = isObj ? String(input.title || '').trim() : '';
             const message = isObj ? String(input.message || '').trim() : String(input || '').trim();
             const hint = isObj ? String(input.hint || '').trim() : '';
             const technical = isObj ? String(input.technical || '').trim() : '';
-            const action = (isObj && input.action && input.action.label && input.action.url) ? input.action : null;
+            const rawAction = (isObj && input.action && input.action.label && input.action.url) ? input.action : null;
+            const actionUrl = rawAction ? String(rawAction.url).trim() : '';
+            const action = (rawAction && /^(\/(?!\/)|https?:\/\/)/i.test(actionUrl)) ? { label: String(rawAction.label).trim(), url: actionUrl } : null;
 
             const hubSummary = title ? (title + (message ? ' — ' + message : '')) : message;
             if (!skipHub && hubSummary) {
@@ -1116,7 +1122,8 @@
                         confirmText: opts.confirmLabel || opts.confirmText || 'Confirmar',
                         cancelText: opts.cancelLabel || opts.cancelText || 'Cancelar',
                         confirmBg: opts.tone === 'danger' ? '#ef4444' : (opts.confirmBg || '#10b981'),
-                        confirmColor: '#fff'
+                        confirmColor: '#fff',
+                        onCancel: function() { if (!settled) { settled = true; resolve(false); } }
                     }
                 );
             });

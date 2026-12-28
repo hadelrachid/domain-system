@@ -27,6 +27,12 @@ final class OperationalNotificationSystemTest extends TestCase
         $this->assertSame('Encomenda em trânsito — O pacote NN502357195BR segue a caminho.', $n->toPlainSummary());
         $this->assertSame(['label' => 'Abrir DomainMail', 'url' => '/admin/mail'], $arr['action']);
         $this->assertSame('code=IN_TRANSIT', $arr['technical']);
+
+        // Guarda anti-XSS: URLs javascript: ou protocol-relative (//) devem ser descartadas
+        $unsafe = OperationalNotification::error('Erro', 'Falha', '', '', ['label' => 'XSS', 'url' => 'javascript:alert(1)']);
+        $this->assertNull($unsafe->toArray()['action']);
+        $protoRel = OperationalNotification::error('Erro', 'Falha', '', '', ['label' => 'OpenRedirect', 'url' => '//evil.example/phish']);
+        $this->assertNull($protoRel->toArray()['action']);
     }
 
     public function testDomainDropTranslatorHidesRawTechnicalJargonFromMainOperatorText(): void

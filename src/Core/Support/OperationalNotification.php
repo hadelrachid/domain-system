@@ -48,10 +48,15 @@ final class OperationalNotification
         $this->technical = trim($technical);
 
         if (is_array($action) && !empty($action['label']) && !empty($action['url'])) {
-            $this->action = [
-                'label' => trim((string)$action['label']),
-                'url'   => trim((string)$action['url']),
-            ];
+            $rawUrl = trim((string)$action['url']);
+            if (preg_match('#^(/|https?://)#i', $rawUrl) === 1 && !str_starts_with($rawUrl, '//')) {
+                $this->action = [
+                    'label' => trim((string)$action['label']),
+                    'url'   => $rawUrl,
+                ];
+            } else {
+                $this->action = null;
+            }
         } else {
             $this->action = null;
         }
