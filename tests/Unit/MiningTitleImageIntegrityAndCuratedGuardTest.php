@@ -202,4 +202,69 @@ final class MiningTitleImageIntegrityAndCuratedGuardTest extends TestCase
             $blocklist->unblock('1005007777771376');
         }
     }
+
+    public function testManualImportSingleProductAndBrowserSourceDefaultToDraftSupervisionQueue(): void
+    {
+        $tmpCfg = sys_get_temp_dir() . '/dd_draft_default_' . uniqid() . '.json';
+        file_put_contents($tmpCfg, json_encode(['enabled' => true]));
+
+        try {
+            $api = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\AliExpressApiClientInterface::class);
+            $api->method('getProductDetails')->willReturn([
+                'aliexpress_ds_product_get_response' => [
+                    'rsp_code' => 200,
+                    'result'   => [
+                        'ae_item_base_info_dto' => [
+                            'product_id'          => '1005009123456789',
+                            'subject'             => 'Jaqueta Impermeável Manual',
+                            'product_status_type' => 'onSelling',
+                            'currency_code'       => 'BRL',
+                        ],
+                        'ae_multimedia_info_dto' => [
+                            'image_urls' => 'https://ae-pic-a1.aliexpress-media.com/kf/S6f9914b5837a49c4bd84c7c2f657bb55Q.jpg',
+                        ],
+                        'ae_item_sku_info_dtos' => [
+                            'ae_item_sku_info_d_t_o' => [
+                                [
+                                    'sku_id'              => '1200009',
+                                    'offer_sale_price'    => '80.00',
+                                    'sku_available_stock' => 50,
+                                    'currency_code'       => 'BRL',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ]);
+
+            $currency = new \DomainSystem\Plugins\domain_drop\Services\CurrencyConverterService();
+            $ai = new \DomainSystem\Plugins\domain_drop\Services\AiProductEnricherService();
+            $savedStatuses = [];
+            $repo = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DropshipCatalogRepositoryInterface::class);
+            $repo->method('save')->willReturnCallback(static function (\DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto $dto) use (&$savedStatuses): int {
+                $savedStatuses[] = $dto->status;
+                return 999;
+            });
+            $repo->method('findById')->willReturn(null);
+
+            $service = new \DomainSystem\Plugins\domain_drop\Services\ProductMiningService(
+                $api,
+                $currency,
+                $ai,
+                $repo,
+                null,
+                $tmpCfg
+            );
+
+            $single = $service->importSingleProduct('1005009123456789');
+            $this->assertSame('draft', $single->status, 'Importação manual por URL/ID deve ir para draft (Fila de Supervisão) por padrão.');
+
+            $rawHtml = '<html><head><meta property="og:title" content="Jaqueta Browser Teste - AliExpress"><meta property="og:image" content="https://ae-pic-a1.aliexpress-media.com/kf/S6f9914b5837a49c4bd84c7c2f657bb55Q.jpg"><link rel="canonical" href="https://pt.aliexpress.com/item/1005009123456790.html"></head><body><div>dis!BRL!180.00!99.00!</div></body></html>';
+            $fromBrowser = $service->importFromBrowserSource($rawHtml, 'Moda, Roupas & Vestuário');
+            $this->assertSame('draft', $fromBrowser->status, 'Importação manual por HTML do navegador deve ir para draft (Fila de Supervisão) por padrão.');
+            $this->assertSame(['draft', 'draft'], $savedStatuses);
+        } finally {
+            @unlink($tmpCfg);
+        }
+    }
 }
