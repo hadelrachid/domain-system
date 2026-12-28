@@ -127,4 +127,79 @@ final class MiningTitleImageIntegrityAndCuratedGuardTest extends TestCase
 
         $this->assertTrue($out->isAborted(), 'Fotos genéricas do Unsplash devem ser bloqueadas na mineração ao vivo.');
     }
+
+    public function testPurgeOfflinePausedAlsoRemovesGhostAndUnsplashDraftsWhilePreservingHealthyDrafts(): void
+    {
+        $ghostDraft = new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '1005006245648839',
+            title: 'Fone de Ouvido TWS Bluetooth Pro Cancelamento Ativo de Ruído',
+            slug: 'fone-tws-fantasma-8839',
+            costPriceUsd: 11.0,
+            salePriceBrl: 142.92,
+            mainImageUrl: 'https://ae-pic-a1.aliexpress-media.com/kf/Saf56a139d0034b62b7e6ecac7f3f90fao.jpg',
+            images: ['https://ae-pic-a1.aliexpress-media.com/kf/Saf56a139d0034b62b7e6ecac7f3f90fao.jpg'],
+            category: 'Eletrônicos & Gadget',
+            attributes: [],
+            status: 'draft',
+            id: 1352
+        );
+
+        $unsplashDraft = new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '1005007777771376',
+            title: 'Modelador com Capa Unsplash',
+            slug: 'modelador-unsplash-1376',
+            costPriceUsd: 25.0,
+            salePriceBrl: 199.0,
+            mainImageUrl: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800',
+            images: ['https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800', 'https://ae01.alicdn.com/kf/real.jpg'],
+            category: 'Beleza',
+            attributes: ['stock_quantity' => 2072, 'delivery_estimate' => 'Entrega estimada em até 7 dias'],
+            status: 'draft',
+            id: 1376
+        );
+
+        $healthyDraft = new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '1005008888881413',
+            title: 'Jaqueta Corta-Vento Real',
+            slug: 'jaqueta-real-1413',
+            costPriceUsd: 18.0,
+            salePriceBrl: 127.87,
+            mainImageUrl: 'https://ae-pic-a1.aliexpress-media.com/kf/S6f9914b5837a49c4bd84c7c2f657bb55Q.jpg',
+            images: ['https://ae-pic-a1.aliexpress-media.com/kf/S6f9914b5837a49c4bd84c7c2f657bb55Q.jpg', 'https://ae01.alicdn.com/kf/2.jpg'],
+            category: 'Moda',
+            attributes: ['stock_quantity' => 480, 'delivery_estimate' => 'Entrega estimada em até 7 dias'],
+            status: 'draft',
+            id: 1413
+        );
+
+        $deletedIds = [];
+        $repo = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DropshipCatalogRepositoryInterface::class);
+        $repo->method('list')->willReturnCallback(static function (array $filters, int $limit, int $offset) use ($ghostDraft, $unsplashDraft, $healthyDraft): array {
+            if ($offset > 0) {
+                return [];
+            }
+            if (($filters['status'] ?? '') === 'draft') {
+                return [$ghostDraft, $unsplashDraft, $healthyDraft];
+            }
+            return [];
+        });
+        $repo->method('delete')->willReturnCallback(static function (int $id) use (&$deletedIds): bool {
+            $deletedIds[] = $id;
+            return true;
+        });
+
+        $api = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\AliExpressApiClientInterface::class);
+        $sentinel = new \DomainSystem\Plugins\domain_drop\Services\SupplierHealthSentinelService($repo, $api);
+        try {
+            $res = $sentinel->purgeOfflinePaused(null);
+
+            $this->assertSame(2, $res['deleted']);
+            $this->assertSame(2, $res['deleted_ghost_drafts']);
+            $this->assertSame([1352, 1376], $deletedIds);
+        } finally {
+            $blocklist = new \DomainSystem\Plugins\domain_drop\Services\DeletedProductBlocklist();
+            $blocklist->unblock('1005006245648839');
+            $blocklist->unblock('1005007777771376');
+        }
+    }
 }
