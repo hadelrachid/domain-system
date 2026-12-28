@@ -48,21 +48,21 @@ final class OperationalNotificationSystemTest extends TestCase
             'IN_TRANSIT'
         );
 
-        $this->assertSame('info', $inTransit->getLevel());
-        $this->assertStringNotContainsString('SDK', $inTransit->getTitle());
-        $this->assertStringNotContainsString('SDK', $inTransit->getMessage());
-        $this->assertStringNotContainsString('IN_TRANSIT', $inTransit->getMessage());
-        $this->assertStringContainsString('NN502357195BR', $inTransit->getMessage());
-        $this->assertStringContainsString('status_code=IN_TRANSIT', $inTransit->getTechnical());
+        $this->assertSame('info', $inTransit['level']);
+        $this->assertStringNotContainsString('SDK', $inTransit['title']);
+        $this->assertStringNotContainsString('SDK', $inTransit['message']);
+        $this->assertStringNotContainsString('IN_TRANSIT', $inTransit['message']);
+        $this->assertStringContainsString('NN502357195BR', $inTransit['message']);
+        $this->assertStringContainsString('status_code=IN_TRANSIT', $inTransit['technical']);
 
         $awaiting = OperationalMessageTranslator::trackingAwaitingCode('ORD_123', '8216808987679708', 'awaiting_code');
-        $this->assertStringNotContainsString('awaiting_code', $awaiting->getTitle());
-        $this->assertStringNotContainsString('awaiting_code', $awaiting->getMessage());
-        $this->assertStringContainsString('status=awaiting_code', $awaiting->getTechnical());
+        $this->assertStringNotContainsString('awaiting_code', $awaiting['title']);
+        $this->assertStringNotContainsString('awaiting_code', $awaiting['message']);
+        $this->assertStringContainsString('status=awaiting_code', $awaiting['technical']);
 
         $emailFail = OperationalMessageTranslator::emailFailed('shipped', 'Erro SMTP (AUTH): 535 Authentication failed', '/admin/mail');
-        $this->assertSame('error', $emailFail->getLevel());
-        $this->assertSame('/admin/mail', $emailFail->toArray()['action']['url']);
-        $this->assertStringContainsString('535 Authentication failed', $emailFail->getTechnical());
+        $this->assertSame('error', $emailFail['level']);
+        $this->assertSame('/admin/mail', $emailFail['action']['url']);
+        $this->assertStringContainsString('535 Authentication failed', $emailFail['technical']);
     }
 }
