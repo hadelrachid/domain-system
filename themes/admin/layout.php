@@ -890,49 +890,236 @@
             }
         };
 
-        window.OS.notify = function(message, type = 'success', skipHub = false) {
+        window.OS.notify = function(input, type = 'success', skipHub = false) {
             const container = document.getElementById('os-toast-container');
             if (!container) return;
-            
-            // Add to Notification Hub History
-            if (!skipHub) {
-                window.OS.addToHub(message, type);
+
+            const isObj = (input !== null && typeof input === 'object');
+            const level = String(isObj ? (input.level || input.type || type || 'info') : (type || 'success')).toLowerCase();
+            const title = isObj ? String(input.title || '').trim() : '';
+            const message = isObj ? String(input.message || '').trim() : String(input || '').trim();
+            const hint = isObj ? String(input.hint || '').trim() : '';
+            const technical = isObj ? String(input.technical || '').trim() : '';
+            const action = (isObj && input.action && input.action.label && input.action.url) ? input.action : null;
+
+            const hubSummary = title ? (title + (message ? ' — ' + message : '')) : message;
+            if (!skipHub && hubSummary) {
+                window.OS.addToHub(hubSummary, level);
             }
 
-            // Render temporary Toast (Auto-hides)
-            const toast = document.createElement('div');
-            let color = '#3b82f6';
-            let icon = 'ℹ️';
-            if (type === 'success') { color = '#10b981'; icon = '✅'; }
-            if (type === 'error') { color = '#ef4444'; icon = '🚨'; }
-            if (type === 'warning') { color = '#f59e0b'; icon = '⚠️'; }
-            
-            toast.style = `background: #0f172a; color: #f8fafc; padding: 16px 20px; border-radius: 8px; box-shadow: 0 15px 35px rgba(0,0,0,0.6); opacity: 0; transform: translateX(50px); transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); font-weight: 600; font-size: 14px; display: flex; align-items: flex-start; gap: 15px; border: 1px solid #334155; border-left: 6px solid ${color}; letter-spacing: 0.3px; max-width: 450px; line-height: 1.5; cursor: pointer;`;
-            
-            toast.innerHTML = `
-                <span style="font-size: 18px; margin-top: -2px;">${icon}</span> 
-                <span class="os-msg-content" style="flex-grow: 1;"></span>
-                <button style="background:none; border:none; color:#94a3b8; cursor:pointer; padding:0; font-size:16px; margin-top:-2px;" onclick="this.parentElement.style.opacity='0'; setTimeout(()=>this.parentElement.remove(), 300);">✖</button>
-            `;
-            toast.querySelector('.os-msg-content').textContent = message;
-            
-            container.appendChild(toast);
-            
-            requestAnimationFrame(() => {
-                toast.style.opacity = '1';
-                toast.style.transform = 'translateX(0)';
-            });
-            
-            // Se for erro, fica 15 segundos ou até clicar. Se for sucesso, 5 segundos.
-            const delay = (type === 'success') ? 5000 : 15000;
-            
-            setTimeout(() => {
-                if(toast.parentElement) {
-                    toast.style.opacity = '0';
-                    toast.style.transform = 'translateX(50px)';
-                    setTimeout(() => toast.remove(), 400);
+            const palette = {
+                success: {
+                    accent: '#10b981',
+                    bgTint: 'rgba(16, 185, 129, 0.14)',
+                    border: 'rgba(16, 185, 129, 0.35)',
+                    titleColor: '#6ee7b7',
+                    defaultTitle: 'Operação concluída',
+                    svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+                    duration: 5500
+                },
+                info: {
+                    accent: '#38bdf8',
+                    bgTint: 'rgba(56, 189, 248, 0.14)',
+                    border: 'rgba(56, 189, 248, 0.35)',
+                    titleColor: '#7dd3fc',
+                    defaultTitle: 'Atualização do sistema',
+                    svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+                    duration: 6000
+                },
+                warning: {
+                    accent: '#f59e0b',
+                    bgTint: 'rgba(245, 158, 11, 0.14)',
+                    border: 'rgba(245, 158, 11, 0.38)',
+                    titleColor: '#fcd34d',
+                    defaultTitle: 'Atenção operacional',
+                    svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+                    duration: 8500
+                },
+                error: {
+                    accent: '#ef4444',
+                    bgTint: 'rgba(239, 68, 68, 0.16)',
+                    border: 'rgba(239, 68, 68, 0.42)',
+                    titleColor: '#fca5a5',
+                    defaultTitle: 'Ação necessária',
+                    svg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                    duration: 0 // Erros permanecem até o operador fechar
                 }
-            }, delay);
+            };
+            const cfg = palette[level] || palette.info;
+
+            // Limita pilha a 4 toasts simultâneos
+            while (container.children.length >= 4) {
+                container.firstElementChild.remove();
+            }
+
+            const toast = document.createElement('div');
+            toast.setAttribute('role', level === 'error' ? 'alert' : 'status');
+            toast.setAttribute('aria-live', level === 'error' ? 'assertive' : 'polite');
+            toast.style.cssText = 'position:relative; overflow:hidden; width:min(430px, calc(100vw - 32px)); background:rgba(15, 23, 42, 0.96); backdrop-filter:blur(12px); color:#f8fafc; padding:14px 16px 15px; border-radius:12px; box-shadow:0 18px 45px rgba(0,0,0,0.62); border:1px solid ' + cfg.border + '; border-left:4px solid ' + cfg.accent + '; opacity:0; transform:translateY(-10px) scale(0.98); transition:opacity .26s ease, transform .26s cubic-bezier(.22,1,.36,1); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; align-items:flex-start; gap:12px;';
+
+            const iconWrap = document.createElement('div');
+            iconWrap.style.cssText = 'flex-shrink:0; width:34px; height:34px; border-radius:9px; background:' + cfg.bgTint + '; border:1px solid ' + cfg.border + '; display:flex; align-items:center; justify-content:center; margin-top:1px;';
+            iconWrap.innerHTML = cfg.svg;
+            row.appendChild(iconWrap);
+
+            const body = document.createElement('div');
+            body.style.cssText = 'flex:1; min-width:0;';
+
+            const titleEl = document.createElement('div');
+            titleEl.style.cssText = 'font-size:13.5px; font-weight:800; color:' + cfg.titleColor + '; line-height:1.3; margin-bottom:3px; letter-spacing:0.1px;';
+            titleEl.textContent = title || cfg.defaultTitle;
+            body.appendChild(titleEl);
+
+            if (message) {
+                const msgEl = document.createElement('div');
+                msgEl.style.cssText = 'font-size:13px; color:#e2e8f0; line-height:1.48; word-break:break-word;';
+                msgEl.textContent = message;
+                body.appendChild(msgEl);
+            }
+
+            if (hint) {
+                const hintEl = document.createElement('div');
+                hintEl.style.cssText = 'font-size:11.5px; color:#94a3b8; margin-top:5px; line-height:1.4;';
+                hintEl.textContent = hint;
+                body.appendChild(hintEl);
+            }
+
+            if (action || technical) {
+                const footer = document.createElement('div');
+                footer.style.cssText = 'display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;';
+
+                if (action) {
+                    const actLink = document.createElement('a');
+                    actLink.href = String(action.url);
+                    actLink.textContent = String(action.label) + ' →';
+                    actLink.style.cssText = 'font-size:11.5px; font-weight:700; color:' + cfg.titleColor + '; text-decoration:none; background:' + cfg.bgTint + '; border:1px solid ' + cfg.border + '; padding:3px 9px; border-radius:6px;';
+                    footer.appendChild(actLink);
+                }
+
+                if (technical) {
+                    const techToggle = document.createElement('button');
+                    techToggle.type = 'button';
+                    techToggle.textContent = 'Detalhes técnicos ▾';
+                    techToggle.style.cssText = 'background:none; border:none; padding:0; color:#64748b; font-size:11px; font-weight:600; cursor:pointer; text-decoration:underline;';
+
+                    const techBox = document.createElement('div');
+                    techBox.style.cssText = 'display:none; width:100%; margin-top:6px; padding:7px 9px; border-radius:6px; background:rgba(2,6,23,0.75); border:1px solid rgba(255,255,255,0.08); font-family:monospace; font-size:11px; color:#94a3b8; word-break:break-all; line-height:1.45;';
+
+                    const techText = document.createElement('div');
+                    techText.textContent = technical;
+                    techBox.appendChild(techText);
+
+                    const copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.textContent = 'Copiar diagnóstico';
+                    copyBtn.style.cssText = 'margin-top:5px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14); color:#cbd5e1; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:4px; cursor:pointer;';
+                    copyBtn.onclick = function() {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(technical).catch(function(){});
+                        }
+                        copyBtn.textContent = 'Copiado ✓';
+                        setTimeout(function(){ copyBtn.textContent = 'Copiar diagnóstico'; }, 1800);
+                    };
+                    techBox.appendChild(copyBtn);
+
+                    techToggle.onclick = function() {
+                        const open = techBox.style.display === 'block';
+                        techBox.style.display = open ? 'none' : 'block';
+                        techToggle.textContent = open ? 'Detalhes técnicos ▾' : 'Ocultar detalhes ▴';
+                    };
+
+                    footer.appendChild(techToggle);
+                    body.appendChild(footer);
+                    body.appendChild(techBox);
+                } else {
+                    body.appendChild(footer);
+                }
+            }
+
+            row.appendChild(body);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.setAttribute('aria-label', 'Fechar notificação');
+            closeBtn.textContent = '×';
+            closeBtn.style.cssText = 'flex-shrink:0; background:none; border:none; color:#64748b; font-size:19px; line-height:1; cursor:pointer; padding:0 2px; margin-top:-2px; transition:color .15s;';
+            closeBtn.onmouseenter = function() { closeBtn.style.color = '#f8fafc'; };
+            closeBtn.onmouseleave = function() { closeBtn.style.color = '#64748b'; };
+            row.appendChild(closeBtn);
+
+            toast.appendChild(row);
+
+            let dismissTimer = null;
+            let remaining = cfg.duration;
+            let startedAt = Date.now();
+            let progressBar = null;
+
+            const dismiss = function() {
+                clearTimeout(dismissTimer);
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px) scale(0.98)';
+                setTimeout(function() { if (toast.parentElement) toast.remove(); }, 260);
+            };
+            closeBtn.onclick = dismiss;
+
+            if (cfg.duration > 0) {
+                progressBar = document.createElement('div');
+                progressBar.style.cssText = 'position:absolute; left:0; bottom:0; height:3px; width:100%; background:' + cfg.accent + '; opacity:0.65; transform-origin:left center; transition:transform ' + cfg.duration + 'ms linear;';
+                toast.appendChild(progressBar);
+
+                const startTimer = function() {
+                    startedAt = Date.now();
+                    dismissTimer = setTimeout(dismiss, remaining);
+                    if (progressBar) {
+                        progressBar.style.transition = 'transform ' + remaining + 'ms linear';
+                        requestAnimationFrame(function() { progressBar.style.transform = 'scaleX(0)'; });
+                    }
+                };
+                const pauseTimer = function() {
+                    clearTimeout(dismissTimer);
+                    const elapsed = Date.now() - startedAt;
+                    remaining = Math.max(800, remaining - elapsed);
+                    if (progressBar) {
+                        const pct = Math.max(0, Math.min(1, remaining / cfg.duration));
+                        progressBar.style.transition = 'none';
+                        progressBar.style.transform = 'scaleX(' + pct + ')';
+                    }
+                };
+
+                toast.addEventListener('mouseenter', pauseTimer);
+                toast.addEventListener('mouseleave', startTimer);
+                requestAnimationFrame(startTimer);
+            }
+
+            container.appendChild(toast);
+            requestAnimationFrame(function() {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translateY(0) scale(1)';
+            });
+        };
+
+        // Alias padronizado DS.Notify / DS.Confirm (Ring 1 Global)
+        window.DS = window.DS || {};
+        window.DS.Notify = window.OS.notify;
+        window.DS.Confirm = function(options) {
+            return new Promise(function(resolve) {
+                const opts = (typeof options === 'string') ? { message: options } : (options || {});
+                let settled = false;
+                window.OS.confirm(
+                    opts.message || 'Confirmar esta ação?',
+                    function() { if (!settled) { settled = true; resolve(true); } },
+                    {
+                        title: opts.title || 'Confirmar Ação',
+                        confirmText: opts.confirmLabel || opts.confirmText || 'Confirmar',
+                        cancelText: opts.cancelLabel || opts.cancelText || 'Cancelar',
+                        confirmBg: opts.tone === 'danger' ? '#ef4444' : (opts.confirmBg || '#10b981'),
+                        confirmColor: '#fff'
+                    }
+                );
+            });
         };
     </script>
     
