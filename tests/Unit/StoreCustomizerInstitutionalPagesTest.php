@@ -133,4 +133,32 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
             @unlink($tmpFile);
         }
     }
+
+    public function testDropstoreMainLayoutRendersCleanlyWithRealSeoManager(): void
+    {
+        if (!class_exists(\DomainSystem\Plugins\seo\Services\SeoManager::class)) {
+            $this->markTestSkipped('Plugin seo ausente no ambiente core-isolated.');
+        }
+
+        $layoutPath = DOMAIN_SYSTEM_ROOT . '/src/Plugins/flextheme/themes/dropstore_theme/layouts/main.php';
+        $this->assertFileExists($layoutPath);
+
+        $seo = new \DomainSystem\Plugins\seo\Services\SeoManager();
+        $content = '<section><h1>Conteúdo Teste</h1></section>';
+        $layoutData = [
+            'brand' => \DomainSystem\Plugins\store_customizer\DTO\StoreBrandConfigDto::fromArray([
+                'store_name' => 'Loja Teste Layout',
+            ])->toArray(),
+            'origin_url' => 'http://localhost/domain-system',
+            'request_path' => '/',
+        ];
+
+        ob_start();
+        require $layoutPath;
+        $html = (string)ob_get_clean();
+
+        $this->assertStringContainsString('<!DOCTYPE html>', $html);
+        $this->assertStringContainsString('Loja Teste Layout', $html);
+        $this->assertStringContainsString('Conteúdo Teste', $html);
+    }
 }
