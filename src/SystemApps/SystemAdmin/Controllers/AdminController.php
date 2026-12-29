@@ -381,6 +381,9 @@ class AdminController
                 $isActive = ($folder === $activeTheme);
                 $baseUrl = defined('BASE_URL') ? BASE_URL : '';
                 $previewUrl = $isActive ? ($baseUrl !== '' ? $baseUrl : '/') : ($baseUrl . '/admin/themes/preview?theme=' . urlencode($folder));
+                $bannerUrl = $this->resolveThemeBannerFile($dir, $screenshot) !== null
+                    ? ($baseUrl . '/admin/themes/banner?theme=' . urlencode($folder))
+                    : '';
                 
                 $themes[] = [
                     'folder' => $folder,
@@ -389,6 +392,7 @@ class AdminController
                     'version' => $version,
                     'author' => $author,
                     'screenshot' => $screenshot,
+                    'banner_url' => $bannerUrl,
                     'is_core' => false,
                     'is_bundled' => false,
                     'is_add_new' => false,
@@ -441,6 +445,9 @@ class AdminController
                             $baseUrl = defined('BASE_URL') ? BASE_URL : '';
                             $isActive = ($folder === $activeTheme);
                             $previewUrl = $isActive ? ($baseUrl !== '' ? $baseUrl : '/') : ($baseUrl . '/admin/themes/preview?theme=' . urlencode($folder));
+                            $bannerUrl = $this->resolveThemeBannerFile($themeDir, $screenshot) !== null
+                                ? ($baseUrl . '/admin/themes/banner?theme=' . urlencode($folder))
+                                : '';
 
                             $themes[] = [
                                 'folder' => $folder,
@@ -449,6 +456,7 @@ class AdminController
                                 'version' => $version,
                                 'author' => $author,
                                 'screenshot' => $screenshot,
+                                'banner_url' => $bannerUrl,
                                 'is_core' => false,
                                 'is_bundled' => true,
                                 'is_add_new' => false,
@@ -805,5 +813,87 @@ class AdminController
         }
 
         return \DomainSystem\Core\Http\Response::redirect($baseUrl . "/admin/themes");
+    }
+
+    public function themeBanner(\DomainSystem\Core\Http\Request $request)
+    {
+        $folder = trim((string)$request->input('theme', ''));
+        if ($folder === '' || preg_match('/^[a-zA-Z0-9_-]{2,64}$/', $folder) !== 1) {
+            return new \DomainSystem\Core\Http\Response('Invalid theme', 400, ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+
+        $basePath = dirname(__DIR__, 4);
+        $candidateDirs = [$basePath . '/themes/' . $folder];
+        $pluginsPath = $basePath . '/src/Plugins';
+        if (is_dir($pluginsPath)) {
+            foreach (glob($pluginsPath . '/*/themes/' . $folder, GLOB_ONLYDIR) ?: [] as $bundledDir) {
+                $candidateDirs[] = $bundledDir;
+            }
+        }
+
+        $bannerFile = null;
+        foreach ($candidateDirs as $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+            $shot = '';
+            $jsonPath = $dir . '/theme.json';
+            if (is_file($jsonPath)) {
+                $meta = json_decode((string)file_get_contents($jsonPath), true);
+                if (is_array($meta) && !empty($meta['screenshot']) && is_string($meta['screenshot'])) {
+                    $shot = trim($meta['screenshot']);
+                }
+            }
+            $found = $this->resolveThemeBannerFile($dir, $shot);
+            if ($found !== null) {
+                $bannerFile = $found;
+                break;
+            }
+        }
+
+        if ($bannerFile === null || !is_file($bannerFile)) {
+            return new \DomainSystem\Core\Http\Response('Not found', 404, ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+
+        $ext = strtolower(pathinfo($bannerFile, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'webp'        => 'image/webp',
+            default       => 'image/png',
+        };
+
+        $bytes = (string)file_get_contents($bannerFile);
+        return new \DomainSystem\Core\Http\Response($bytes, 200, [
+            'Content-Type'  => $mime,
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
+    private function resolveThemeBannerFile(string $themeDir, string $manifestScreenshot = ''): ?string
+    {
+        $realThemeDir = realpath($themeDir);
+        if ($realThemeDir === false) {
+            return null;
+        }
+
+        $candidates = [];
+        $shot = trim($manifestScreenshot);
+        if ($shot !== '' && !str_contains($shot, '..') && preg_match('/^[a-zA-Z0-9._\/-]+$/', $shot) === 1) {
+            $candidates[] = $shot;
+        }
+        $candidates[] = 'assets/banner.png';
+        $candidates[] = 'screenshot.png';
+        $candidates[] = 'screenshot.jpg';
+        $candidates[] = 'screenshot.webp';
+
+        foreach ($candidates as $rel) {
+            $full = $realThemeDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($rel, '/'));
+            $real = realpath($full);
+            if ($real !== false && str_starts_with($real, $realThemeDir . DIRECTORY_SEPARATOR) && is_file($real)) {
+                return $real;
+            }
+        }
+
+        return null;
     }
 }

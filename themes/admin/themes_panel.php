@@ -55,11 +55,15 @@
                     <?php endif; ?>
 
                     <?php
+                    $bannerUrl = trim((string)($t['banner_url'] ?? ''));
                     $rawShot = trim((string)($t['screenshot'] ?? ''));
                     $safeShot = ($rawShot !== '' && !str_contains($rawShot, '..') && preg_match('/^[a-zA-Z0-9._\/-]+$/', $rawShot) === 1) ? $rawShot : '';
+                    $imgSrc = $bannerUrl !== '' ? $bannerUrl : ($safeShot !== '' ? ($baseUrl . '/themes/' . $t['folder'] . '/' . $safeShot) : '');
                     ?>
-                    <?php if ($safeShot !== ''): ?>
-                        <div style="width: 100%; height: 150px; background: url('<?= htmlspecialchars($baseUrl . '/themes/' . $t['folder'] . '/' . $safeShot, ENT_QUOTES, 'UTF-8') ?>') center/cover; border-radius: 4px; margin-bottom: 15px; border: 1px solid var(--border);"></div>
+                    <?php if ($imgSrc !== ''): ?>
+                        <div style="width: 100%; height: 150px; background: #0b1120; border-radius: 6px; margin-bottom: 15px; border: 1px solid var(--border); overflow: hidden;">
+                            <img src="<?= htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($t['name'], ENT_QUOTES, 'UTF-8') ?>" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                        </div>
                     <?php else: ?>
                         <div style="width: 100%; height: 150px; background: var(--bg-deep); border-radius: 4px; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; border: 1px solid var(--border);">
                             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

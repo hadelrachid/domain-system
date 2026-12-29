@@ -124,6 +124,7 @@ class Plugin extends AbstractPlugin implements OsExtensionInterface
             $router->addRoute('GET', '/admin/dev-mode', [\DomainSystem\SystemApps\SystemAdmin\Controllers\DevModeController::class, 'prompt'], 'system-admin', ['admin']);
             $router->addRoute('POST', '/admin/dev-mode/auth', [\DomainSystem\SystemApps\SystemAdmin\Controllers\DevModeController::class, 'authenticate'], 'system-admin', ['admin']);
             $router->addRoute('GET', '/admin/themes', [AdminController::class, 'listThemes'], 'system-admin', ['admin']);
+            $router->addRoute('GET', '/admin/themes/banner', [AdminController::class, 'themeBanner'], 'system-admin', ['admin']);
             $router->addRoute('GET', '/admin/themes/preview', [AdminController::class, 'previewTheme'], 'system-admin', ['admin']);
             $router->addRoute('POST', '/admin/themes/activate', [AdminController::class, 'activateTheme'], 'system-admin', ['admin']);
             $router->addRoute('POST', '/admin/themes/create', [AdminController::class, 'createTheme'], 'system-admin', ['admin']);
