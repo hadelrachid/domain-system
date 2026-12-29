@@ -98,6 +98,13 @@ window.confirmPluginAction = function(action, form, name, version) {
 <?php 
     $appPlugins = array_filter($plugins, fn($p) => !$p['is_core']);
     $corePlugins = array_filter($plugins, fn($p) => $p['is_core']);
+    $hasDomainManual = false;
+    foreach ($appPlugins as $__p) {
+        if (($__p['folder'] ?? '') === 'domain_manual' && !empty($__p['is_active'])) {
+            $hasDomainManual = true;
+            break;
+        }
+    }
 ?>
 
 <?php if (!empty($pendingUpdatesCount) && $pendingUpdatesCount > 0): ?>
@@ -212,6 +219,12 @@ window.confirmPluginAction = function(action, form, name, version) {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                             Atualizado (v<?= htmlspecialchars($plugin['version']) ?>)
                         </button>
+                        <?php endif; ?>
+
+                        <?php if ($hasDomainManual): ?>
+                        <a href="<?= htmlspecialchars((defined('BASE_URL') ? rtrim(BASE_URL, '/') : '') . '/admin/manuals?doc=' . urlencode((string)$plugin['folder']), ENT_QUOTES, 'UTF-8') ?>" class="btn" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px; background: rgba(14,165,233,0.12); border-color: rgba(56,189,248,0.45); color: #7dd3fc; font-weight: 600;" title="Abrir ou editar o manual deste plugin na Central de Manuais">
+                            📖 Manual
+                        </a>
                         <?php endif; ?>
                     <?php endif; ?>
 
