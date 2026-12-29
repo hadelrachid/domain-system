@@ -161,4 +161,26 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
         $this->assertStringContainsString('Loja Teste Layout', $html);
         $this->assertStringContainsString('Conteúdo Teste', $html);
     }
+
+    public function testInstitutionalContentRendererSupportsMarkdownTextAndSanitizedHtml(): void
+    {
+        $md = "## Título Teste\n\nTexto com **negrito**, *itálico* e [link](https://exemplo.com).\n\n- Item 1\n- Item 2";
+        $mdHtml = \DomainSystem\Plugins\store_customizer\Services\InstitutionalContentRenderer::render($md, 'markdown');
+        $this->assertStringContainsString('<h2>Título Teste</h2>', $mdHtml);
+        $this->assertStringContainsString('<strong>negrito</strong>', $mdHtml);
+        $this->assertStringContainsString('<em>itálico</em>', $mdHtml);
+        $this->assertStringContainsString('<ul><li>Item 1</li><li>Item 2</li></ul>', $mdHtml);
+        $this->assertStringContainsString('href="https://exemplo.com"', $mdHtml);
+
+        $plainHtml = \DomainSystem\Plugins\store_customizer\Services\InstitutionalContentRenderer::render("**não vira negrito**\n<script>alert(1)</script>", 'text');
+        $this->assertStringContainsString('**não vira negrito**', $plainHtml);
+        $this->assertStringNotContainsString('<script>', $plainHtml);
+
+        $dirtyHtml = '<h2>Olá</h2><p onclick="alert(1)">Seguro</p><script>evil()</script><a href="javascript:alert(1)">X</a>';
+        $safeHtml = \DomainSystem\Plugins\store_customizer\Services\InstitutionalContentRenderer::render($dirtyHtml, 'html');
+        $this->assertStringContainsString('<h2>Olá</h2>', $safeHtml);
+        $this->assertStringNotContainsString('<script>', $safeHtml);
+        $this->assertStringNotContainsString('onclick=', $safeHtml);
+        $this->assertStringNotContainsString('javascript:', $safeHtml);
+    }
 }
