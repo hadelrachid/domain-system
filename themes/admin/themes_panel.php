@@ -95,6 +95,11 @@
                         </div>
 
                         <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; width: 100%;">
+                            <?php if (!empty($t['settings_url'])): ?>
+                                <a href="<?= htmlspecialchars($baseUrl . $t['settings_url'], ENT_QUOTES, 'UTF-8') ?>" class="btn" style="background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.5); color: #38bdf8; padding: 5px 10px; font-size: 11px; text-decoration: none; border-radius: 4px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;" title="Personalizar identidade visual, cores, logo e páginas institucionais deste tema">
+                                    ⚙️ Configurações
+                                </a>
+                            <?php endif; ?>
                             <?php if ($isActive): ?>
                                 <a href="<?= $baseUrl !== '' ? $baseUrl : '/' ?>" target="_blank" class="btn" style="background: rgba(0,163,42,0.15); border: 1px solid #00a32a; color: #00a32a; padding: 5px 10px; font-size: 11px; text-decoration: none; border-radius: 4px; font-weight: 600;" title="Ver Site no Navegador">
                                     Ver Site ↗

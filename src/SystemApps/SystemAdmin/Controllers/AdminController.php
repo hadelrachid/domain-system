@@ -363,6 +363,10 @@ class AdminController
                     $version = $meta['version'] ?? '1.0.0';
                     $author = $meta['author'] ?? '';
                     $screenshot = $meta['screenshot'] ?? '';
+                    $rawSettingsUrl = trim((string)($meta['settings_url'] ?? ''));
+                    $settingsUrl = (str_starts_with($rawSettingsUrl, '/admin/') && preg_match('/^\/admin\/[a-zA-Z0-9_\/-]+$/', $rawSettingsUrl) === 1) ? $rawSettingsUrl : '';
+                } else {
+                    $settingsUrl = '';
                 }
                 
                 if ($isCore) {
@@ -386,7 +390,8 @@ class AdminController
                     'is_add_new' => false,
                     'is_active' => $isActive,
                     'plugin' => null,
-                    'preview_url' => $previewUrl
+                    'preview_url' => $previewUrl,
+                    'settings_url' => $settingsUrl
                 ];
             }
         }
@@ -416,6 +421,7 @@ class AdminController
                             $version = '1.0.0';
                             $author = '';
                             $screenshot = '';
+                            $settingsUrl = '';
                             
                             if (file_exists($jsonPath)) {
                                 $meta = json_decode(file_get_contents($jsonPath), true);
@@ -424,6 +430,8 @@ class AdminController
                                 $version = $meta['version'] ?? '1.0.0';
                                 $author = $meta['author'] ?? '';
                                 $screenshot = $meta['screenshot'] ?? '';
+                                $rawSettingsUrl = trim((string)($meta['settings_url'] ?? ''));
+                                $settingsUrl = (str_starts_with($rawSettingsUrl, '/admin/') && preg_match('/^\/admin\/[a-zA-Z0-9_\/-]+$/', $rawSettingsUrl) === 1) ? $rawSettingsUrl : '';
                             }
                             
                             $baseUrl = defined('BASE_URL') ? BASE_URL : '';
@@ -442,7 +450,8 @@ class AdminController
                                 'is_add_new' => false,
                                 'is_active' => $isActive,
                                 'plugin' => $pluginName,
-                                'preview_url' => $previewUrl
+                                'preview_url' => $previewUrl,
+                                'settings_url' => $settingsUrl
                             ];
                         }
                     }
