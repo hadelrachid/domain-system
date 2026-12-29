@@ -1,4 +1,4 @@
-# Domain System (v2.9.19)
+# Domain System (v2.9.22)
 
 > **A lean, fast, and complete web operating platform written in clean modern PHP 8.2 — no bulky frameworks, no endless plugin bloat.**
 
@@ -17,21 +17,23 @@ No bloated vendor folders. No fragile house of cards made of 50 conflicting libr
 To keep this main repository lightweight and fast to clone, we separated the platform into three clean, decoupled pillars:
 
 1. **The Operating Core (Domain-System Cockpit OS — This Repository):**  
-   The solid foundation (`v2.9.19` with hardened Ring 0 Kernel against XSS, DoS, circular DI, infinite event recursion, and production stack leaks + permanent Architectural Governance in `.agents/rules/architectural-governance.md` and `AGENTS.md`). It houses the system kernel, the administration cockpit, the user authentication engine, failure isolation (Circuit Breaker), the **Official Built-in Marketplace ([DomainMarketplace `v1.0.2`](https://github.com/hadelrachid/marketplace)) pre-installed and active out of the box**, and starter extensions (`clock_widget`, `radio_online`, `seo v2.9.28`, and the `flextheme v2.8.15` layout engine with `rachidd_store`).
+   The solid foundation (`v2.9.22` with hardened Ring 0 Kernel against XSS, DoS, circular DI, infinite event recursion, and production stack leaks, **4-group collapsible Cockpit Sidebar**, **Operational Notification Center (`DS.Notify`)**, **Dashboard Quick-Access Widgets** + permanent Architectural Governance in `.agents/rules/architectural-governance.md` and `AGENTS.md`). It houses the system kernel, the administration cockpit, the user authentication engine, failure isolation (Circuit Breaker), the **Official Built-in Marketplace ([DomainMarketplace `v1.0.2`](https://github.com/hadelrachid/marketplace)) pre-installed and active out of the box**, and starter extensions (`clock_widget`, `radio_online`, `seo v2.9.28`, and the `flextheme v2.8.15` layout engine with `rachidd_store`).
 2. **The Extensions Hub ([domain-system-plugins](https://github.com/hadelrachid/domain-system-plugins)):**  
    The central directory and catalog router powering **DomainMarketplace** and pointing to individual repositories for each business module (**all stable & production-certified**):
    * **[DomainMarketplace (`v1.0.2`)](https://github.com/hadelrachid/marketplace):** Official Plugins & Themes Store built into the CockPit with search, 1-click installation, strict SHA-256 verification, and automatic dependency resolution.
-   * **[DomainDrop (`v2.24.1`)](https://github.com/hadelrachid/domain_drop):** Hybrid **AliExpress Dropshipping (OAuth2 + Auto Pay + 6h Tracking Cron) + Own Physical Inventory (`OWN_*`)** engine with per-variant pricing toggle, Supplier Health Sentinel + Blog auto-pause bridge, 3-unit order cap, 4 transactional emails with delivery countdown, mobile-responsive `/minha-conta`, **unified +18 Age Gate**, and MCP tools.
-   * **[DomainCommerce (`v2.11.7`)](https://github.com/hadelrachid/commerce):** Decoupled multi-gateway checkout with instant Pix, up to 12x cards via Mercado Pago (webhooks + 1-click Refunds API + `commerce_refunds` ledger), InfinitePay, PayPal Orders v2 & Stripe, server-side 3-unit dropship limit, fail-closed stock guard, merchant alerts, and atomic Outbox/Reconciler.
-   * **[DomainBlog (`v2.10.1`)](https://github.com/hadelrachid/domain_blog):** Editorial Magazine Portal, Public-Utility Reviews & Block-Based Landing Pages (OCP) with **native Human Views + Offer Clicks + CTR (%)**, auto-pause bridge with `DomainDrop`, **shared +18 Age Gate**, AI Assistant + MCP tools, Schema.org (`Article`/`WebPage` + `FAQPage`), and automatic sitemap.
+   * **[DomainDrop (`v2.25.6`)](https://github.com/hadelrachid/domain_drop):** Hybrid **AliExpress Dropshipping (OAuth2 + Auto Pay + 6h Tracking Cron) + Own Physical Inventory (`OWN_*`)** engine with **Draft Supervision Queue**, IPv6/IPv4 + distributed proxy burst & admin-skip bot filter, Supplier Health Sentinel + Blog auto-pause bridge, 3-unit order cap, 4 transactional emails with delivery countdown, mobile-responsive `/minha-conta`, **unified +18 Age Gate**, Dashboard Widget, and MCP tools.
+   * **[DomainCommerce (`v2.11.8`)](https://github.com/hadelrachid/commerce):** Decoupled multi-gateway checkout with instant Pix, up to 12x cards via Mercado Pago (webhooks + 1-click Refunds API + `commerce_refunds` ledger), InfinitePay, PayPal Orders v2 & Stripe, server-side 3-unit dropship limit, fail-closed stock guard, Sales Dashboard Widget, and atomic Outbox/Reconciler.
+   * **[DomainBlog (`v2.10.2`)](https://github.com/hadelrachid/domain_blog):** Editorial Magazine Portal, Public-Utility Reviews & Block-Based Landing Pages (OCP) with **native Human Views + Offer Clicks + CTR (%)**, auto-pause bridge with `DomainDrop`, **shared +18 Age Gate**, AI Assistant + MCP tools, Dashboard Widget, Schema.org (`Article`/`WebPage` + `FAQPage`), and automatic sitemap.
+   * **[DomainMail (`v1.0.3`)](https://github.com/hadelrachid/domain_mail):** Central authenticated SMTP email engine (Hostinger, Gmail, Brevo, Zoho) with AES-256-GCM password encryption, 1-click presets, live test dispatch, and global delivery monitor injected via `core.mailer`.
+   * **[DomainManual (`v1.0.2`)](https://github.com/hadelrachid/domain_manual):** 2-column Documentation & Tutorial Hub with a **Visual Block Editor** (Markdown, YouTube embeds, direct screenshot upload, Callouts, Checklists, and Code), non-destructive official guide sync, and **JSON Export / Import**.
+   * **[Store Customizer (`v1.3.2`)](https://github.com/hadelrachid/store_customizer):** SOLID White-Label Store Customizer — secure Logo/Favicon upload (`DOMDocument` SVG + ICO validation), 6 one-click Light/Dark palettes, card hover animations, dynamic SVG social links, and multi-mode (`Text`, `Markdown`, `Safe HTML`) editor for `/sobre`, `/privacidade` (LGPD), `/termos`, and `/contato`.
    * **[DomainMedia (`v2.1.0`)](https://github.com/hadelrachid/domain_media):** Proactive WebP ingestion (`thumb`/`gallery`/`original`), direct LiteSpeed static delivery (~2 ms, zero PHP), IPv4/IPv6 anti-SSRF + DNS pinning, automatic stale `.lock` hygiene, and **Orphan Media Garbage Collector**.
    * **[DomainMCP (`v1.1.3`)](https://github.com/hadelrachid/domain_mcp):** Native MCP Server (JSON-RPC 2.0 over Streamable HTTP `POST /api/mcp`) connecting Antigravity, Claude Desktop, and Cursor with scoped SHA-256 tokens and financial Hard-Deny.
-   * **[Store Customizer (`v1.0.2`)](https://github.com/hadelrachid/store_customizer):** SOLID White-Label Store Customizer (logo, Light/Dark palette, header, menus, footer, social links) integrated with `FlexTheme` and `DropStore Theme`.
    * **[Dropship Sandbox (`v1.1.2`)](https://github.com/hadelrachid/dropship_sandbox):** Isolated staging & Circuit Breaker plugin for `DomainDrop` + `DomainCommerce` with explicit `SANDBOX_FULL` (zero real charges) and `LIVE_PAYMENT_TEST` (R$ 5.00 cap) modes, atomic `flock` persistence, and strict `SANDBOX_*` public catalog exclusion.
    * **[Academy LMS (`v2.8.6`)](https://github.com/hadelrachid/academy):** Online school management with a distraction-free student portal and automatic completion certificates.
-   * **Other standalone modules:** [SEO & Engine (`v2.9.28`)](https://github.com/hadelrachid/seo), [DomainMultiLang (`v1.1.1`)](https://github.com/hadelrachid/multilang), [Native Analytics (`v2.8.7`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.15`)](https://github.com/hadelrachid/flextheme), etc.
+   * **Other standalone modules:** [SEO & Engine (`v2.9.28`)](https://github.com/hadelrachid/seo), [DomainMultiLang (`v1.1.1`)](https://github.com/hadelrachid/multilang), [Native Analytics (`v2.8.8`)](https://github.com/hadelrachid/analytics), [FlexTheme (`v2.8.15`)](https://github.com/hadelrachid/flextheme), etc.
 3. **The Themes Hub ([domain-system-themes](https://github.com/hadelrachid/domain-system-themes)):**  
-   The open themes marketplace and directory, allowing community creators to host themes in their own GitHub repositories, such as the official storefronts **[RachidD Store (`v1.0.24`)](https://github.com/hadelrachid/rachidd_store)** and **[DropStore Theme (`v1.0.2`)](https://github.com/hadelrachid/dropstore_theme)** (100% White-Label configurable via `Store Customizer`).
+   The open themes marketplace and directory, allowing community creators to host themes in their own GitHub repositories, such as the official storefronts **[RachidD Store (`v1.0.24`)](https://github.com/hadelrachid/rachidd_store)** and **[DropStore Theme (`v1.3.2`)](https://github.com/hadelrachid/dropstore_theme)** (100% White-Label configurable via `Store Customizer`, with 6 Light/Dark palettes, mobile drawer, card animations, and MultiLang).
 
 You pick what your project needs and install or update it with a single click inside the admin panel.
 
@@ -56,7 +58,7 @@ To picture how **Domain System** scales without turning into a fragile monolith,
 
 ## 🤝 I need your help: Join the project!
 
-Because I work on this by myself most days, I use AI tools as assistant auditors to comb through lines of code looking for things human eyes might miss after midnight. Today, the project has a suite of **1,200 automated tests in PHPUnit (7,946+ assertions)** running on 3-way parallel GitHub Actions CI and live production performance scored at **100/100/100/100 + 2/2 Mobile and 100 Desktop** on Google PageSpeed Insights.
+Because I work on this by myself most days, I use AI tools as assistant auditors to comb through lines of code looking for things human eyes might miss after midnight. Today, the project has a suite of **1,247 automated tests in PHPUnit (8,196+ assertions)** running on 3-way parallel GitHub Actions CI and live production performance scored at **100/100/100/100 + 2/2 Mobile and 100 Desktop** on Google PageSpeed Insights.
 
 Still, let's face facts: **nothing beats the intuition, street smarts, and hands-on experience of real human developers.**
 
@@ -94,7 +96,7 @@ If you appreciate lean software that respects server resources, your Pull Reques
 
 * **Language:** PHP 8.2 or higher.
 * **Database:** Runs out of the box with **SQLite** (zero installation needed) or connect to **MySQL/MariaDB**.
-* **Test Coverage:** **1,200 automated tests (7,946+ assertions)** covering Ring 0 Kernel, authentication, routing, SOLID contracts, blog, media GC, +18 Age Gate, refunds, and payment lifecycles.
+* **Test Coverage:** **1,247 automated tests (8,196+ assertions)** covering Ring 0 Kernel, authentication, routing, SOLID contracts, blog, media GC, +18 Age Gate, block manuals, dashboard widgets, anti-bot filtering, refunds, and payment lifecycles.
 * **Production Performance (PageSpeed Insights — 2026-12-08):** **100% Mobile** (100/100/100/100 + 2/2) / **100% Desktop**.
 * **Zero Heavy Framework Dependencies:** Standard PHP extensions only (`pdo`, `mbstring`, `zip`, `curl`, `openssl`).
 
