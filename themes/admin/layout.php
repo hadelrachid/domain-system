@@ -54,8 +54,8 @@
 
         /* SIDEBAR (GLASSMORPHISM / NEON) */
         #adminmenuback { 
-            width: 200px; 
-            background: rgba(22, 27, 34, 0.85); 
+            width: 228px; 
+            background: rgba(22, 27, 34, 0.9); 
             backdrop-filter: blur(10px);
             color: #fff; 
             height: 100%; 
@@ -66,13 +66,13 @@
             z-index: 100;
         }
 
-        #adminmenu { padding: 0; margin: 0; list-style: none; }
+        #adminmenu { padding: 6px 0 24px; margin: 0; list-style: none; }
         #adminmenu li a { 
-            display: flex; align-items: center; gap: 10px; 
-            padding: 12px 20px; 
+            display: flex; align-items: center; gap: 9px; 
+            padding: 9px 16px; 
             color: var(--text-muted); 
             text-decoration: none; 
-            font-size: 14px; 
+            font-size: 13px; 
             transition: all 0.2s ease-in-out; 
             border-left: 3px solid transparent;
         }
@@ -89,6 +89,51 @@
             text-shadow: 0 0 8px rgba(0, 210, 132, 0.4);
         }
 
+        #adminmenu li.ds-menu-group {
+            margin-top: 10px;
+            border-top: 1px solid rgba(48, 54, 61, 0.65);
+            padding-top: 6px;
+        }
+        #adminmenu button.ds-menu-group-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 6px 14px;
+            background: transparent;
+            border: none;
+            color: #7d8590;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+            cursor: pointer;
+            text-align: left;
+            transition: color 0.15s ease;
+        }
+        #adminmenu button.ds-menu-group-btn:hover {
+            color: #c9d1d9;
+        }
+        #adminmenu .ds-menu-group-chevron {
+            font-size: 10px;
+            opacity: 0.75;
+            transition: transform 0.2s ease;
+        }
+        #adminmenu li.ds-menu-group.group-closed .ds-menu-group-chevron {
+            transform: rotate(-90deg);
+        }
+        #adminmenu ul.ds-menu-group-items {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            background: transparent;
+            border-left: none;
+        }
+        #adminmenu li.ds-menu-group.group-closed > ul.ds-menu-group-items {
+            display: none;
+        }
+
         #adminmenu li.has-submenu > a {
             cursor: pointer;
             user-select: none;
@@ -103,16 +148,16 @@
         #adminmenu li.has-submenu.menu-closed > a::after {
             transform: rotate(-90deg);
         }
-        #adminmenu li ul {
+        #adminmenu li.has-submenu > ul {
             background: rgba(13, 17, 23, 0.9);
             border-left: 1px solid var(--border);
         }
 
         /* MAIN CONTENT AREA */
         #wpcontent { 
-            margin-left: 200px; 
+            margin-left: 228px; 
             padding: 40px; 
-            width: calc(100% - 200px); 
+            width: calc(100% - 228px); 
             box-sizing: border-box; 
             overflow-y: auto; 
         }
@@ -462,27 +507,43 @@
                 }
 
                 if (isset($this->dispatcher)) { 
-                    $menus = $this->dispatcher->applyFilters('admin.menu', [], $userRole);
-                    foreach ($menus as $menu) {
-                        $icon = $menu['icon'] ?? '';
-                        $hasSub = !empty($menu['submenu']) && is_array($menu['submenu']);
-                        $menuId = 'menu-' . preg_replace('/[^a-z0-9_-]/i', '', strtolower($menu['title'] ?? 'item'));
-                        
-                        if ($hasSub) {
-                            echo '<li class="has-submenu" data-menu-id="' . $menuId . '">';
-                            echo '<a href="javascript:void(0);" class="submenu-toggle" onclick="toggleAdminSubmenu(this, event);" role="button" aria-expanded="false">' . $icon . ' ' . htmlspecialchars($menu['title']) . '</a>';
-                            echo '<ul id="' . $menuId . '-sub" style="list-style: none; padding-left: 15px; margin: 0; display: none;">';
-                            foreach ($menu['submenu'] as $sub) {
-                                $subIcon = $sub['icon'] ?? '';
-                                $subUrl = htmlspecialchars(ltrim($sub['url'] ?? '#', '/'));
-                                echo '<li><a href="' . $subUrl . '" onclick="saveSubmenuClick(\'' . $menuId . '\');">' . $subIcon . ' ' . htmlspecialchars($sub['title']) . '</a></li>';
+                    $rawMenus = $this->dispatcher->applyFilters('admin.menu', [], $userRole);
+                    $groupedMenus = \DomainSystem\Core\Navigation\AdminMenuGrouper::group(is_array($rawMenus) ? $rawMenus : []);
+
+                    foreach ($groupedMenus as $groupKey => $groupData) {
+                        $safeGroupKey = htmlspecialchars($groupKey, ENT_QUOTES, 'UTF-8');
+                        $safeGroupLabel = htmlspecialchars($groupData['icon'] . ' ' . $groupData['label'], ENT_QUOTES, 'UTF-8');
+                        echo '<li class="ds-menu-group" data-group-key="' . $safeGroupKey . '">';
+                        echo '<button type="button" class="ds-menu-group-btn" onclick="toggleAdminMenuGroup(this)" aria-expanded="true">';
+                        echo '<span>' . $safeGroupLabel . '</span>';
+                        echo '<span class="ds-menu-group-chevron">▾</span>';
+                        echo '</button>';
+                        echo '<ul class="ds-menu-group-items">';
+
+                        foreach ($groupData['items'] as $menu) {
+                            $icon = $menu['icon'] ?? '';
+                            $hasSub = !empty($menu['submenu']) && is_array($menu['submenu']);
+                            $menuId = 'menu-' . preg_replace('/[^a-z0-9_-]/i', '', strtolower((string)($menu['title'] ?? 'item')));
+                            
+                            if ($hasSub) {
+                                echo '<li class="has-submenu" data-menu-id="' . htmlspecialchars($menuId, ENT_QUOTES, 'UTF-8') . '">';
+                                echo '<a href="javascript:void(0);" class="submenu-toggle" onclick="toggleAdminSubmenu(this, event);" role="button" aria-expanded="false">' . $icon . ' ' . htmlspecialchars((string)$menu['title']) . '</a>';
+                                echo '<ul id="' . htmlspecialchars($menuId, ENT_QUOTES, 'UTF-8') . '-sub" style="list-style: none; padding-left: 15px; margin: 0; display: none;">';
+                                foreach ($menu['submenu'] as $sub) {
+                                    $subIcon = $sub['icon'] ?? '';
+                                    $subUrl = htmlspecialchars(ltrim((string)($sub['url'] ?? '#'), '/'), ENT_QUOTES, 'UTF-8');
+                                    echo '<li><a href="' . $subUrl . '" onclick="saveSubmenuClick(\'' . htmlspecialchars($menuId, ENT_QUOTES, 'UTF-8') . '\');">' . $subIcon . ' ' . htmlspecialchars((string)$sub['title']) . '</a></li>';
+                                }
+                                echo '</ul>';
+                                echo '</li>';
+                            } else {
+                                $menuUrl = htmlspecialchars(ltrim((string)($menu['url'] ?? '#'), '/'), ENT_QUOTES, 'UTF-8');
+                                echo '<li><a href="' . $menuUrl . '">' . $icon . ' ' . htmlspecialchars((string)$menu['title']) . '</a></li>';
                             }
-                            echo '</ul>';
-                            echo '</li>';
-                        } else {
-                            $menuUrl = htmlspecialchars(ltrim($menu['url'] ?? '#', '/'));
-                            echo '<li><a href="' . $menuUrl . '">' . $icon . ' ' . htmlspecialchars($menu['title']) . '</a></li>';
                         }
+
+                        echo '</ul>';
+                        echo '</li>';
                     } 
                 }
 
@@ -504,6 +565,18 @@
     </div>
     
     <script>
+        function toggleAdminMenuGroup(btn) {
+            const groupLi = btn.closest(".ds-menu-group");
+            if (!groupLi) return;
+            const key = groupLi.getAttribute("data-group-key") || "default";
+            const willClose = !groupLi.classList.contains("group-closed");
+            groupLi.classList.toggle("group-closed", willClose);
+            btn.setAttribute("aria-expanded", willClose ? "false" : "true");
+            try {
+                localStorage.setItem("adminMenuGroup_" + key, willClose ? "closed" : "open");
+            } catch (_) {}
+        }
+
         function toggleAdminSubmenu(el, event) {
             if (event) {
                 event.preventDefault();
@@ -534,6 +607,18 @@
         }
 
         document.addEventListener("DOMContentLoaded", function() {
+            // 0. Aplica estado persistido dos grupos da sidebar
+            document.querySelectorAll(".ds-menu-group").forEach(function(groupLi) {
+                const key = groupLi.getAttribute("data-group-key") || "default";
+                const btn = groupLi.querySelector(".ds-menu-group-btn");
+                try {
+                    if (localStorage.getItem("adminMenuGroup_" + key) === "closed") {
+                        groupLi.classList.add("group-closed");
+                        if (btn) btn.setAttribute("aria-expanded", "false");
+                    }
+                } catch (_) {}
+            });
+
             // 1. Aplica o estado persistido no localStorage (open/closed) para cada submenu
             document.querySelectorAll(".has-submenu").forEach(function(li) {
                 const menuId = li.getAttribute("data-menu-id") || "menu-default";
@@ -562,8 +647,14 @@
                     
                     if (linkPath === currentPath) {
                         link.parentElement.classList.add("current");
+                        const parentGroup = link.closest(".ds-menu-group");
+                        if (parentGroup) {
+                            parentGroup.classList.remove("group-closed");
+                            const gBtn = parentGroup.querySelector(".ds-menu-group-btn");
+                            if (gBtn) gBtn.setAttribute("aria-expanded", "true");
+                        }
                         const parentUl = link.parentElement.closest("ul");
-                        if (parentUl && parentUl.id !== "adminmenu") {
+                        if (parentUl && parentUl.id !== "adminmenu" && !parentUl.classList.contains("ds-menu-group-items")) {
                             parentUl.style.display = "block";
                             const parentLi = parentUl.closest(".has-submenu");
                             if (parentLi) {
