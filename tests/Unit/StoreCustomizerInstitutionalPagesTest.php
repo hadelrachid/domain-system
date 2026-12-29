@@ -183,4 +183,33 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
         $this->assertStringNotContainsString('onclick=', $safeHtml);
         $this->assertStringNotContainsString('javascript:', $safeHtml);
     }
+
+    public function testDynamicSocialNetworkRowsParseCleanlyAndRenderSvgIconsInFooter(): void
+    {
+        $dto = \DomainSystem\Plugins\store_customizer\DTO\StoreBrandConfigDto::fromArray([
+            'store_name'     => 'Loja Social',
+            'social_network' => ['youtube', 'instagram', 'x', 'invalid_net'],
+            'social_url'     => [
+                'https://youtube.com/@lojasocial',
+                'https://instagram.com/lojasocial',
+                'https://x.com/lojasocial',
+                'javascript:alert(1)',
+            ],
+        ]);
+
+        $this->assertSame([
+            'youtube'   => 'https://youtube.com/@lojasocial',
+            'instagram' => 'https://instagram.com/lojasocial',
+            'x'         => 'https://x.com/lojasocial',
+        ], $dto->socialLinks);
+
+        $layoutData = ['brand' => $dto->toArray()];
+        ob_start();
+        require DOMAIN_SYSTEM_ROOT . '/src/Plugins/flextheme/themes/dropstore_theme/partials/footer.php';
+        $footerHtml = (string)ob_get_clean();
+
+        $this->assertStringContainsString('ds-social-youtube', $footerHtml);
+        $this->assertStringContainsString('ds-social-instagram', $footerHtml);
+        $this->assertStringContainsString('<svg viewBox="0 0 24 24"', $footerHtml);
+    }
 }
