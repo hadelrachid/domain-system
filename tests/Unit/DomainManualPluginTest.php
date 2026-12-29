@@ -22,7 +22,11 @@ final class DomainManualPluginTest extends TestCase
         $pdo = new PDO('sqlite::memory:');
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-        $repo = new \DomainSystem\Plugins\domain_manual\Repositories\PdoManualRepository($pdo);
+        // Valida compatibilidade direta com DatabaseConnectionInterface (core.db em produção)
+        $dbConn = $this->createMock(\DomainSystem\Core\Contracts\DatabaseConnectionInterface::class);
+        $dbConn->method('getPdo')->willReturn($pdo);
+
+        $repo = new \DomainSystem\Plugins\domain_manual\Repositories\PdoManualRepository($dbConn);
         $repo->seedDefaultsIfEmpty();
 
         $all = $repo->findAll();
