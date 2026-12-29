@@ -154,7 +154,7 @@ if ($currentState !== null && isset($currentState->context['preflight']['checks'
                 </span>
             </div>
 
-            <div style="margin-bottom: 14px; font-size: 12px; color: #94a3b8;">
+            <div style="margin-bottom: 16px; font-size: 12px; color: #94a3b8;">
                 Pacote: <code><?= htmlspecialchars($release->assetName, ENT_QUOTES, 'UTF-8') ?></code>
                 • SHA-256:
                 <?php if ($release->sha256 === str_repeat('0', 64)): ?>
@@ -164,11 +164,8 @@ if ($currentState !== null && isset($currentState->context['preflight']['checks'
                 <?php endif; ?>
             </div>
 
-            <h3 style="font-size: 14px; color: #cbd5e1; margin-bottom: 8px;">Notas de Lançamento (Changelog):</h3>
-            <pre style="background: #090d16; color: #e2e8f0; padding: 16px; border-radius: 6px; border: 1px solid #1e293b; white-space: pre-wrap; word-wrap: break-word; font-size: 13px; line-height: 1.5; margin: 0 0 18px 0;"><?= htmlspecialchars($release->changelog !== '' ? $release->changelog : 'Sem notas de lançamento informadas.', ENT_QUOTES, 'UTF-8') ?></pre>
-
             <?php if ($check_result->status === UpdateStatus::Available): ?>
-                <div style="background: #131c31; border: 1px solid #1e293b; border-radius: 8px; padding: 16px;">
+                <div style="background: #131c31; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
                     <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #38bdf8;">O que será feito durante a atualização:</h4>
                     <ol style="margin: 0 0 14px 0; padding-left: 20px; font-size: 13px; color: #cbd5e1; line-height: 1.6;">
                         <li>Download do pacote oficial e verificação criptográfica SHA-256 + manifesto.</li>
@@ -197,6 +194,42 @@ if ($currentState !== null && isset($currentState->context['preflight']['checks'
                     </button>
                 </div>
             <?php endif; ?>
+
+            <?php
+            $changelogHtml = \DomainSystem\SystemApps\SystemUpdater\Services\ChangelogMarkdownRenderer::render((string)$release->changelog);
+            ?>
+            <style>
+                .ds-cl-details { background: #090d16; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; }
+                .ds-cl-summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; cursor: pointer; background: rgba(30, 41, 59, 0.45); color: #e2e8f0; font-size: 13.5px; font-weight: 700; user-select: none; transition: background .15s; }
+                .ds-cl-summary::-webkit-details-marker { display: none; }
+                .ds-cl-summary:hover { background: rgba(30, 41, 59, 0.75); }
+                .ds-cl-chevron { font-size: 11px; color: #38bdf8; transition: transform .2s ease; }
+                .ds-cl-details[open] .ds-cl-chevron { transform: rotate(180deg); }
+                .ds-cl-scroll { max-height: 320px; overflow-y: auto; padding: 16px 20px; border-top: 1px solid #1e293b; font-size: 13.5px; line-height: 1.68; color: #cbd5e1; }
+                .ds-cl-scroll::-webkit-scrollbar { width: 7px; }
+                .ds-cl-scroll::-webkit-scrollbar-track { background: #090d16; }
+                .ds-cl-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+                .ds-cl-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+                .ds-cl-h2, .ds-cl-h3 { color: #f8fafc !important; margin: 16px 0 8px; font-size: 15.5px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px; }
+                .ds-cl-h2:first-child, .ds-cl-h3:first-child { margin-top: 0; }
+                .ds-cl-h4 { color: #38bdf8 !important; margin: 14px 0 6px; font-size: 13.5px; }
+                .ds-cl-p { margin: 0 0 10px; color: #cbd5e1 !important; }
+                .ds-cl-ul, .ds-cl-ol { margin: 0 0 12px; padding-left: 20px; }
+                .ds-cl-ul li, .ds-cl-ol li { margin-bottom: 6px; color: #cbd5e1; }
+                .ds-cl-code { background: rgba(56, 189, 248, 0.1) !important; color: #7dd3fc !important; border: 1px solid rgba(56, 189, 248, 0.22) !important; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+                .ds-cl-link { color: #38bdf8; text-decoration: underline; }
+                .ds-cl-hr { border: 0; border-top: 1px solid rgba(255,255,255,0.09); margin: 16px 0; }
+                .ds-cl-empty { color: #94a3b8 !important; font-style: italic; margin: 0; }
+            </style>
+            <details class="ds-cl-details">
+                <summary class="ds-cl-summary">
+                    <span>📋 Notas de Lançamento (Changelog) — clique para ler</span>
+                    <span class="ds-cl-chevron">▼</span>
+                </summary>
+                <div class="ds-cl-scroll">
+                    <?= $changelogHtml ?>
+                </div>
+            </details>
         </div>
     <?php endif; ?>
 
