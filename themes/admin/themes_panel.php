@@ -145,7 +145,7 @@
                                 <?php endif; ?>
                             <?php endif; ?>
 
-                            <?php if (!$isActive && !$t['is_core'] && !$t['is_bundled']): ?>
+                            <?php if (!$isActive && !$t['is_core'] && !in_array($t['folder'], ['admin', 'manager', 'subscriber', 'user', 'default'], true)): ?>
                                 <form id="form-theme-delete-<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>" method="POST" action="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/admin/themes/delete" style="margin: 0;">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="theme_folder" value="<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>">

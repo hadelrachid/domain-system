@@ -54,4 +54,37 @@ final class AdminThemeBannerTest extends TestCase
         $this->assertSame('image/png', $resp->getHeader('Content-Type'));
         $this->assertNotEmpty($resp->getContent());
     }
+
+    public function testDeleteThemeBlocksActiveLiveThemeAndVitalCoreThemes(): void
+    {
+        $activator = $this->createMock(\DomainSystem\Core\Contracts\ThemeActivatorInterface::class);
+        $activator->method('getActiveTheme')->willReturn('rachidd_store');
+
+        $flashes = [];
+        $session = $this->createMock(SessionManagerInterface::class);
+        $session->method('setFlash')->willReturnCallback(function (string $type, string $msg) use (&$flashes): void {
+            $flashes[] = [$type, $msg];
+        });
+
+        $ctrl = new AdminController(
+            manager: $this->createMock(PluginManager::class),
+            theme: $this->createMock(ThemeManagerInterface::class),
+            shortcodes: new ShortcodeManager(),
+            dispatcher: $this->createMock(EventDispatcherInterface::class),
+            session: $session,
+            themeActivator: $activator
+        );
+
+        // 1. Não pode excluir tema ativo no ar
+        $respActive = $ctrl->deleteTheme(new Request([], ['theme_folder' => 'rachidd_store']));
+        $this->assertSame(302, $respActive->getStatusCode());
+        $this->assertSame('error', $flashes[0][0]);
+        $this->assertStringContainsString('ativo no ar', $flashes[0][1]);
+
+        // 2. Não pode excluir tema vital do sistema
+        $respVital = $ctrl->deleteTheme(new Request([], ['theme_folder' => 'default']));
+        $this->assertSame(302, $respVital->getStatusCode());
+        $this->assertSame('error', $flashes[1][0]);
+        $this->assertStringContainsString('vitais', $flashes[1][1]);
+    }
 }

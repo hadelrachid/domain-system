@@ -66,3 +66,20 @@ Tornar a aba **Pessoas Reais** da *Trilha de Interações Recentes* muito mais f
 - [ ] **Detecção de Rajada Distribuída:** sinalizar acessos em rajada a múltiplos produtos em poucos segundos sem sessão/cookie ou vindos de proxies fora do idioma da loja.
 - [ ] **Exclusão do IP do Administrador:** opção para ignorar automaticamente o próprio IP/sessão logada de `admin` nos relatórios de leads/visitantes.
 
+---
+
+## 5. Expansão Futura — Conector Shopee Affiliate Open API (Brasil)
+
+- [ ] Criar plugin/conector oficial usando a **Shopee Affiliate Open API (GraphQL + SHA-256, gratuita)** com `AppId` e `Secret` criptografados (AES-256-GCM).
+- [ ] Busca de produtos em alta em R$, comissões, avaliações e geração automática de links curtos de afiliado.
+- [ ] Integração direta com Cards de Oferta do `DomainBlog` (artigos de review convertendo na Shopee) e vitrine de ofertas.
+
+---
+
+## 6. Exclusão de Temas Inativos no Gerenciador (`/admin/themes`)
+
+- [x] Exibir o botão **Excluir** em [themes_panel.php](file:///d:/xampp/htdocs/domain-system/themes/admin/themes_panel.php) para qualquer tema **inativo** (inclusive temas empacotados em `src/Plugins/flextheme/themes/`), mantendo bloqueio apenas para o **tema ativo no ar** e temas internos vitais (`admin`, `manager`, `subscriber`, `user`, `default`).
+- [x] Atualizar `AdminController::deleteTheme()` para validar no servidor se o tema é o ativo no ar (`$this->themeActivator->getActiveTheme()`) e suportar exclusão tanto em `/themes/<slug>` quanto em `src/Plugins/*/themes/<slug>`.
+
+
+

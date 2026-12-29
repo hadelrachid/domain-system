@@ -706,22 +706,44 @@ class AdminController
             return \DomainSystem\Core\Http\Response::redirect(\BASE_URL . "/admin/themes");
         }
         
-        if (empty($folder) || in_array($folder, ['admin', 'manager', 'subscriber', 'user', 'default'])) {
+        if (empty($folder) || in_array($folder, ['admin', 'manager', 'subscriber', 'user', 'default'], true)) {
             $this->session->setFlash('error', '❌ Não é permitido excluir temas core vitais do sistema.');
-            return \DomainSystem\Core\Http\Response::redirect(\BASE_URL . "/admin/themes");
+            return \DomainSystem\Core\Http\Response::redirect((defined('BASE_URL') ? BASE_URL : '') . "/admin/themes");
         }
-        
+
+        $activeTheme = $this->themeActivator->getActiveTheme();
+        if ($activeTheme !== '' && $folder === $activeTheme) {
+            $this->session->setFlash('error', '❌ Não é permitido excluir o tema que está ativo no ar. Ative outro tema antes de excluir este.');
+            return \DomainSystem\Core\Http\Response::redirect((defined('BASE_URL') ? BASE_URL : '') . "/admin/themes");
+        }
+
         $basePath = dirname(__DIR__, 4);
-        $themeDir = $basePath . '/themes/' . $folder;
-        
-        if (is_dir($themeDir)) {
-            $this->deleteDirectory($themeDir);
+        $candidateDirs = [$basePath . '/themes/' . $folder];
+        $pluginsPath = $basePath . '/src/Plugins';
+        if (is_dir($pluginsPath)) {
+            foreach (glob($pluginsPath . '/*/themes/' . $folder, GLOB_ONLYDIR) ?: [] as $bundledDir) {
+                $candidateDirs[] = $bundledDir;
+            }
+        }
+
+        $deletedCount = 0;
+        foreach ($candidateDirs as $themeDir) {
+            $realBase = realpath($basePath);
+            $realDir = realpath($themeDir);
+            if ($realBase !== false && $realDir !== false && str_starts_with($realDir, $realBase . DIRECTORY_SEPARATOR) && is_dir($realDir)) {
+                if ($this->deleteDirectory($realDir)) {
+                    $deletedCount++;
+                }
+            }
+        }
+
+        if ($deletedCount > 0) {
             $this->session->setFlash('success', '✅ Tema excluído com segurança e apagado do disco.');
         } else {
             $this->session->setFlash('error', 'Tema não encontrado.');
         }
-        
-        return \DomainSystem\Core\Http\Response::redirect(\BASE_URL . "/admin/themes");
+
+        return \DomainSystem\Core\Http\Response::redirect((defined('BASE_URL') ? BASE_URL : '') . "/admin/themes");
     }
 
     private function deleteDirectory(string $dir): bool

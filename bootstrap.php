@@ -106,7 +106,7 @@ use DomainSystem\Core\Events\EventDispatcher;
  */
 define('DOMAIN_SYSTEM_ROOT', __DIR__);
 
-define('DS_VERSION', '2.9.22');
+define('DS_VERSION', '2.9.23');
 define('DS_OS_VERSION', '2.9');
 
 // ═══════════════════════════════════════════════════════════════════════════
