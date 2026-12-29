@@ -244,4 +244,21 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
         $this->assertStringContainsString('ds-social-instagram', $footerHtml);
         $this->assertStringContainsString('<svg viewBox="0 0 24 24"', $footerHtml);
     }
+
+    public function testManualModuleIsAutoDiscoveredByPluginManualScanner(): void
+    {
+        $scanner = new \DomainSystem\Core\Manual\PluginManualScanner(DOMAIN_SYSTEM_ROOT);
+        $modules = $scanner->discover();
+
+        $this->assertArrayHasKey('store_customizer', $modules);
+        $module = $modules['store_customizer'];
+
+        $this->assertSame('/admin/store-customizer', $module->getAdminUrl());
+        $this->assertCount(6, $module->getChecklistItems());
+
+        $html = $module->renderContent('/domain-system');
+        $this->assertStringContainsString('/domain-system/admin/store-customizer', $html);
+        $this->assertStringContainsString('Store Customizer', $html);
+        $this->assertStringContainsString('DOMDocument', $html);
+    }
 }
