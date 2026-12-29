@@ -134,15 +134,31 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
         }
     }
 
+    private function resolveDropstoreThemeDir(): ?string
+    {
+        foreach ([
+            DOMAIN_SYSTEM_ROOT . '/themes/dropstore_theme',
+            DOMAIN_SYSTEM_ROOT . '/src/Plugins/flextheme/themes/dropstore_theme',
+        ] as $dir) {
+            if (is_dir($dir)) {
+                return $dir;
+            }
+        }
+        return null;
+    }
+
     public function testDropstoreMainLayoutRendersCleanlyWithRealSeoManager(): void
     {
         if (!class_exists(\DomainSystem\Plugins\seo\Services\SeoManager::class)) {
             $this->markTestSkipped('Plugin seo ausente no ambiente core-isolated.');
         }
 
-        $layoutPath = DOMAIN_SYSTEM_ROOT . '/src/Plugins/flextheme/themes/dropstore_theme/layouts/main.php';
-        $this->assertFileExists($layoutPath);
+        $themeDir = $this->resolveDropstoreThemeDir();
+        if ($themeDir === null || !is_file($themeDir . '/layouts/main.php')) {
+            $this->markTestSkipped('Tema dropstore_theme ausente neste ambiente.');
+        }
 
+        $layoutPath = $themeDir . '/layouts/main.php';
         $seo = new \DomainSystem\Plugins\seo\Services\SeoManager();
         $content = '<section><h1>Conteúdo Teste</h1></section>';
         $layoutData = [
@@ -154,8 +170,13 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
         ];
 
         ob_start();
-        require $layoutPath;
-        $html = (string)ob_get_clean();
+        try {
+            require $layoutPath;
+            $html = (string)ob_get_clean();
+        } catch (\Throwable $e) {
+            ob_end_clean();
+            throw $e;
+        }
 
         $this->assertStringContainsString('<!DOCTYPE html>', $html);
         $this->assertStringContainsString('Loja Teste Layout', $html);
@@ -176,11 +197,12 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
         $this->assertStringContainsString('**não vira negrito**', $plainHtml);
         $this->assertStringNotContainsString('<script>', $plainHtml);
 
-        $dirtyHtml = '<h2>Olá</h2><p onclick="alert(1)">Seguro</p><script>evil()</script><a href="javascript:alert(1)">X</a>';
+        $dirtyHtml = '<h2>Olá</h2><p onclick="alert(1)" style="position:fixed">Seguro</p><script>evil()</script><a/onclick="alert(2)" href=javascript:alert(1)>X</a>';
         $safeHtml = \DomainSystem\Plugins\store_customizer\Services\InstitutionalContentRenderer::render($dirtyHtml, 'html');
         $this->assertStringContainsString('<h2>Olá</h2>', $safeHtml);
         $this->assertStringNotContainsString('<script>', $safeHtml);
         $this->assertStringNotContainsString('onclick=', $safeHtml);
+        $this->assertStringNotContainsString('style=', $safeHtml);
         $this->assertStringNotContainsString('javascript:', $safeHtml);
     }
 
@@ -203,10 +225,20 @@ final class StoreCustomizerInstitutionalPagesTest extends TestCase
             'x'         => 'https://x.com/lojasocial',
         ], $dto->socialLinks);
 
+        $themeDir = $this->resolveDropstoreThemeDir();
+        if ($themeDir === null || !is_file($themeDir . '/partials/footer.php')) {
+            $this->markTestSkipped('Tema dropstore_theme ausente neste ambiente.');
+        }
+
         $layoutData = ['brand' => $dto->toArray()];
         ob_start();
-        require DOMAIN_SYSTEM_ROOT . '/src/Plugins/flextheme/themes/dropstore_theme/partials/footer.php';
-        $footerHtml = (string)ob_get_clean();
+        try {
+            require $themeDir . '/partials/footer.php';
+            $footerHtml = (string)ob_get_clean();
+        } catch (\Throwable $e) {
+            ob_end_clean();
+            throw $e;
+        }
 
         $this->assertStringContainsString('ds-social-youtube', $footerHtml);
         $this->assertStringContainsString('ds-social-instagram', $footerHtml);

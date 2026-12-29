@@ -341,6 +341,8 @@ class AdminController
         
         $themes = [];
         $seenFolders = [];
+        $configPath = $basePath . '/config/plugins.json';
+        $activeStates = file_exists($configPath) ? (json_decode((string) file_get_contents($configPath), true) ?? []) : [];
 
         // 1. Temas do diretório raiz /themes
         if (is_dir($themesPath)) {
@@ -357,14 +359,16 @@ class AdminController
                 $isCore = in_array($folder, ['admin', 'manager', 'subscriber', 'user'], true);
                 
                 if (file_exists($jsonPath)) {
-                    $meta = json_decode(file_get_contents($jsonPath), true);
+                    $meta = json_decode((string) file_get_contents($jsonPath), true);
                     $name = $meta['name'] ?? $name;
                     $description = $meta['description'] ?? '';
                     $version = $meta['version'] ?? '1.0.0';
                     $author = $meta['author'] ?? '';
                     $screenshot = $meta['screenshot'] ?? '';
                     $rawSettingsUrl = trim((string)($meta['settings_url'] ?? ''));
-                    $settingsUrl = (str_starts_with($rawSettingsUrl, '/admin/') && preg_match('/^\/admin\/[a-zA-Z0-9_\/-]+$/', $rawSettingsUrl) === 1) ? $rawSettingsUrl : '';
+                    $settingsPlugin = trim((string)($meta['settings_plugin'] ?? ''));
+                    $settingsPluginActive = ($settingsPlugin === '' || (($activeStates[$settingsPlugin] ?? false) === true));
+                    $settingsUrl = ($settingsPluginActive && str_starts_with($rawSettingsUrl, '/admin/') && preg_match('/^\/admin\/[a-zA-Z0-9_\/-]+$/', $rawSettingsUrl) === 1) ? $rawSettingsUrl : '';
                 } else {
                     $settingsUrl = '';
                 }
@@ -398,8 +402,6 @@ class AdminController
         
         // 2. Temas empacotados dentro de Plugins Ativos (Bundled Themes, ex: flextheme)
         $pluginsPath = $basePath . '/src/Plugins';
-        $configPath = $basePath . '/config/plugins.json';
-        $activeStates = file_exists($configPath) ? (json_decode(file_get_contents($configPath), true) ?? []) : [];
 
         if (is_dir($pluginsPath)) {
             foreach (glob($pluginsPath . '/*', GLOB_ONLYDIR) as $pluginDir) {
@@ -424,14 +426,16 @@ class AdminController
                             $settingsUrl = '';
                             
                             if (file_exists($jsonPath)) {
-                                $meta = json_decode(file_get_contents($jsonPath), true);
+                                $meta = json_decode((string) file_get_contents($jsonPath), true);
                                 $name = $meta['name'] ?? $name;
                                 $description = $meta['description'] ?? $description;
                                 $version = $meta['version'] ?? '1.0.0';
                                 $author = $meta['author'] ?? '';
                                 $screenshot = $meta['screenshot'] ?? '';
                                 $rawSettingsUrl = trim((string)($meta['settings_url'] ?? ''));
-                                $settingsUrl = (str_starts_with($rawSettingsUrl, '/admin/') && preg_match('/^\/admin\/[a-zA-Z0-9_\/-]+$/', $rawSettingsUrl) === 1) ? $rawSettingsUrl : '';
+                                $settingsPlugin = trim((string)($meta['settings_plugin'] ?? ''));
+                                $settingsPluginActive = ($settingsPlugin === '' || (($activeStates[$settingsPlugin] ?? false) === true));
+                                $settingsUrl = ($settingsPluginActive && str_starts_with($rawSettingsUrl, '/admin/') && preg_match('/^\/admin\/[a-zA-Z0-9_\/-]+$/', $rawSettingsUrl) === 1) ? $rawSettingsUrl : '';
                             }
                             
                             $baseUrl = defined('BASE_URL') ? BASE_URL : '';

@@ -54,8 +54,12 @@
                         <span style="position: absolute; top: 12px; right: 12px; background: #00a32a; color: #fff; font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); z-index: 2;">✓ Ativo</span>
                     <?php endif; ?>
 
-                    <?php if (!empty($t['screenshot'])): ?>
-                        <div style="width: 100%; height: 150px; background: url('<?= $baseUrl ?>/themes/<?= htmlspecialchars($t['folder']) ?>/<?= htmlspecialchars($t['screenshot']) ?>') center/cover; border-radius: 4px; margin-bottom: 15px; border: 1px solid var(--border);"></div>
+                    <?php
+                    $rawShot = trim((string)($t['screenshot'] ?? ''));
+                    $safeShot = ($rawShot !== '' && !str_contains($rawShot, '..') && preg_match('/^[a-zA-Z0-9._\/-]+$/', $rawShot) === 1) ? $rawShot : '';
+                    ?>
+                    <?php if ($safeShot !== ''): ?>
+                        <div style="width: 100%; height: 150px; background: url('<?= htmlspecialchars($baseUrl . '/themes/' . $t['folder'] . '/' . $safeShot, ENT_QUOTES, 'UTF-8') ?>') center/cover; border-radius: 4px; margin-bottom: 15px; border: 1px solid var(--border);"></div>
                     <?php else: ?>
                         <div style="width: 100%; height: 150px; background: var(--bg-deep); border-radius: 4px; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; border: 1px solid var(--border);">
                             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -121,10 +125,10 @@
 
                             <?php if (!$t['is_core']): ?>
                                 <?php if (!empty($t['has_update'])): ?>
-                                <form id="form-theme-update-<?= htmlspecialchars($t['folder']) ?>" method="POST" action="<?= $baseUrl ?>/admin/themes/update-remote" style="margin:0;">
-                                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?? '' ?>">
-                                    <input type="hidden" name="theme_folder" value="<?= htmlspecialchars($t['folder']) ?>">
-                                    <button type="button" onclick="confirmThemeAction('update', 'form-theme-update-<?= htmlspecialchars($t['folder']) ?>', '<?= htmlspecialchars($t['name'], ENT_QUOTES) ?>', '<?= htmlspecialchars($t['remote_version'], ENT_QUOTES) ?>')" class="btn" style="background: #2271b1; color: #fff; border-color: #2271b1; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 11px; padding: 5px 8px; white-space: nowrap;" title="Atualizar tema para a versão mais recente">
+                                <form id="form-theme-update-<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>" method="POST" action="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/admin/themes/update-remote" style="margin:0;">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="theme_folder" value="<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <button type="button" data-action="update" data-form-id="form-theme-update-<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars($t['name'], ENT_QUOTES, 'UTF-8') ?>" data-version="<?= htmlspecialchars((string)$t['remote_version'], ENT_QUOTES, 'UTF-8') ?>" onclick="confirmThemeActionBtn(this)" class="btn" style="background: #2271b1; color: #fff; border-color: #2271b1; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 11px; padding: 5px 8px; white-space: nowrap;" title="Atualizar tema para a versão mais recente">
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                                         Atualizar v<?= htmlspecialchars($t['remote_version']) ?>
                                     </button>
@@ -138,10 +142,10 @@
                             <?php endif; ?>
 
                             <?php if (!$isActive && !$t['is_core'] && !$t['is_bundled']): ?>
-                                <form id="form-theme-delete-<?= htmlspecialchars($t['folder']) ?>" method="POST" action="<?= $baseUrl ?>/admin/themes/delete" style="margin: 0;">
-                                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?? '' ?>">
-                                    <input type="hidden" name="theme_folder" value="<?= htmlspecialchars($t['folder']) ?>">
-                                    <button type="button" onclick="confirmThemeAction('delete', 'form-theme-delete-<?= htmlspecialchars($t['folder']) ?>', '<?= htmlspecialchars($t['name'], ENT_QUOTES) ?>')" class="btn btn-deactivate" style="padding: 5px 8px !important; font-size: 11px !important;" title="Excluir tema">Excluir</button>
+                                <form id="form-theme-delete-<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>" method="POST" action="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/admin/themes/delete" style="margin: 0;">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="theme_folder" value="<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <button type="button" data-action="delete" data-form-id="form-theme-delete-<?= htmlspecialchars($t['folder'], ENT_QUOTES, 'UTF-8') ?>" data-name="<?= htmlspecialchars($t['name'], ENT_QUOTES, 'UTF-8') ?>" onclick="confirmThemeActionBtn(this)" class="btn btn-deactivate" style="padding: 5px 8px !important; font-size: 11px !important;" title="Excluir tema">Excluir</button>
                                 </form>
                             <?php endif; ?>
                         </div>
@@ -199,6 +203,10 @@
 </div>
 
 <script>
+function confirmThemeActionBtn(btn) {
+    if (!btn || !btn.dataset) return;
+    confirmThemeAction(btn.dataset.action || '', btn.dataset.formId || '', btn.dataset.name || '', btn.dataset.version || '');
+}
 function confirmThemeAction(action, formId, name, version) {
     const form = document.getElementById(formId);
     if (!form) return;
