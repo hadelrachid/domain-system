@@ -45,7 +45,7 @@ Evoluir o **Dashboard Principal (`/admin`)** para que cada plugin ativo possa pl
 Criar e revisar cada tutorial no editor visual em blocos (`/admin/manuals`) com textos claros, prints de tela, checklist e espaço para vídeo do YouTube — e ao final gerar o pacote oficial via **⬇ Exportar JSON**:
 
 - [x] **Dia 1:** `store_customizer` *(manual base criado + v1.3.2)*
-- [ ] **Dia 2:** `domain_mail` (SMTP Hostinger/Gmail/Brevo + teste real + integração)
+- [x] **Dia 2:** `domain_mail` *(manual oficial adicionado no `DomainManual v1.0.2` com sync não-destrutivo)*
 - [ ] **Dia 3:** `domain_drop` (OAuth AliExpress, mineração, Fila de Supervisão, preços, despacho, rastreio e Sentinela)
 - [ ] **Dia 4:** `domain_blog` (Editor em blocos, Markdown, cards de oferta, vídeo, Schema.org e SEO)
 - [ ] **Dia 5:** `commerce` (Mercado Pago Pix/Cartão, PayPal, Stripe, webhooks e reconciliação)

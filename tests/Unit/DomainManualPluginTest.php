@@ -30,16 +30,17 @@ final class DomainManualPluginTest extends TestCase
         $repo->seedDefaultsIfEmpty();
 
         $all = $repo->findAll();
-        $this->assertGreaterThanOrEqual(2, count($all));
+        $this->assertGreaterThanOrEqual(3, count($all));
         $this->assertNotNull($repo->findBySlug('primeiros-passos'));
         $this->assertNotNull($repo->findByPluginSlug('store_customizer'));
+        $this->assertNotNull($repo->findByPluginSlug('domain_mail'));
 
-        // Save new article with YouTube + Markdown + Checklist blocks
+        // Save customized article (and verify syncMissingOfficialManuals never overwrites user edits)
         $dto = \DomainSystem\Plugins\domain_manual\DTO\ManualArticleDto::fromRow([
             'slug'        => 'domain_mail',
             'plugin_slug' => 'domain_mail',
             'category'    => 'plugin',
-            'title'       => 'DomainMail — SMTP Autenticado',
+            'title'       => 'DomainMail — SMTP Customizado pelo Admin',
             'subtitle'    => 'Configure Hostinger, Gmail ou Brevo.',
             'icon'        => '📧',
             'admin_url'   => '/admin/mail',
@@ -55,6 +56,12 @@ final class DomainManualPluginTest extends TestCase
         $saved = $repo->save($dto);
         $this->assertSame('domain_mail', $saved->slug);
         $this->assertCount(3, $saved->blocks);
+
+        // Re-running seedDefaultsIfEmpty must NOT overwrite the admin's edited title
+        $repo->seedDefaultsIfEmpty();
+        $afterSync = $repo->findBySlug('domain_mail');
+        $this->assertNotNull($afterSync);
+        $this->assertSame('DomainMail — SMTP Customizado pelo Admin', $afterSync->title);
 
         // Export & re-import into a fresh database
         $exported = $repo->exportAll();
