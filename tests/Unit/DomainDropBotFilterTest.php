@@ -29,6 +29,15 @@ final class DomainDropBotFilterTest extends TestCase
         $this->assertTrue($detector::isBot($normalUa, '40.77.167.25'));
         $this->assertTrue($detector::isBot($normalUa, '17.241.75.10'));
         $this->assertTrue($detector::isBot($normalUa, '2a03:2880:f10c::face:b00c'));
+        // Datacenters de nuvem (Tencent Cloud, IBM, Alibaba, Huawei) — casos reais da tela
+        $this->assertTrue($detector::isBot($normalUa, '129.226.204.33'));
+        $this->assertTrue($detector::isBot($normalUa, '43.153.53.60'));
+        $this->assertTrue($detector::isBot($normalUa, '43.153.109.182'));
+        $this->assertTrue($detector::isBot($normalUa, '9.129.49.5'));
+        $this->assertTrue($detector::isBot('', '43.153.53.60'));
+        $this->assertTrue($detector::isBot('', '129.226.204.33'));
+        $this->assertTrue($detector::isBot($normalUa, '47.88.12.34'));
+        $this->assertTrue($detector::isBot($normalUa, '114.119.130.10'));
         // Clientes HTTP
         $this->assertTrue($detector::isBot('python-requests/2.31.0', '177.115.55.98'));
         $this->assertTrue($detector::isBot('curl/8.5.0', '177.115.55.98'));
