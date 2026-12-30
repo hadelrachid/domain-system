@@ -200,5 +200,64 @@ final class DomainDropBotFilterTest extends TestCase
         $resp = $front->singleProduct(new \DomainSystem\Core\Http\Request(), 'produto-cliente-logado');
         $this->assertSame(200, $resp->getStatusCode());
         $this->assertStringContainsString('server_tracked: true', $resp->getContent());
+        $this->assertStringNotContainsString('setTimeout(sendHumanViewBeacon', $resp->getContent());
+        $this->assertStringContainsString('ev.isTrusted === false', $resp->getContent());
+    }
+
+    public function testIpGeoLookupServiceResolvesBatchFormatsFlagsAndUsesDiskCache(): void
+    {
+        $tmpCache = sys_get_temp_dir() . '/ds_ip_geo_test_' . uniqid() . '.json';
+        $remoteCalls = 0;
+
+        $svc = new \DomainSystem\Plugins\domain_drop\Services\IpGeoLookupService(
+            cacheFile: $tmpCache,
+            batchFetcher: static function (array $ips) use (&$remoteCalls): array {
+                $remoteCalls++;
+                return [
+                    [
+                        'status'      => 'success',
+                        'query'       => '187.49.219.70',
+                        'country'     => 'Brazil',
+                        'countryCode' => 'BR',
+                        'region'      => 'SP',
+                        'city'        => 'Ribeirão Preto',
+                        'isp'         => 'AR TELECOM',
+                        'mobile'      => false,
+                        'proxy'       => false,
+                        'hosting'     => false,
+                    ],
+                    [
+                        'status'      => 'success',
+                        'query'       => '109.236.41.71',
+                        'country'     => 'Albania',
+                        'countryCode' => 'AL',
+                        'region'      => '11',
+                        'city'        => 'Tirana',
+                        'isp'         => 'Abissnet sh.a.',
+                        'mobile'      => false,
+                        'proxy'       => false,
+                        'hosting'     => false,
+                    ],
+                ];
+            }
+        );
+
+        try {
+            $first = $svc->resolveBatch(['127.0.0.1', '187.49.219.70', '109.236.41.71']);
+            $this->assertSame(1, $remoteCalls);
+            $this->assertSame('🏠 Rede Local', $first['127.0.0.1']['label']);
+            $this->assertSame('BR', $first['187.49.219.70']['country_code']);
+            $this->assertStringContainsString('Ribeirão Preto, SP', $first['187.49.219.70']['label']);
+            $this->assertStringContainsString('Tirana, Albania', $first['109.236.41.71']['label']);
+
+            // Segunda chamada deve vir 100% do cache em disco (zero novas chamadas remotas)
+            $second = $svc->resolveBatch(['187.49.219.70', '109.236.41.71']);
+            $this->assertSame(1, $remoteCalls);
+            $this->assertSame($first['187.49.219.70']['label'], $second['187.49.219.70']['label']);
+        } finally {
+            if (is_file($tmpCache)) {
+                @unlink($tmpCache);
+            }
+        }
     }
 }
