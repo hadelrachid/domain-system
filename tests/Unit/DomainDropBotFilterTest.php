@@ -100,7 +100,7 @@ final class DomainDropBotFilterTest extends TestCase
         $this->assertFalse($trackerBurst->recordInteraction($burstEvent));
     }
 
-    public function testAnonymousRawHttpGetWaitsForJsBeaconWhileWebdriverIsRejected(): void
+    public function testAnonymousRawHttpGetWaitsForJsBeaconWhileWebdriverLogsAsBotAndUnverifiedIsRejected(): void
     {
         $catalogRepo = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DropshipCatalogRepositoryInterface::class);
         $catalogRepo->method('findBySlug')->willReturn(new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
@@ -114,25 +114,91 @@ final class DomainDropBotFilterTest extends TestCase
             id: 99
         ));
 
-        $tracker = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DemandTrackerInterface::class);
-        // GET HTTP seco anônimo (proxy móvel sem JS) NÃO deve chamar recordInteraction como humano
-        $tracker->expects($this->never())->method('recordInteraction');
+        $logStorage = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DemandLogStorageInterface::class);
+        // Webdriver deve ser gravado em logStorage como bot_crawler (aba Robôs/SEO)
+        $logStorage->expects($this->once())
+            ->method('appendInteraction')
+            ->with($this->callback(static fn ($ev): bool => $ev->userType === 'bot_crawler' && $ev->productId === '100500999'));
+
+        $metricsRepo = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DemandMetricsRepositoryInterface::class);
+        // Nenhum dos 3 cenários (GET seco, webdriver=1, POST sem js_verified) deve inflar métricas humanas
+        $metricsRepo->expects($this->never())->method('incrementMetric');
+
+        $tracker = new \DomainSystem\Plugins\domain_drop\Services\SessionGuardedDemandTracker(
+            repository: $metricsRepo,
+            session: null,
+            debounceSeconds: 2,
+            logStorage: $logStorage
+        );
 
         $front = new \DomainSystem\Plugins\domain_drop\Controllers\DropshipFrontController(
             catalogRepo: $catalogRepo,
             demandTracker: $tracker
         );
 
+        // 1. GET HTTP seco anônimo (proxy móvel sem JS) NÃO chama tracker e emite server_tracked: false
         $getResp = $front->singleProduct(new \DomainSystem\Core\Http\Request(), 'colete-peitoral-teste');
         $this->assertSame(200, $getResp->getStatusCode());
+        $this->assertStringContainsString('server_tracked: false', $getResp->getContent());
 
-        // Beacon JS com webdriver=1 deve ser rejeitado sem chamar recordInteraction
+        // 2. Beacon JS com webdriver=1 registra em Robôs/SEO (bot_crawler) sem incrementar métricas humanas
         $wdReq = (new \DomainSystem\Core\Http\Request())->withJsonBody([
             'product_id' => '100500999',
+            'title'      => 'Colete Peitoral Teste',
+            'category'   => 'pet',
             'action'     => 'view_details',
-            'webdriver'  => true,
+            'webdriver'  => 1,
         ]);
         $wdResp = $front->trackDemand($wdReq);
         $this->assertStringContainsString('"tracked":false', $wdResp->getContent());
+        $this->assertStringContainsString('"user_type":"bot_crawler"', $wdResp->getContent());
+
+        // 3. POST anônimo de view_details com js_verified=0 explícito deve ser rejeitado
+        $unverifiedReq = (new \DomainSystem\Core\Http\Request())->withJsonBody([
+            'product_id'  => '100500999',
+            'action'      => 'view_details',
+            'js_verified' => 0,
+        ]);
+        $unverifiedResp = $front->trackDemand($unverifiedReq);
+        $this->assertStringContainsString('"reason":"js_unverified"', $unverifiedResp->getContent());
+    }
+
+    public function testLoggedInCustomerSetsServerTrackedTrueToAvoidJsDoubleCount(): void
+    {
+        $catalogRepo = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DropshipCatalogRepositoryInterface::class);
+        $catalogRepo->method('findBySlug')->willReturn(new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '100500888',
+            title: 'Produto Cliente Logado',
+            slug: 'produto-cliente-logado',
+            costPriceUsd: 5.0,
+            salePriceBrl: 59.90,
+            mainImageUrl: 'https://example.com/img.jpg',
+            category: 'pet',
+            id: 88
+        ));
+
+        $session = $this->createMock(SessionManagerInterface::class);
+        $session->method('get')->willReturnCallback(static fn (string $k, mixed $d = null): mixed => match ($k) {
+            'customer_id'    => 42,
+            'customer_name'  => 'Maria Cliente',
+            'customer_email' => 'maria@example.com',
+            default          => $d,
+        });
+        $session->method('getCsrfToken')->willReturn('tok_test');
+
+        $tracker = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DemandTrackerInterface::class);
+        $tracker->expects($this->once())
+            ->method('recordInteraction')
+            ->with($this->callback(static fn ($ev): bool => $ev->userType === 'cliente_logado' && $ev->customerId === 42));
+
+        $front = new \DomainSystem\Plugins\domain_drop\Controllers\DropshipFrontController(
+            catalogRepo: $catalogRepo,
+            demandTracker: $tracker,
+            session: $session
+        );
+
+        $resp = $front->singleProduct(new \DomainSystem\Core\Http\Request(), 'produto-cliente-logado');
+        $this->assertSame(200, $resp->getStatusCode());
+        $this->assertStringContainsString('server_tracked: true', $resp->getContent());
     }
 }
