@@ -311,7 +311,11 @@ class PluginUpdateChecker implements PluginUpdateCheckerInterface
             }
         }
 
-        $content = $this->httpGet($this->marketplaceUrl);
+        $fetchUrl = $this->marketplaceUrl;
+        if ($forceRefresh && preg_match('#^https?://#i', $fetchUrl)) {
+            $fetchUrl .= (str_contains($fetchUrl, '?') ? '&' : '?') . 't=' . time();
+        }
+        $content = $this->httpGet($fetchUrl);
         if ($content === null) {
             // Se falhar a requisição remota, tenta usar o cache antigo mesmo expirado
             if (file_exists($cacheFile)) {

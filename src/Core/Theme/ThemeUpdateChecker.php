@@ -392,7 +392,11 @@ class ThemeUpdateChecker implements ThemeUpdateCheckerInterface
             @mkdir($dir, 0755, true);
         }
 
-        $jsonString = $this->fetchRemoteUrl($this->marketplaceUrl);
+        $fetchUrl = $this->marketplaceUrl;
+        if ($forceRefresh && preg_match('#^https?://#i', $fetchUrl)) {
+            $fetchUrl .= (str_contains($fetchUrl, '?') ? '&' : '?') . 't=' . time();
+        }
+        $jsonString = $this->fetchRemoteUrl($fetchUrl);
         if ($jsonString === null) {
             if (file_exists($cacheFile)) {
                 $stale = json_decode((string)file_get_contents($cacheFile), true);
