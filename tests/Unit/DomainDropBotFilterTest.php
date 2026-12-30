@@ -99,4 +99,40 @@ final class DomainDropBotFilterTest extends TestCase
         );
         $this->assertFalse($trackerBurst->recordInteraction($burstEvent));
     }
+
+    public function testAnonymousRawHttpGetWaitsForJsBeaconWhileWebdriverIsRejected(): void
+    {
+        $catalogRepo = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DropshipCatalogRepositoryInterface::class);
+        $catalogRepo->method('findBySlug')->willReturn(new \DomainSystem\Plugins\domain_drop\DTO\DropshipProductDto(
+            aliexpressId: '100500999',
+            title: 'Colete Peitoral Teste',
+            slug: 'colete-peitoral-teste',
+            costPriceUsd: 5.0,
+            salePriceBrl: 59.90,
+            mainImageUrl: 'https://example.com/img.jpg',
+            category: 'pet',
+            id: 99
+        ));
+
+        $tracker = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\DemandTrackerInterface::class);
+        // GET HTTP seco anônimo (proxy móvel sem JS) NÃO deve chamar recordInteraction como humano
+        $tracker->expects($this->never())->method('recordInteraction');
+
+        $front = new \DomainSystem\Plugins\domain_drop\Controllers\DropshipFrontController(
+            catalogRepo: $catalogRepo,
+            demandTracker: $tracker
+        );
+
+        $getResp = $front->singleProduct(new \DomainSystem\Core\Http\Request(), 'colete-peitoral-teste');
+        $this->assertSame(200, $getResp->getStatusCode());
+
+        // Beacon JS com webdriver=1 deve ser rejeitado sem chamar recordInteraction
+        $wdReq = (new \DomainSystem\Core\Http\Request())->withJsonBody([
+            'product_id' => '100500999',
+            'action'     => 'view_details',
+            'webdriver'  => true,
+        ]);
+        $wdResp = $front->trackDemand($wdReq);
+        $this->assertStringContainsString('"tracked":false', $wdResp->getContent());
+    }
 }
