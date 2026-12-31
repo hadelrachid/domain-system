@@ -191,4 +191,71 @@ final class DomainDropPriceSyncTest extends TestCase
         $this->assertTrue($freeAdapter->isFreeShipping());
         $this->assertSame(0.0, $freeAdapter->getStandardShippingPrice());
     }
+
+    public function testSyncSingleProductQueriesFreightAndUpdatesDeliveryEstimateWhenProductGetOmitsIt(): void
+    {
+        $product = new DropshipProductDto(
+            aliexpressId: '1005007575302849',
+            title: 'Câmera Lenovo 5MP',
+            slug: 'camera-lenovo-5mp',
+            costPriceUsd: 20.0,
+            salePriceBrl: 200.00,
+            mainImageUrl: 'https://example.com/cam.webp',
+            images: [],
+            category: 'Eletrônicos',
+            description: 'Desc',
+            attributes: [
+                'cost_price_brl'    => 100.00,
+                'stock_quantity'    => 50,
+                'delivery_estimate' => '12 a 20 Jan',
+            ],
+            status: 'published',
+            id: null
+        );
+        $savedId = $this->repo->save($product);
+
+        $apiClient = $this->createMock(\DomainSystem\Plugins\domain_drop\Contracts\AliExpressApiClientInterface::class);
+        $apiClient->method('getProductDetails')->willReturn([
+            'ae_item_base_info_dto' => ['product_status_type' => 'onSelling'],
+            'ae_item_sku_info_dtos' => [
+                'ae_item_sku_info_d_t_o' => [
+                    [
+                        'sku_id'              => '120000123456',
+                        'sku_available_stock' => 50,
+                        'offer_sale_price'    => '100.00',
+                        'currency_code'       => 'BRL',
+                    ],
+                ],
+            ],
+            // Sem delivery_time no product.get -> deve acionar queryFreight!
+        ]);
+        $apiClient->expects($this->once())
+            ->method('queryFreight')
+            ->with($this->callback(static fn (array $req): bool => ($req['productId'] ?? '') === '1005007575302849' && ($req['selectedSkuId'] ?? '') === '120000123456'))
+            ->willReturn([
+                'delivery_options' => [
+                    'delivery_option_d_t_o' => [
+                        [
+                            'code'              => 'CAINIAO_STANDARD',
+                            'min_delivery_days' => 12,
+                            'max_delivery_days' => 20,
+                        ],
+                    ],
+                ],
+            ]);
+
+        $syncService = new \DomainSystem\Plugins\domain_drop\Services\ProductPriceSyncService(
+            catalogRepo: $this->repo,
+            apiClient: $apiClient
+        );
+
+        $res = $syncService->syncSingleProduct($savedId);
+        $this->assertTrue($res['success']);
+        $this->assertSame('updated', $res['action']);
+        $this->assertStringContainsString('Entrega estimada: 12 a 20 dias', $res['message']);
+
+        $reloaded = $this->repo->findById($savedId);
+        $this->assertNotNull($reloaded);
+        $this->assertSame('Entrega estimada: 12 a 20 dias', (string)($reloaded->attributes['delivery_estimate'] ?? ''));
+    }
 }
