@@ -221,4 +221,4 @@ Because of `|| class_exists($abstract)`, `$container->has(SomeConcreteClass::cla
 ---
 
 > ⬅️ **Previous Chapter:** [Chapter 03 — The Hive Queen](03-the-hive-queen.md)  
-> ➡️ **Next Chapter:** Chapter 05 — Awakening the Hive (`boot()`, Plugins & Pheromones) *(coming soon)*
+> ➡️ **Next Chapter:** [Chapter 05 — Awakening the Hive (`boot()`, Plugins & Pheromones)](05-awakening-the-hive.md)

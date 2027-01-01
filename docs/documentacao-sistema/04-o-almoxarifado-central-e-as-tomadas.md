@@ -221,4 +221,4 @@ Por causa do `|| class_exists($abstract)`, `$container->has(MinhaClasse::class)`
 ---
 
 > ⬅️ **Capítulo Anterior:** [Capítulo 03 — A Rainha da Colmeia](03-a-rainha-da-colmeia.md)  
-> ➡️ **Próximo Capítulo:** Capítulo 05 — O Despertar da Colmeia (`boot()`, Plugins e Feromônios) *(em breve)*
+> ➡️ **Próximo Capítulo:** [Capítulo 05 — O Despertar da Colmeia (`boot()`, Plugins e Feromônios)](05-o-despertar-da-colmeia.md)
