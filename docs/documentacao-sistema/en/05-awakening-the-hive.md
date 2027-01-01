@@ -147,4 +147,4 @@ In `PluginManager` (lines 101–111), both `enable()` and `disable()` guard with
 ---
 
 > ⬅️ **Previous Chapter:** [Chapter 04 — The Central Warehouse (Container) and Wall Sockets (Contracts)](04-the-central-warehouse-and-wall-sockets.md)  
-> ➡️ **Next Chapter:** Chapter 06 — The Global Gatekeeper & Request Dispatching *(coming soon)*
+> ➡️ **Next Chapter:** [Chapter 06 — The Global Gatekeeper (`Router`) & Request Dispatching (`HttpKernel`)](06-the-global-gatekeeper.md)

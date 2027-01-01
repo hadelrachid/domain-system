@@ -147,4 +147,4 @@ No `PluginManager` (linhas 101–111), os métodos `enable()` e `disable()` chec
 ---
 
 > ⬅️ **Capítulo Anterior:** [Capítulo 04 — O Almoxarifado Central (Container) e as Tomadas (Contracts)](04-o-almoxarifado-central-e-as-tomadas.md)  
-> ➡️ **Próximo Capítulo:** Capítulo 06 — O Porteiro Global e o Despacho da Requisição *(em breve)*
+> ➡️ **Próximo Capítulo:** [Capítulo 06 — O Porteiro Global (`Router`) e o Despacho da Requisição (`HttpKernel`)](06-o-porteiro-global-e-o-despacho.md)
