@@ -38,6 +38,8 @@ This is where the **D** in **SOLID** shines — the **Dependency Inversion Princ
 
 > **High-level modules must not depend on concrete implementations. Both should depend on abstractions (Contracts / Interfaces).**
 
+![Dependency Inversion Principle (DIP): Core OS wired to the universal Contract (Interface) wall socket with interchangeable SQLite, MySQL, and SMTP/Sandbox plugs](../assets/dip-tomada-plugues.jpg)
+
 In **Domain System**, every official core socket lives under `src/Core/Contracts/` (currently **38 clean, focused interfaces**):
 
 - `DatabaseConnectionInterface` → the database socket (SQLite locally today, MySQL/MariaDB in production tomorrow);
@@ -82,12 +84,13 @@ class Container implements ContainerInterface
 
 ```mermaid
 flowchart LR
-    C["Controller / Service\nrequests SessionManagerInterface"] -->|"make(SessionManagerInterface)"| CT["Central Warehouse\n(Container.php)"]
-    CT -->|"1. Already in $instances?"| INST["Returns cached Singleton\n(zero allocation cost)"]
-    CT -->|"2. Recipe in $bindings?"| BIND["Runs Closure / Factory\nregistered by Provider"]
-    CT -->|"3. Not bound?"| AUTO["autowire() via ReflectionClass\n(reads constructor & builds parts)"]
-    BIND -->|"Plugs in"| C
-    AUTO -->|"Plugs in"| C
+    C["Controller or Service"] -->|"requests Interface"| CT["Central Warehouse - Container"]
+    CT -->|"1. Already cached"| INST["Cached Singleton"]
+    CT -->|"2. Bound recipe"| BIND["Runs Provider Closure"]
+    CT -->|"3. Not bound"| AUTO["autowire via Reflection"]
+    INST -->|"returns plug"| C
+    BIND -->|"returns plug"| C
+    AUTO -->|"returns plug"| C
 ```
 
 ### `bind()` vs. `singleton()` — Fresh Factory or Shared Instance?

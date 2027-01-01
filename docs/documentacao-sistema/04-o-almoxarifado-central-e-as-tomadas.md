@@ -38,6 +38,8 @@ Se amanhã você instalar o plugin **DomainMail** (SMTP autenticado com criptogr
 
 > **Módulos de alto nível não devem depender de implementações concretas. Ambos devem depender de abstrações (Contratos / Interfaces).**
 
+![Inversão de Dependência (DIP): Core OS conectado à Tomada (Contract / Interface) com plugues intercambiáveis SQLite, MySQL e SMTP/Sandbox](assets/dip-tomada-plugues.jpg)
+
 No **Domain System**, todas as tomadas oficiais do núcleo moram juntas em `src/Core/Contracts/` (hoje são **38 interfaces** claras e enxutas):
 
 - `DatabaseConnectionInterface` → a tomada do banco de dados (SQLite hoje, MySQL/MariaDB na Hostinger amanhã);
@@ -82,12 +84,13 @@ class Container implements ContainerInterface
 
 ```mermaid
 flowchart LR
-    C["Controller / Serviço\npede SessionManagerInterface"] -->|"make(SessionManagerInterface)"| CT["Almoxarifado Central\n(Container.php)"]
-    CT -->|"1. Já existe em $instances?"| INST["Retorna Singleton pronto\n(0 custo de alocação)"]
-    CT -->|"2. Existe receita em $bindings?"| BIND["Executa Closure / Fábrica\nregistrada no Provider"]
-    CT -->|"3. Não registrado?"| AUTO["autowire() via ReflectionClass\n(lê construtor e monta peças)"]
-    BIND -->|"Encaixa plugue"| C
-    AUTO -->|"Encaixa plugue"| C
+    C["Controller ou Servico"] -->|"pede Interface"| CT["Almoxarifado Central - Container"]
+    CT -->|"1. Ja montado"| INST["Singleton em cache"]
+    CT -->|"2. Receita registrada"| BIND["Executa Closure do Provider"]
+    CT -->|"3. Sem receita"| AUTO["autowire via Reflection"]
+    INST -->|"devolve plugue"| C
+    BIND -->|"devolve plugue"| C
+    AUTO -->|"devolve plugue"| C
 ```
 
 ### `bind()` vs. `singleton()` — Fábrica Nova ou Peça Única?
